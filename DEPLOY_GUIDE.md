@@ -94,7 +94,19 @@ scp -i "C:\key\boogi-run-key.pem" "C:\Users\user\Desktop\김진성\Boogi-Run\bui
 
 ---
 
-## 6단계 — Nginx 설정 (EC2)
+## 6단계 — MariaDB 설치 (EC2)
+
+```bash
+sudo apt install -y mariadb-server
+sudo systemctl start mariadb
+sudo systemctl enable mariadb
+```
+
+> DB 계정/스키마 생성, DBeaver 접속 설정은 [DB_GUIDE.md](DB_GUIDE.md) 참고
+
+---
+
+## 7단계 — Nginx 설정 (EC2)
 
 ```bash
 sudo nano /etc/nginx/sites-available/boogi-run
@@ -126,7 +138,7 @@ sudo systemctl restart nginx
 
 ---
 
-## 7단계 — HTTPS 인증서 발급 (EC2)
+## 8단계 — HTTPS 인증서 발급 (EC2)
 
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
@@ -147,7 +159,7 @@ sudo certbot --nginx -d boogi-run.ddns.net
 
 ---
 
-## 8단계 — 백그라운드 실행 설정 (EC2)
+## 9단계 — 백그라운드 실행 설정 (EC2)
 
 SSH 종료 후에도 서버가 계속 실행되도록 systemd 서비스로 등록
 
