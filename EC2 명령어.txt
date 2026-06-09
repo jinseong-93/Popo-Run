@@ -1,0 +1,5 @@
+EC2 접속
+ssh -i "C:\key\boogi-run-key.pem" ubuntu@13.125.247.155
+
+.jar 실행
+java -jar -Dspring.profiles.active=prod boogi-run.jar

@@ -1,0 +1,193 @@
+# EC2 초기 배포 가이드
+
+> EC2 서버를 처음 세팅할 때 한 번만 수행하는 절차
+> 운영 중 재배포/서버 관리는 [OPS_GUIDE.md](OPS_GUIDE.md) 참고
+
+## 서버 정보
+
+| 항목 | 값 |
+|------|-----|
+| EC2 퍼블릭 IP | `13.125.247.155` |
+| 키 페어 경로 | `C:\key\boogi-run-key.pem` |
+| OS | Ubuntu 26.04 LTS |
+| 도메인 | `boogi-run.ddns.net` (no-ip.com) |
+| 운영 URL | `https://boogi-run.ddns.net` |
+
+---
+
+## 아키텍처
+
+```
+클라이언트 (React Native)
+        ↓ HTTPS
+    Nginx (80/443)          ← 리버스 프록시 + SSL 종료
+        ↓ HTTP
+  Spring Boot (8080)
+        ↓
+    MariaDB (3306)
+```
+
+- **Nginx**: 외부 요청을 받아 Spring Boot로 전달. HTTPS 인증서(Let's Encrypt)도 여기서 처리
+- **systemd**: EC2 재부팅 시 자동으로 Spring Boot 재시작
+- **no-ip.com**: 도메인 → EC2 IP 매핑 (DuckDNS 장애로 대체)
+
+---
+
+## 1단계 — EC2 접속 (로컬 PowerShell)
+
+```powershell
+ssh -i "C:\key\boogi-run-key.pem" ubuntu@13.125.247.155
+```
+
+> 처음 접속 시 "Are you sure you want to continue connecting?" → `yes` 입력
+>
+> 키 파일 권한 오류 발생 시:
+> ```powershell
+> icacls "C:\key\boogi-run-key.pem" /inheritance:r /grant:r "$($env:USERNAME):(R)"
+> ```
+
+---
+
+## 2단계 — Java 설치 (EC2)
+
+```bash
+sudo apt update && sudo apt install -y openjdk-17-jdk
+java -version
+# openjdk version "17.0.x" 확인
+```
+
+---
+
+## 3단계 — Nginx 설치 (EC2)
+
+```bash
+sudo apt install -y nginx
+sudo systemctl start nginx
+sudo systemctl enable nginx
+```
+
+---
+
+## 4단계 — jar 빌드 및 전송 (로컬)
+
+```powershell
+# 빌드
+./gradlew bootJar
+
+# EC2로 전송
+scp -i "C:\key\boogi-run-key.pem" "C:\Users\user\Desktop\김진성\Boogi-Run\build\libs\boogi-run.jar" ubuntu@13.125.247.155:~/
+```
+
+---
+
+## 5단계 — 도메인 등록 (no-ip.com)
+
+1. `https://www.noip.com` 접속 → 이메일로 회원가입
+2. 로그인 후 **Dynamic DNS** → **No-IP Hostnames** 클릭
+3. **Create Hostname** 클릭
+   - Hostname: `boogi-run`
+   - Domain: `ddns.net`
+   - IP: `13.125.247.155`
+4. **Create Hostname** 클릭
+
+> 주의: 무료 플랜은 30일마다 이메일로 갱신 확인 필요. 공모전 심사 전에 미리 갱신할 것
+
+---
+
+## 6단계 — Nginx 설정 (EC2)
+
+```bash
+sudo nano /etc/nginx/sites-available/boogi-run
+```
+
+아래 내용 작성:
+
+```nginx
+server {
+    listen 80;
+    server_name boogi-run.ddns.net;
+
+    location / {
+        proxy_pass http://localhost:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+```
+
+저장: `Ctrl+O` → Enter → `Ctrl+X`
+
+```bash
+sudo rm /etc/nginx/sites-enabled/default
+sudo ln -s /etc/nginx/sites-available/boogi-run /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl restart nginx
+```
+
+---
+
+## 7단계 — HTTPS 인증서 발급 (EC2)
+
+```bash
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d boogi-run.ddns.net
+```
+
+이메일 입력 → 약관 동의(Y) → 자동 설정 완료
+
+확인: `https://boogi-run.ddns.net/health`
+
+> 인증서 만료일: 2026-09-07 (certbot이 자동 갱신)
+>
+> certbot 자동 적용 실패 시: Nginx 설정의 `server_name`을 `boogi-run.ddns.net`으로 수정 후 재실행
+> ```bash
+> sudo certbot --nginx -d boogi-run.ddns.net
+> # 1: Attempt to reinstall this existing certificate 선택
+> ```
+
+---
+
+## 8단계 — 백그라운드 실행 설정 (EC2)
+
+SSH 종료 후에도 서버가 계속 실행되도록 systemd 서비스로 등록
+
+```bash
+sudo nano /etc/systemd/system/boogi-run.service
+```
+
+아래 내용 작성:
+
+```ini
+[Unit]
+Description=Boogi Run Spring Boot App
+After=network.target
+
+[Service]
+User=ubuntu
+ExecStart=/usr/bin/java -jar -Dspring.profiles.active=prod /home/ubuntu/boogi-run.jar
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+저장: `Ctrl+O` → Enter → `Ctrl+X`
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl start boogi-run
+sudo systemctl enable boogi-run
+sudo systemctl status boogi-run
+# Active: active (running) 확인
+```
+
+---
+
+## 트러블슈팅
+
+| 증상 | 원인 | 해결 |
+|------|------|------|
+| SSH 접속 시 `bad permissions` | 키 파일 권한 과다 | `icacls` 로 권한 제한 |
+| `502 Bad Gateway` | Spring Boot 미실행 | `sudo systemctl start boogi-run` |
+| certbot 자동 적용 실패 | `server_name _` 로 설정됨 | `server_name boogi-run.ddns.net` 으로 수정 후 재발급 |
+| 8080 포트 직접 접속 불가 | EC2 보안 그룹 미설정 | AWS 콘솔 → 보안 그룹 → 인바운드 8080 추가 |
