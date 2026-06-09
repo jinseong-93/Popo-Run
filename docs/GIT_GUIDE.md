@@ -37,7 +37,7 @@ docs: README 배포 방법 추가
 
 ---
 
-## 기능 개발 플로우
+## 기능 개발 전체 플로우
 
 ### 1. feature 브랜치 생성
 
@@ -53,15 +53,32 @@ git add 파일명
 git commit -m "feat: 기능 설명"
 ```
 
-### 3. develop 머지 후 push
+### 3. feature 브랜치 push
+
+```powershell
+git push origin feature/기능명
+```
+
+### 4. PR 생성 (feature → develop)
+
+```powershell
+gh pr create --title "feat: 기능 설명" --body "변경 내용 요약" --base develop
+```
+
+### 5. PR 머지
+
+```powershell
+gh pr merge --merge
+```
+
+### 6. 로컬 develop 업데이트
 
 ```powershell
 git checkout develop
-git merge feature/기능명
-git push origin develop
+git pull origin develop
 ```
 
-### 4. feature 브랜치 삭제
+### 7. feature 브랜치 삭제
 
 ```powershell
 git branch -d feature/기능명
@@ -72,9 +89,15 @@ git branch -d feature/기능명
 ## 배포 플로우 (기능 완성 후)
 
 ```powershell
+# develop → main PR 생성
+gh pr create --title "release: 배포 설명" --body "배포 내용 요약" --base main
+
+# PR 머지
+gh pr merge --merge
+
+# 로컬 main 업데이트
 git checkout main
-git merge develop
-git push origin main
+git pull origin main
 ```
 
 ---

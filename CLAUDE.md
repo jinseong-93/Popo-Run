@@ -52,6 +52,16 @@ fix: 로그인 토큰 만료 버그 수정
 docs: README 배포 방법 추가
 ```
 
+## 📚 문서 목록
+> 필요할 때 읽어서 사용. 매 세션마다 자동 로드되지 않음.
+
+- `docs/DEV_PLAN.md`    — 전체 개발 단계 계획 (Phase 1~5)
+- `docs/GIT_GUIDE.md`   — 브랜치 전략, 커밋 규칙, PR 플로우
+- `docs/BUILD.md`       — 빌드 명령어, jar 생성 및 EC2 전송
+- `docs/DEPLOY_GUIDE.md`— EC2 초기 배포 절차 (최초 1회)
+- `docs/OPS_GUIDE.md`   — 운영 중 재배포, 로그 확인, 서비스 제어
+- `docs/DB_GUIDE.md`    — MariaDB 설치, 계정 설정, DBeaver 접속
+
 ## 🔧 스킬 목록
 <!-- 아래 스킬은 필요할 때 호출하거나, /명령어로 실행됩니다 -->
 - @.claude/skills/plan.md      — 작업 계획 수립
