@@ -80,13 +80,16 @@ Phase 5 → 핵심 기능 개발
 
 ## Phase 4 — 인증/보안
 
-**목표:** JWT 기반 인증 + 보안 설정
+**목표:** 카카오 로그인 + JWT 기반 인증
+
+> 클라이언트는 React Native 앱 (웹 배포 없음). 상세 설계는 `docs/KAKAO_AUTH.md` 참고.
 
 1. Spring Security + JWT 설정
-2. 회원가입 / 로그인 API 구현
+2. 카카오 로그인 API 구현 (`POST /auth/kakao` — 회원가입/로그인 통합)
 3. 인증이 필요한 API에 토큰 검증 적용
-4. CORS 정책 정비 (허용 도메인 명시)
-5. HTTPS 강제 리다이렉트 (HTTP → HTTPS)
+4. HTTPS 강제 리다이렉트 (HTTP → HTTPS, Nginx에서 처리)
+
+> CORS는 웹 브라우저 전용 정책이라 네이티브 앱에는 적용되지 않음. 별도 정비 불필요.
 
 ---
 

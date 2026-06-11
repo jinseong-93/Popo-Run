@@ -48,13 +48,17 @@
 }
 ```
 
-**Response**
+**Response** (모든 API 공통으로 `ApiResponse` 래퍼 사용)
 ```json
 {
-  "accessToken": "우리 서버 JWT",
-  "userId": 1,
-  "nickname": "홍길동",
-  "isNewUser": true
+  "success": true,
+  "message": "ok",
+  "data": {
+    "accessToken": "우리 서버 JWT",
+    "userId": 1,
+    "nickname": "홍길동",
+    "isNewUser": true
+  }
 }
 ```
 
@@ -90,7 +94,7 @@
 | 컬럼 | 타입 | 설명 |
 |------|------|------|
 | `id` | BIGINT (PK) | 내부 유저 ID |
-| `kakao_id` | VARCHAR | 카카오 고유 ID |
+| `kakao_id` | BIGINT (UNIQUE) | 카카오 고유 ID (카카오가 숫자 ID 반환) |
 | `nickname` | VARCHAR | 카카오 닉네임 |
 | `profile_image` | VARCHAR | 카카오 프로필 이미지 URL |
 | `last_login_at` | DATETIME | 마지막 로그인 시각 |

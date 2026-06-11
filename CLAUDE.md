@@ -1,7 +1,6 @@
 # CLAUDE.md — 프로젝트 설정 + 행동 지침
 
 > 이 파일은 매 세션 시작 시 자동으로 로드됩니다.
-> 세부 절차는 .claude/skills/, 규칙은 .claude/rules/ 로 분리하세요.
 
 ---
 
@@ -26,7 +25,20 @@ Boogi-Run 백엔드 API — 2026 관광데이터 활용 공모전 출품작
 - jar 생성: `./gradlew bootJar`
 
 ## 📂 디렉토리 구조
-<!-- 프로젝트 생성 후 채울 예정 -->
+
+```
+src/main/java/com/boogirun/boogi_run/
+├── BoogiRunApplication.java
+├── common/
+│   ├── exception/   # ErrorCode, BusinessException, GlobalExceptionHandler
+│   └── response/    # ApiResponse (공통 응답 래퍼)
+├── config/          # CorsConfig 등 설정 클래스
+├── controller/      # HealthController (도메인에 속하지 않는 공용 컨트롤러)
+└── user/            # 도메인 패키지 (controller/service/repository/entity/dto)
+```
+
+- 도메인별로 패키지를 나눕니다 (예: `user/`, `auth/`). 각 도메인 안에 controller/service/repository/entity/dto 하위 패키지를 둡니다.
+- 모든 API 응답은 `ApiResponse<T>`로 감쌉니다 (`{ success, message, data }`).
 
 ## 📐 코딩 컨벤션
 - 언어: 코드는 영어, 커밋 메시지는 영어
@@ -63,13 +75,6 @@ docs: README 배포 방법 추가
 - `docs/DB_GUIDE.md`    — MariaDB 설치, 계정 설정, DBeaver 접속
 - `docs/LOCAL_DEV.md`  — 로컬 개발 환경 실행 (SSH 터널 + Spring Boot)
 - `docs/KAKAO_AUTH.md` — 카카오 로그인 전체 흐름, API 명세, DB 설계
-
-## 🔧 스킬 목록
-<!-- 아래 스킬은 필요할 때 호출하거나, /명령어로 실행됩니다 -->
-- @.claude/skills/plan.md      — 작업 계획 수립
-- @.claude/skills/test.md      — 테스트 작성 절차
-- @.claude/skills/review.md    — 코드 리뷰 절차
-<!-- ✏️ 프로젝트에 맞는 스킬 추가 (예: deploy.md, migration.md) -->
 
 ---
 
