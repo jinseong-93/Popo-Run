@@ -14,6 +14,32 @@ main
 | `develop` | 개발 통합 브랜치 |
 | `feature/기능명` | 기능 개발 |
 
+## 작업 방식 (하이브리드)
+
+| 작업 종류 | 방식 |
+|-----------|------|
+| 문서 수정, 설정 변경 등 작은 작업 | develop에 직접 커밋 + push |
+| 기능 개발 (며칠 걸리는 작업) | feature 브랜치 → PR → develop |
+| 배포 | develop → main PR (직접 머지) |
+
+> 기준: develop이 빌드 안 되는 상태로 머물 수 있는 작업이면 feature 브랜치 사용.
+> main에는 어떤 경우에도 직접 push하지 않음.
+
+---
+
+## 작은 작업 플로우 (develop 직접 push)
+
+```powershell
+git checkout develop
+git pull origin develop
+
+# 작업 후
+git diff                  # push 전 셀프 검토
+git add 파일명
+git commit -m "docs: 변경 설명"
+git push origin develop
+```
+
 ---
 
 ## 커밋 메시지 규칙
@@ -43,8 +69,11 @@ docs: README 배포 방법 추가
 
 ```powershell
 git checkout develop
+git pull origin develop
 git checkout -b feature/기능명
 ```
+
+> 브랜치 생성 전 반드시 pull — 로컬 develop이 오래된 상태에서 작업을 시작하는 것을 방지
 
 ### 2. 작업 후 커밋
 
@@ -65,23 +94,19 @@ git push origin feature/기능명
 gh pr create --title "feat: 기능 설명" --body "변경 내용 요약" --base develop
 ```
 
-### 5. PR 머지
+### 5. PR 머지 (+ feature 브랜치 자동 삭제)
 
 ```powershell
-gh pr merge --merge
+gh pr merge --merge --delete-branch
 ```
+
+> `--delete-branch`가 원격/로컬 feature 브랜치 삭제까지 처리
 
 ### 6. 로컬 develop 업데이트
 
 ```powershell
 git checkout develop
 git pull origin develop
-```
-
-### 7. feature 브랜치 삭제
-
-```powershell
-git branch -d feature/기능명
 ```
 
 ---
