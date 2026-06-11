@@ -43,10 +43,12 @@
 ```json
 {
   "accessToken": "카카오 액세스 토큰",
-  "deviceToken": "FCM 또는 APNs 푸시 토큰",
-  "deviceOs": "ANDROID 또는 IOS"
+  "deviceToken": "FCM 또는 APNs 푸시 토큰 (선택)",
+  "deviceOs": "ANDROID 또는 IOS (선택)"
 }
 ```
+
+> `deviceToken`/`deviceOs`는 선택. 둘 다 보내면 device 테이블에 upsert, 없으면 건너뜀.
 
 **Response** (모든 API 공통으로 `ApiResponse` 래퍼 사용)
 ```json
@@ -123,6 +125,28 @@ Payload: { userId: 1, iat: ..., exp: ... }
 
 - 만료 시간: 30일 (조정 가능)
 - 이후 모든 API 요청은 `Authorization: Bearer {JWT}` 헤더로 인증
+- 토큰이 없거나 유효하지 않으면 `401 { "success": false, "message": "인증이 필요합니다." }`
+
+---
+
+## GET /users/me
+
+JWT 인증 확인용 내 정보 조회 API.
+
+**Request Header**: `Authorization: Bearer {JWT}`
+
+**Response**
+```json
+{
+  "success": true,
+  "message": "ok",
+  "data": {
+    "userId": 1,
+    "nickname": "홍길동",
+    "profileImage": "https://..."
+  }
+}
+```
 
 ---
 

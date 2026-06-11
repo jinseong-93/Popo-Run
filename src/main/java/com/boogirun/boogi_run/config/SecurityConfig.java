@@ -1,15 +1,25 @@
 package com.boogirun.boogi_run.config;
 
+import com.boogirun.boogi_run.auth.jwt.JwtAuthenticationFilter;
+import com.boogirun.boogi_run.common.exception.ErrorCode;
+import com.boogirun.boogi_run.common.response.ApiResponse;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
+
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ObjectMapper objectMapper;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -19,7 +29,15 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/health", "/auth/**").permitAll()
-                        .anyRequest().authenticated());
+                        .anyRequest().authenticated())
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                // 미인증 요청도 공통 응답 형식(ApiResponse)으로 401 반환
+                .exceptionHandling(handler -> handler.authenticationEntryPoint((request, response, e) -> {
+                    response.setStatus(ErrorCode.UNAUTHORIZED.getStatus());
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write(objectMapper.writeValueAsString(
+                            ApiResponse.error(ErrorCode.UNAUTHORIZED.getMessage())));
+                }));
         return http.build();
     }
 }
