@@ -1,0 +1,74 @@
+# 로컬 개발 환경 가이드
+
+> DB가 EC2에 있으므로, 로컬 서버 실행 전 SSH 터널을 먼저 열어야 합니다.
+
+## 아키텍처
+
+```
+로컬 Spring Boot (8080)
+        ↓
+  SSH 터널 (localhost:3306)
+        ↓
+  EC2 MariaDB (3306)
+```
+
+---
+
+## 1단계 — SSH 터널 열기
+
+PowerShell 창 하나를 열고 아래 명령어 실행:
+
+```powershell
+ssh -i "C:\key\boogi-run-key.pem" -L 3306:localhost:3306 ubuntu@13.125.247.155 -N
+```
+
+> 이 창은 개발하는 동안 계속 열어둬야 합니다. 닫으면 DB 연결이 끊어집니다.
+
+---
+
+## 2단계 — 로컬 서버 실행
+
+다른 PowerShell 창에서:
+
+```powershell
+./gradlew bootRun --args='--spring.profiles.active=local'
+```
+
+---
+
+## 프로필 설정
+
+| 프로필 | 설정 파일 | 용도 |
+|--------|-----------|------|
+| `local` | `application-local.yml` | 로컬 개발 (SSH 터널 통해 EC2 DB 접속) |
+| `prod` | `application-prod.yml` | EC2 운영 서버 |
+
+`application-local.yml` 위치: `src/main/resources/`
+
+> `application-local.yml`은 `.gitignore`에 포함되어 있어 GitHub에 올라가지 않습니다.
+> 새 PC에서 작업 시 직접 생성해야 합니다.
+
+### application-local.yml 내용
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:mariadb://localhost:3306/boogirun?characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+    username: boogirun
+    password: boogi
+    driver-class-name: org.mariadb.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+```
+
+---
+
+## 트러블슈팅
+
+| 증상 | 원인 | 해결 |
+|------|------|------|
+| `Communications link failure` | SSH 터널 미실행 | 1단계 터널 먼저 실행 |
+| `Access denied for user` | DB 계정 오류 | `application-local.yml` 비밀번호 확인 |
+| 터널 연결 끊김 | 네트워크 불안정 | 터널 명령어 재실행 |
