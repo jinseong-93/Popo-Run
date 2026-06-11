@@ -14,7 +14,8 @@ public enum ErrorCode {
 
     // 인증
     UNAUTHORIZED(401, "인증이 필요합니다."),
-    FORBIDDEN(403, "권한이 없습니다.");
+    FORBIDDEN(403, "권한이 없습니다."),
+    INVALID_KAKAO_TOKEN(401, "유효하지 않은 카카오 토큰입니다.");
 
     private final int status;
     private final String message;
