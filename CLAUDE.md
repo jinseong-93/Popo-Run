@@ -62,6 +62,7 @@ docs: README 배포 방법 추가
 - `docs/OPS_GUIDE.md`   — 운영 중 재배포, 로그 확인, 서비스 제어
 - `docs/DB_GUIDE.md`    — MariaDB 설치, 계정 설정, DBeaver 접속
 - `docs/LOCAL_DEV.md`  — 로컬 개발 환경 실행 (SSH 터널 + Spring Boot)
+- `docs/KAKAO_AUTH.md` — 카카오 로그인 전체 흐름, API 명세, DB 설계
 
 ## 🔧 스킬 목록
 <!-- 아래 스킬은 필요할 때 호출하거나, /명령어로 실행됩니다 -->
