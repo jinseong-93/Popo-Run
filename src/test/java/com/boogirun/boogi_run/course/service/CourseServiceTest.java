@@ -1,5 +1,6 @@
 package com.boogirun.boogi_run.course.service;
 
+import com.boogirun.boogi_run.common.exception.BusinessException;
 import com.boogirun.boogi_run.course.dto.CourseResponse;
 import com.boogirun.boogi_run.course.dto.GalmaetgilApiResponse.Item;
 import com.boogirun.boogi_run.course.entity.CourseTrack;
@@ -15,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -56,5 +58,28 @@ class CourseServiceTest {
         assertEquals(2, course.track().size());
         assertEquals(35.1, course.track().get(0).lat());
         assertEquals(129.1, course.track().get(0).lng());
+    }
+
+    @Test
+    void 특정_구간을_조회한다() {
+        Item item = new Item("1코스", "1", "임랑~송정", "img", "상세", "1-1 구간", "하");
+        when(galmaetgilApiClient.getCourses()).thenReturn(List.of(item));
+        CourseTrack track = CourseTrack.builder()
+                .section("1-1").pointCount(1).trackJson("[{\"lat\":35.1,\"lng\":129.1}]").build();
+        when(courseTrackRepository.findAll()).thenReturn(List.of(track));
+
+        CourseResponse course = courseService.getCourse("1-1");
+
+        assertEquals("1-1", course.sectionId());
+        assertEquals("1코스", course.courseName());
+    }
+
+    @Test
+    void 없는_구간_조회시_예외를_던진다() {
+        Item item = new Item("1코스", "1", "임랑~송정", "img", "상세", "1-1 구간", "하");
+        when(galmaetgilApiClient.getCourses()).thenReturn(List.of(item));
+        when(courseTrackRepository.findAll()).thenReturn(List.of());
+
+        assertThrows(BusinessException.class, () -> courseService.getCourse("9-9"));
     }
 }
