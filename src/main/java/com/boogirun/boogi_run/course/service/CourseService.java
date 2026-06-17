@@ -41,6 +41,14 @@ public class CourseService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public CourseResponse getCourse(String sectionId) {
+        return getCourses().stream()
+                .filter(course -> course.sectionId().equals(sectionId))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    }
+
     private Map<String, List<Point>> loadTrackMap() {
         Map<String, List<Point>> map = new HashMap<>();
         for (CourseTrack track : courseTrackRepository.findAll()) {

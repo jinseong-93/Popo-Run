@@ -57,6 +57,7 @@
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
 | `GET /courses` | 갈맷길 코스 목록 + 경로(솎은 좌표) | 공개 |
+| `GET /courses/{sectionId}` | 단일 구간 (코스 정보 + 솎은 경로) | 공개 |
 | `GET /courses/track` | 구간 정밀 경로 좌표 | 공개 |
 
 ### ⚙️ 공통 (Common)
@@ -160,6 +161,33 @@
 - `track`: 구간당 약 200개로 솎은 좌표 (전체 응답 ~165KB). 지도 polyline용
 - 정밀 좌표가 필요하면 `sectionId`로 `GET /courses/track` 호출
 - 에러: `503`(공공 API 호출 실패)
+
+### GET /courses/{sectionId}
+
+특정 구간 하나의 코스 정보 + 솎은 경로를 반환합니다 (`/courses`의 단일 구간 버전).
+
+**Request 예시**: `GET /courses/1-1`
+
+**Response** `200` — `/courses` 배열의 한 항목과 동일한 구조 (단일 객체)
+```json
+{
+  "success": true,
+  "message": "ok",
+  "data": {
+    "sectionId": "1-1",
+    "courseName": "1코스",
+    "courseType": "1",
+    "sectionName": "1-1 구간",
+    "route": "임랑해수욕장 ~ ... ~ 송정해수욕장",
+    "routeDetail": "임랑해수욕장 - (2.5km / 50분) - ...",
+    "difficulty": "하",
+    "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101",
+    "track": [ { "lat": 35.315959, "lng": 129.262139 }, "...약 200개" ]
+  }
+}
+```
+
+- 에러: `404`(없는 구간)
 
 ### GET /courses/track
 
