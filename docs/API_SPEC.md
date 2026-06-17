@@ -1,0 +1,181 @@
+# Boogi-Run API 명세서
+
+> 백엔드 API 명세. 기능 추가 시 이 문서에 함께 갱신합니다.
+
+## 개요
+
+| 항목 | 값 |
+|------|-----|
+| Base URL (운영) | `https://boogi-run.ddns.net` |
+| Base URL (로컬) | `http://localhost:8080` |
+| 응답 형식 | 공통 래퍼 `ApiResponse` (아래) |
+| 인증 | JWT (`Authorization: Bearer {token}`) — 카카오 로그인으로 발급 |
+| 인코딩 | UTF-8 |
+
+## 공통 응답 형식
+
+모든 응답은 아래 래퍼로 감쌉니다.
+
+```json
+// 성공
+{ "success": true, "message": "ok", "data": { ... } }
+
+// 실패
+{ "success": false, "message": "에러 사유", "data": null }
+```
+
+## 인증 방식
+
+1. `POST /auth/kakao`로 로그인 → 응답의 `accessToken`(JWT) 저장
+2. 인증이 필요한 API는 요청 헤더에 `Authorization: Bearer {JWT}` 첨부
+3. 토큰 없음/만료/위조 시 `401`
+
+## 에러 코드
+
+| HTTP | message | 발생 상황 |
+|------|---------|-----------|
+| 400 | 잘못된 입력입니다. / (필드 메시지) | 유효성 검증 실패, 잘못된 본문 |
+| 401 | 인증이 필요합니다. | 토큰 없음/만료/위조 |
+| 401 | 유효하지 않은 카카오 토큰입니다. | 카카오 토큰 검증 실패 |
+| 403 | 권한이 없습니다. | 권한 부족 |
+| 404 | 리소스를 찾을 수 없습니다. | 대상 없음 |
+| 500 | 서버 오류가 발생했습니다. | 내부 오류 |
+| 503 | 외부 데이터를 불러올 수 없습니다. 잠시 후 다시 시도해주세요. | 공공 API 호출 실패/타임아웃 |
+
+## API 목록
+
+| # | 메서드 · 경로 | 설명 | 인증 |
+|---|---------------|------|------|
+| 1 | `POST /auth/kakao` | 카카오 로그인 (가입/로그인 통합) | 공개 |
+| 2 | `GET /users/me` | 내 정보 조회 | JWT |
+| 3 | `GET /courses` | 갈맷길 코스 목록 + 경로(솎은 좌표) | 공개 |
+| 4 | `GET /courses/track` | 구간 정밀 경로 좌표 | 공개 |
+| 5 | `GET /health` | 서버 상태 체크 | 공개 |
+
+---
+
+## 인증 (Auth)
+
+### POST /auth/kakao
+
+카카오 액세스 토큰을 검증하고 우리 서버 JWT를 발급합니다. 신규면 가입, 기존이면 로그인.
+
+**Request Body**
+```json
+{
+  "accessToken": "카카오 액세스 토큰",   // 필수
+  "deviceToken": "FCM/APNs 푸시 토큰",   // 선택
+  "deviceOs": "ANDROID"                  // 선택 (ANDROID | IOS)
+}
+```
+
+**Response** `200`
+```json
+{
+  "success": true,
+  "message": "ok",
+  "data": {
+    "accessToken": "우리 서버 JWT",
+    "userId": 1,
+    "nickname": "홍길동",
+    "isNewUser": true
+  }
+}
+```
+
+- `isNewUser`: 신규 가입 여부 (프론트 온보딩 분기용)
+- 에러: `401`(유효하지 않은 카카오 토큰), `400`(accessToken 누락)
+
+### GET /users/me
+
+**Request Header**: `Authorization: Bearer {JWT}`
+
+**Response** `200`
+```json
+{
+  "success": true,
+  "message": "ok",
+  "data": { "userId": 1, "nickname": "홍길동", "profileImage": "https://..." }
+}
+```
+
+- 에러: `401`(미인증), `404`(유저 없음)
+
+---
+
+## 갈맷길 (Course)
+
+### GET /courses
+
+갈맷길 코스 목록을 코스 정보 + **지도 표시용 경로 좌표(솎은 track)**와 함께 반환합니다. 한 번의 호출로 전체 갈맷길을 지도에 그릴 수 있습니다.
+부산시 공공데이터를 실시간 호출하므로 저장하지 않습니다.
+
+**Response** `200`
+```json
+{
+  "success": true,
+  "message": "ok",
+  "data": [
+    {
+      "sectionId": "1-1",
+      "courseName": "1코스",
+      "courseType": "1",
+      "sectionName": "1-1 구간",
+      "route": "임랑해수욕장 ~ ... ~ 송정해수욕장",
+      "routeDetail": "임랑해수욕장 - (2.5km / 50분) - ...",
+      "difficulty": "하",
+      "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101",
+      "track": [ { "lat": 35.315959, "lng": 129.262139 }, "...약 200개" ]
+    }
+  ]
+}
+```
+
+- `data`는 9개 코스, 23개 구간 배열
+- `track`: 구간당 약 200개로 솎은 좌표 (전체 응답 ~165KB). 지도 polyline용
+- 정밀 좌표가 필요하면 `sectionId`로 `GET /courses/track` 호출
+- 에러: `503`(공공 API 호출 실패)
+
+### GET /courses/track
+
+특정 구간의 **정밀 경로 좌표(~1,000개)**를 반환합니다. 정밀 표시가 필요할 때만 사용.
+
+**Query Parameter**: `section` (예: `1-1`)
+
+**Request 예시**: `GET /courses/track?section=1-1`
+
+**Response** `200`
+```json
+{
+  "success": true,
+  "message": "ok",
+  "data": {
+    "section": "1-1",
+    "pointCount": 1050,
+    "track": [ { "lat": 35.315959, "lng": 129.262139 }, "...전체 좌표" ]
+  }
+}
+```
+
+- 에러: `404`(없는 구간)
+
+---
+
+## 기타
+
+### GET /health
+
+서버 상태 체크.
+
+**Response** `200`
+```json
+{ "success": true, "message": "ok", "data": null }
+```
+
+---
+
+## 변경 이력
+
+| 날짜 | 내용 |
+|------|------|
+| 2026-06 | 초안 — 인증(카카오/JWT), 갈맷길 코스/경로 API |
