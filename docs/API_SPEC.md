@@ -12,6 +12,9 @@
 | 응답 형식 | 공통 래퍼 `ApiResponse` (아래) |
 | 인증 | JWT (`Authorization: Bearer {token}`) — 카카오 로그인으로 발급 |
 | 인코딩 | UTF-8 |
+| 인터랙티브 문서 | `{Base URL}/swagger-ui.html` (Swagger UI — 브라우저에서 호출 테스트) |
+
+> 이 마크다운은 설계·개요용, Swagger UI(`/swagger-ui.html`)는 코드에서 자동 생성되는 최신 명세·테스트용입니다.
 
 ## 공통 응답 형식
 
