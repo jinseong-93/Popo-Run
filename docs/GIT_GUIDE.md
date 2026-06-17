@@ -29,7 +29,7 @@ main
 
 ## 작은 작업 플로우 (develop 직접 push)
 
-```powershell
+```bash
 git checkout develop
 git pull origin develop
 
@@ -67,7 +67,7 @@ docs: README 배포 방법 추가
 
 ### 1. feature 브랜치 생성
 
-```powershell
+```bash
 git checkout develop
 git pull origin develop
 git checkout -b feature/기능명
@@ -77,26 +77,26 @@ git checkout -b feature/기능명
 
 ### 2. 작업 후 커밋
 
-```powershell
+```bash
 git add 파일명
 git commit -m "feat: 기능 설명"
 ```
 
 ### 3. feature 브랜치 push
 
-```powershell
+```bash
 git push origin feature/기능명
 ```
 
 ### 4. PR 생성 (feature → develop)
 
-```powershell
+```bash
 gh pr create --title "feat: 기능 설명" --body "변경 내용 요약" --base develop
 ```
 
 ### 5. PR 머지 (+ feature 브랜치 자동 삭제)
 
-```powershell
+```bash
 gh pr merge --merge --delete-branch
 ```
 
@@ -104,7 +104,7 @@ gh pr merge --merge --delete-branch
 
 ### 6. 로컬 develop 업데이트
 
-```powershell
+```bash
 git checkout develop
 git pull origin develop
 ```
@@ -113,7 +113,7 @@ git pull origin develop
 
 ## 배포 플로우 (기능 완성 후)
 
-```powershell
+```bash
 # develop → main PR 생성
 gh pr create --title "release: 배포 설명" --body "배포 내용 요약" --base main
 
@@ -129,7 +129,7 @@ git pull origin main
 
 ## 현재 상태 확인
 
-```powershell
+```bash
 git status
 git log --oneline -10
 git branch

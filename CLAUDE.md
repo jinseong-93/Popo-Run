@@ -32,12 +32,18 @@ src/main/java/com/boogirun/boogi_run/
 ├── common/
 │   ├── exception/   # ErrorCode, BusinessException, GlobalExceptionHandler
 │   └── response/    # ApiResponse (공통 응답 래퍼)
-├── config/          # CorsConfig 등 설정 클래스
+├── config/          # CorsConfig, SecurityConfig, OpenApiConfig 등 설정 클래스
 ├── controller/      # HealthController (도메인에 속하지 않는 공용 컨트롤러)
-└── user/            # 도메인 패키지 (controller/service/repository/entity/dto)
+├── auth/            # 인증 도메인 (카카오 로그인, JWT)
+│   ├── controller/  # AuthController
+│   ├── dto/         # KakaoLoginRequest, KakaoUserResponse, LoginResponse
+│   ├── jwt/         # JwtProvider, JwtAuthenticationFilter
+│   └── service/     # AuthService, KakaoApiClient
+├── user/            # 회원 도메인 (controller/service/repository/entity/dto)
+└── course/          # 갈맷길 코스 도메인 (controller/service/repository/entity/dto)
 ```
 
-- 도메인별로 패키지를 나눕니다 (예: `user/`, `auth/`). 각 도메인 안에 controller/service/repository/entity/dto 하위 패키지를 둡니다.
+- 도메인별로 패키지를 나눕니다 (예: `user/`, `auth/`, `course/`). 각 도메인 안에 controller/service/repository/entity/dto 하위 패키지를 둡니다.
 - 모든 API 응답은 `ApiResponse<T>`로 감쌉니다 (`{ success, message, data }`).
 
 ## 📐 코딩 컨벤션
@@ -69,7 +75,6 @@ docs: README 배포 방법 추가
 
 - `docs/DEV_PLAN.md`    — 전체 개발 단계 계획 (Phase 1~5)
 - `docs/GIT_GUIDE.md`   — 브랜치 전략, 커밋 규칙, PR 플로우
-- `docs/BUILD.md`       — 빌드 명령어, jar 생성 및 EC2 전송
 - `docs/DEPLOY_GUIDE.md`— EC2 초기 배포 절차 (최초 1회)
 - `docs/OPS_GUIDE.md`   — 운영 중 재배포, 로그 확인, 서비스 제어
 - `docs/DB_GUIDE.md`    — MariaDB 설치, 계정 설정, DBeaver 접속

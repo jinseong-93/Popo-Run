@@ -16,21 +16,33 @@
 
 ## 1단계 — SSH 터널 열기
 
-PowerShell 창 하나를 열고 아래 명령어 실행:
+터미널 창 하나를 열고 아래 명령어 실행 (개발하는 동안 계속 열어둘 것):
 
+**Windows (PowerShell)**
 ```powershell
 ssh -i "C:\key\boogi-run-key.pem" -L 3306:localhost:3306 ubuntu@13.125.247.155 -N
 ```
 
-> 이 창은 개발하는 동안 계속 열어둬야 합니다. 닫으면 DB 연결이 끊어집니다.
+**macOS / Linux**
+```bash
+ssh -i ~/key/boogi-run-key.pem -L 3306:localhost:3306 ubuntu@13.125.247.155 -N
+```
+
+> 이 창을 닫으면 DB 연결이 끊어집니다.
 
 ---
 
 ## 2단계 — 로컬 서버 실행
 
-다른 PowerShell 창에서:
+다른 터미널에서:
 
+**Windows (PowerShell)**
 ```powershell
+./gradlew bootRun --args='--spring.profiles.active=local'
+```
+
+**macOS / Linux**
+```bash
 ./gradlew bootRun --args='--spring.profiles.active=local'
 ```
 
