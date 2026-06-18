@@ -82,6 +82,13 @@ sudo systemctl enable nginx
 
 ## 4단계 — jar 빌드 및 전송 (로컬)
 
+> ⚠️ 빌드 전 `src/main/resources/application-prod.yml`이 있어야 합니다 (gitignore라 새 환경에선 직접 생성). 빠지면 서버 기동 실패.
+> 필요 설정:
+> - `spring.datasource` — EC2 MariaDB (`localhost:3306/boogirun`, 계정 `boogirun`)
+> - `spring.jpa` — `ddl-auto: update`, `show-sql: false`
+> - `jwt.secret` (운영용 랜덤 32자 이상), `jwt.expiration`
+> - `galmaetgil.base-url`, `galmaetgil.service-key` (공공데이터 발급 인증키)
+
 빌드 결과물: `build/libs/boogi-run.jar`
 
 **Windows (PowerShell)**
