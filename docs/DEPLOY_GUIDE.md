@@ -148,6 +148,7 @@ server {
         proxy_pass http://localhost:8080;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;   # 원래 프로토콜(https) 전달 — Swagger 등 HTTPS 인식용
     }
 }
 ```

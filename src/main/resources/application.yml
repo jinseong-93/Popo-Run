@@ -6,6 +6,7 @@ spring:
 
 server:
   port: 8080
+  forward-headers-strategy: framework   # 리버스 프록시(Nginx) 뒤에서 원래 프로토콜(https) 인식
 
 management:
   endpoints:
