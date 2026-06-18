@@ -50,6 +50,7 @@ src/main/java/com/boogirun/boogi_run/
 - 언어: 코드는 영어, 커밋 메시지는 영어
 - 함수명: camelCase / 클래스명: PascalCase
 - 주석: 한국어 허용
+- API 문서화(Swagger): 새 컨트롤러에 `@Tag(name = "도메인")`, 각 API 메서드에 `@Operation(summary = "한글 요약", description = "한글 설명")`을 붙인다 → Swagger UI에 한글 설명이 표시됨
 
 ## 📝 커밋 메시지 규칙
 
