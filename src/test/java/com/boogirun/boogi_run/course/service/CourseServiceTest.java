@@ -14,6 +14,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -66,7 +67,7 @@ class CourseServiceTest {
         when(galmaetgilApiClient.getCourses()).thenReturn(List.of(item));
         CourseTrack track = CourseTrack.builder()
                 .section("1-1").pointCount(1).trackJson("[{\"lat\":35.1,\"lng\":129.1}]").build();
-        when(courseTrackRepository.findAll()).thenReturn(List.of(track));
+        when(courseTrackRepository.findById("1-1")).thenReturn(Optional.of(track));
 
         CourseResponse course = courseService.getCourse("1-1");
 
@@ -78,7 +79,6 @@ class CourseServiceTest {
     void 없는_구간_조회시_예외를_던진다() {
         Item item = new Item("1코스", "1", "임랑~송정", "img", "상세", "1-1 구간", "하");
         when(galmaetgilApiClient.getCourses()).thenReturn(List.of(item));
-        when(courseTrackRepository.findAll()).thenReturn(List.of());
 
         assertThrows(BusinessException.class, () -> courseService.getCourse("9-9"));
     }
