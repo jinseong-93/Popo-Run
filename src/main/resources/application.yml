@@ -13,3 +13,7 @@ management:
     web:
       exposure:
         include: health
+
+# 부산갈맷길편의시설안내 OpenAPI (인증키는 galmaetgil.service-key 재사용)
+facility:
+  base-url: http://apis.data.go.kr/6260000/fbusangmgadvantigeinfo
