@@ -22,8 +22,12 @@ main
 | 기능 개발 (며칠 걸리는 작업) | feature 브랜치 → PR → develop |
 | 배포 | develop → main PR (직접 머지) |
 
-> 기준: develop이 빌드 안 되는 상태로 머물 수 있는 작업이면 feature 브랜치 사용.
-> main에는 어떤 경우에도 직접 push하지 않음.
+> **판단 기준**
+> - **새 도메인 · 새 엔드포인트 · 기능 추가는 규모나 소요 시간과 무관하게 "기능 개발"** → feature 브랜치 + PR. (한 세션 안에 끝나도 마찬가지)
+> - 문서/설정/오타/소규모 버그 수정만 develop 직접 커밋 + push.
+> - develop이 빌드 안 되는 상태로 머물 수 있는 작업이면 feature 브랜치.
+> - **애매하면 develop에 직접 push하지 말고, feature 브랜치로 가거나 먼저 확인할 것.**
+> - main에는 어떤 경우에도 직접 push하지 않음.
 
 ---
 
@@ -60,6 +64,12 @@ feat: 관광지 검색 API 추가
 fix: 로그인 토큰 만료 버그 수정
 docs: README 배포 방법 추가
 ```
+
+> 형식: `타입: 요약`. 본문이 필요하면 빈 줄 뒤에 상세 설명을 덧붙인다.
+> AI(Claude)가 만든 커밋은 메시지 끝에 아래 트레일러를 포함한다:
+> ```
+> Co-Authored-By: Claude <noreply@anthropic.com>
+> ```
 
 ---
 

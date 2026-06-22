@@ -47,12 +47,14 @@ src/main/java/com/boogirun/boogi_run/
 - 모든 API 응답은 `ApiResponse<T>`로 감쌉니다 (`{ success, message, data }`).
 
 ## 📐 코딩 컨벤션
-- 언어: 코드는 영어, 커밋 메시지는 영어
+- 언어: 코드는 영어, 커밋 메시지는 한글
 - 함수명: camelCase / 클래스명: PascalCase
 - 주석: 한국어 허용
 - API 문서화(Swagger): 새 컨트롤러에 `@Tag(name = "도메인")`, 각 API 메서드에 `@Operation(summary = "한글 요약", description = "한글 설명")`을 붙인다 → Swagger UI에 한글 설명이 표시됨
 
 ## 📝 커밋 메시지 규칙
+
+> ⚠️ **Git/GitHub 작업 전 필독:** 커밋·push·브랜치 생성·PR·머지·릴리스 등 깃허브에 반영되는 모든 명령/행동을 하기 전에는 반드시 `docs/GIT_GUIDE.md`를 먼저 참고해 브랜치 전략과 플로우를 따른다. 특히 "작은 작업(develop 직접)" vs "기능 개발(feature 브랜치→PR)" 판단이 애매하면 직접 push하지 말고 확인할 것.
 
 ```
 feat     : 새로운 기능
