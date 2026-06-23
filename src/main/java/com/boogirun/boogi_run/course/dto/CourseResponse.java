@@ -1,6 +1,6 @@
 package com.boogirun.boogi_run.course.dto;
 
-import com.boogirun.boogi_run.course.dto.GalmaetgilApiResponse.Item;
+import com.boogirun.boogi_run.course.entity.Course;
 
 import java.util.List;
 
@@ -17,16 +17,16 @@ public record CourseResponse(
         List<Point> track    // 솎은 경로 좌표 (polyline). 정밀 좌표는 GET /courses/track
 ) {
 
-    public static CourseResponse from(Item item, String sectionId, List<Point> track) {
+    public static CourseResponse from(Course course, List<Point> track) {
         return new CourseResponse(
-                sectionId,
-                item.kosNm(),
-                item.kosType(),
-                item.title(),
-                item.kosTxt(),
-                item.txt1(),
-                item.txt2(),
-                item.img(),
+                course.getSectionId(),
+                course.getCourseName(),
+                course.getCourseType(),
+                course.getSectionName(),
+                course.getRoute(),
+                course.getRouteDetail(),
+                course.getDifficulty(),
+                course.getImageUrl(),
                 track);
     }
 }

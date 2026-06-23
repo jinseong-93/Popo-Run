@@ -1,7 +1,6 @@
 package com.boogirun.boogi_run.facility.dto;
 
-import com.boogirun.boogi_run.facility.dto.RestroomApiResponse.Item;
-import org.springframework.util.StringUtils;
+import com.boogirun.boogi_run.facility.entity.Restroom;
 
 // 갈맷길 화장실 정보 (앱 응답)
 public record RestroomResponse(
@@ -18,32 +17,18 @@ public record RestroomResponse(
         double lng            // 경도
 ) {
 
-    public static RestroomResponse from(Item item) {
+    public static RestroomResponse from(Restroom restroom) {
         return new RestroomResponse(
-                item.name(),
-                item.gbn(),
-                item.roadAddr(),
-                item.jibunAddr(),
-                "Y".equalsIgnoreCase(item.bothSexes()),
-                item.telNo(),
-                item.openTime(),
-                item.alarmBell(),
-                sectionId(item.course(), item.gugan()),
-                parseCoord(item.lat()),
-                parseCoord(item.lng()));
-    }
-
-    private static String sectionId(String course, String gugan) {
-        if (!StringUtils.hasText(course) || !StringUtils.hasText(gugan)) {
-            return null;
-        }
-        return course.trim() + "-" + gugan.trim();
-    }
-
-    private static double parseCoord(String value) {
-        if (!StringUtils.hasText(value)) {
-            return 0.0;
-        }
-        return Double.parseDouble(value.trim());
+                restroom.getName(),
+                restroom.getType(),
+                restroom.getRoadAddress(),
+                restroom.getJibunAddress(),
+                restroom.isUnisex(),
+                restroom.getTel(),
+                restroom.getOpenTime(),
+                restroom.getAlarmBell(),
+                restroom.getSectionId(),
+                restroom.getLat(),
+                restroom.getLng());
     }
 }
