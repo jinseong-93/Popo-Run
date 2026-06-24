@@ -1,5 +1,6 @@
 package com.boogirun.boogi_run.facility.dto;
 
+import com.boogirun.boogi_run.facility.entity.Restroom;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
@@ -23,18 +24,18 @@ class RestroomApiResponseTest {
             """;
 
     @Test
-    void 응답을_파싱하고_화장실_DTO로_매핑한다() throws Exception {
+    void 응답을_파싱하고_화장실_엔티티로_매핑한다() throws Exception {
         RestroomApiResponse response = objectMapper.readValue(JSON, RestroomApiResponse.class);
 
         assertTrue(response.isSuccess());
         assertEquals(1, response.items().size());
 
-        RestroomResponse r = RestroomResponse.from(response.items().get(0));
-        assertEquals("수변공원 제1공중화장실", r.name());
-        assertEquals("공중화장실", r.type());
-        assertFalse(r.unisex());            // both_sexes = N
-        assertEquals("2-2", r.sectionId()); // course-gugan
-        assertEquals(35.1547365399999, r.lat());
-        assertEquals(129.1310683, r.lng()); // lon 필드가 경도로 매핑되는지 (0이면 매핑 실패)
+        Restroom r = Restroom.from(response.items().get(0));
+        assertEquals("수변공원 제1공중화장실", r.getName());
+        assertEquals("공중화장실", r.getType());
+        assertFalse(r.isUnisex());            // both_sexes = N
+        assertEquals("2-2", r.getSectionId()); // course-gugan
+        assertEquals(35.1547365399999, r.getLat());
+        assertEquals(129.1310683, r.getLng()); // lon 필드가 경도로 매핑되는지 (0이면 매핑 실패)
     }
 }

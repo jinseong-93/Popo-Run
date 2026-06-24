@@ -5,12 +5,15 @@ import com.boogirun.boogi_run.common.exception.ErrorCode;
 import com.boogirun.boogi_run.course.dto.CourseResponse;
 import com.boogirun.boogi_run.course.dto.GalmaetgilApiResponse.Item;
 import com.boogirun.boogi_run.course.dto.Point;
+import com.boogirun.boogi_run.course.entity.Course;
 import com.boogirun.boogi_run.course.entity.CourseTrack;
+import com.boogirun.boogi_run.course.repository.CourseRepository;
 import com.boogirun.boogi_run.course.repository.CourseTrackRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CourseService {
@@ -26,6 +30,7 @@ public class CourseService {
     private static final int SIMPLIFY_TARGET = 200;
 
     private final GalmaetgilApiClient galmaetgilApiClient;
+    private final CourseRepository courseRepository;
     private final CourseTrackRepository courseTrackRepository;
     private final TrackSimplifier trackSimplifier;
     private final ObjectMapper objectMapper;
@@ -33,27 +38,34 @@ public class CourseService {
     @Transactional(readOnly = true)
     public List<CourseResponse> getCourses() {
         Map<String, List<Point>> trackMap = loadTrackMap();
-        return galmaetgilApiClient.getCourses().stream()
-                .map(item -> {
-                    String sectionId = item.title().split(" ")[0];  // "1-1 구간" → "1-1"
-                    List<Point> full = trackMap.getOrDefault(sectionId, List.of());
-                    return CourseResponse.from(item, sectionId, trackSimplifier.simplify(full, SIMPLIFY_TARGET));
-                })
+        return courseRepository.findAll().stream()
+                .map(course -> CourseResponse.from(course,
+                        trackSimplifier.simplify(
+                                trackMap.getOrDefault(course.getSectionId(), List.of()), SIMPLIFY_TARGET)))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public CourseResponse getCourse(String sectionId) {
-        // 갈맷길 API는 단일 조회를 제공하지 않으므로 코스 정보는 전체에서 추리고,
-        // 좌표(트랙)는 sectionId로 DB에서 해당 구간만 조회한다.
-        Item item = galmaetgilApiClient.getCourses().stream()
-                .filter(it -> it.title().split(" ")[0].equals(sectionId))
-                .findFirst()
+        Course course = courseRepository.findById(sectionId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         List<Point> full = courseTrackRepository.findById(sectionId)
                 .map(track -> parseTrack(track.getTrackJson()))
                 .orElse(List.of());
-        return CourseResponse.from(item, sectionId, trackSimplifier.simplify(full, SIMPLIFY_TARGET));
+        return CourseResponse.from(course, trackSimplifier.simplify(full, SIMPLIFY_TARGET));
+    }
+
+    // 외부 API에서 코스 정보를 받아 DB를 통째로 갱신 (배치/기동 시 호출)
+    @Transactional
+    public void refreshCourses() {
+        List<Item> items = galmaetgilApiClient.getCourses();
+        if (items == null || items.isEmpty()) {
+            log.warn("코스 데이터가 비어 갱신을 건너뜀 (기존 데이터 유지)");
+            return;
+        }
+        courseRepository.deleteAllInBatch();
+        courseRepository.saveAll(items.stream().map(Course::from).toList());
+        log.info("코스 {}건 갱신 완료", items.size());
     }
 
     private Map<String, List<Point>> loadTrackMap() {
