@@ -6,9 +6,22 @@ spring:
 
 server:
   port: 8080
+  forward-headers-strategy: framework   # 리버스 프록시(Nginx) 뒤에서 원래 프로토콜(https) 인식
 
 management:
   endpoints:
     web:
       exposure:
         include: health
+
+# 부산갈맷길편의시설안내 OpenAPI (인증키는 galmaetgil.service-key 재사용)
+facility:
+  base-url: http://apis.data.go.kr/6260000/fbusangmgadvantigeinfo
+
+# 부산광역시 공영주차장 정보 서비스 (인증키는 galmaetgil.service-key 재사용)
+parking:
+  base-url: http://apis.data.go.kr/6260000/BusanPblcPrkngInfoService
+
+# 한국관광공사 웰니스 관광정보 서비스 (실시간 호출, 인증키는 galmaetgil.service-key 재사용)
+wellness:
+  base-url: http://apis.data.go.kr/B551011/WellnessTursmService

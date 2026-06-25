@@ -1,7 +1,6 @@
 # CLAUDE.md — 프로젝트 설정 + 행동 지침
 
 > 이 파일은 매 세션 시작 시 자동으로 로드됩니다.
-> 세부 절차는 .claude/skills/, 규칙은 .claude/rules/ 로 분리하세요.
 
 ---
 
@@ -26,14 +25,36 @@ Boogi-Run 백엔드 API — 2026 관광데이터 활용 공모전 출품작
 - jar 생성: `./gradlew bootJar`
 
 ## 📂 디렉토리 구조
-<!-- 프로젝트 생성 후 채울 예정 -->
+
+```
+src/main/java/com/boogirun/boogi_run/
+├── BoogiRunApplication.java
+├── common/
+│   ├── exception/   # ErrorCode, BusinessException, GlobalExceptionHandler
+│   └── response/    # ApiResponse (공통 응답 래퍼)
+├── config/          # CorsConfig, SecurityConfig, OpenApiConfig 등 설정 클래스
+├── controller/      # HealthController (도메인에 속하지 않는 공용 컨트롤러)
+├── auth/            # 인증 도메인 (카카오 로그인, JWT)
+│   ├── controller/  # AuthController
+│   ├── dto/         # KakaoLoginRequest, KakaoUserResponse, LoginResponse
+│   ├── jwt/         # JwtProvider, JwtAuthenticationFilter
+│   └── service/     # AuthService, KakaoApiClient
+├── user/            # 회원 도메인 (controller/service/repository/entity/dto)
+└── course/          # 갈맷길 코스 도메인 (controller/service/repository/entity/dto)
+```
+
+- 도메인별로 패키지를 나눕니다 (예: `user/`, `auth/`, `course/`). 각 도메인 안에 controller/service/repository/entity/dto 하위 패키지를 둡니다.
+- 모든 API 응답은 `ApiResponse<T>`로 감쌉니다 (`{ success, message, data }`).
 
 ## 📐 코딩 컨벤션
-- 언어: 코드는 영어, 커밋 메시지는 영어
+- 언어: 코드는 영어, 커밋 메시지는 한글
 - 함수명: camelCase / 클래스명: PascalCase
 - 주석: 한국어 허용
+- API 문서화(Swagger): 새 컨트롤러에 `@Tag(name = "도메인")`, 각 API 메서드에 `@Operation(summary = "한글 요약", description = "한글 설명")`을 붙인다 → Swagger UI에 한글 설명이 표시됨
 
 ## 📝 커밋 메시지 규칙
+
+> ⚠️ **Git/GitHub 작업 전 필독:** 커밋·push·브랜치 생성·PR·머지·릴리스 등 깃허브에 반영되는 모든 명령/행동을 하기 전에는 반드시 `docs/GIT_GUIDE.md`를 먼저 참고해 브랜치 전략과 플로우를 따른다. 특히 "작은 작업(develop 직접)" vs "기능 개발(feature 브랜치→PR)" 판단이 애매하면 직접 push하지 말고 확인할 것.
 
 ```
 feat     : 새로운 기능
@@ -57,23 +78,20 @@ docs: README 배포 방법 추가
 
 - `docs/DEV_PLAN.md`    — 전체 개발 단계 계획 (Phase 1~5)
 - `docs/GIT_GUIDE.md`   — 브랜치 전략, 커밋 규칙, PR 플로우
-- `docs/BUILD.md`       — 빌드 명령어, jar 생성 및 EC2 전송
 - `docs/DEPLOY_GUIDE.md`— EC2 초기 배포 절차 (최초 1회)
 - `docs/OPS_GUIDE.md`   — 운영 중 재배포, 로그 확인, 서비스 제어
 - `docs/DB_GUIDE.md`    — MariaDB 설치, 계정 설정, DBeaver 접속
-
-## 🔧 스킬 목록
-<!-- 아래 스킬은 필요할 때 호출하거나, /명령어로 실행됩니다 -->
-- @.claude/skills/plan.md      — 작업 계획 수립
-- @.claude/skills/test.md      — 테스트 작성 절차
-- @.claude/skills/review.md    — 코드 리뷰 절차
-<!-- ✏️ 프로젝트에 맞는 스킬 추가 (예: deploy.md, migration.md) -->
+- `docs/LOCAL_DEV.md`  — 로컬 개발 환경 실행 (SSH 터널 + Spring Boot)
+- `docs/KAKAO_AUTH.md` — 카카오 로그인 전체 흐름, API 명세, DB 설계
+- `docs/API_SPEC.md`   — 전체 API 명세서 (요청/응답/에러, 기능 추가 시 갱신)
 
 ---
 
 ## 🤖 AI 행동 지침
 
 > **주의:** 이 지침은 속도보다 신중함을 우선합니다. 간단한 작업은 판단에 맡기세요.
+
+> 📋 **기능 개발 전 필독:** 새 기능·API를 개발하기 전에는 `docs/DEV_PLAN.md`를 참고해 개발 단계(Phase), 데이터 소스 원칙(어떤 데이터를 실시간 호출/DB 저장할지), 외부 API 연동 안정성 요건을 확인하고 그에 맞춰 진행한다.
 
 ### 1. 코딩 전에 생각하기
 **가정하지 마세요. 혼란을 숨기지 마세요. 트레이드오프를 드러내세요.**

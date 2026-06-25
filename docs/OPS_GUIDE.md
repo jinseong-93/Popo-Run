@@ -3,10 +3,16 @@
 > 서버 운영 중 자주 쓰는 명령어 모음
 > 초기 EC2 세팅은 [DEPLOY_GUIDE.md](DEPLOY_GUIDE.md) 참고
 
-## 서버 접속 (로컬 PowerShell)
+## 서버 접속 (로컬 터미널)
 
+**Windows (PowerShell)**
 ```powershell
 ssh -i "C:\key\boogi-run-key.pem" ubuntu@13.125.247.155
+```
+
+**macOS / Linux**
+```bash
+ssh -i ~/key/boogi-run-key.pem ubuntu@13.125.247.155
 ```
 
 ---
@@ -15,12 +21,16 @@ ssh -i "C:\key\boogi-run-key.pem" ubuntu@13.125.247.155
 
 ### 1. 로컬에서
 
+**Windows (PowerShell)**
 ```powershell
-# 빌드
 ./gradlew bootJar
-
-# EC2로 전송
 scp -i "C:\key\boogi-run-key.pem" "C:\Users\user\Desktop\김진성\Boogi-Run\build\libs\boogi-run.jar" ubuntu@13.125.247.155:~/
+```
+
+**macOS / Linux**
+```bash
+./gradlew bootJar
+scp -i ~/key/boogi-run-key.pem build/libs/boogi-run.jar ubuntu@13.125.247.155:~/
 ```
 
 ### 2. EC2에서

@@ -8,7 +8,8 @@
 | 항목 | 값 |
 |------|-----|
 | EC2 퍼블릭 IP | `13.125.247.155` |
-| 키 페어 경로 | `C:\key\boogi-run-key.pem` |
+| 키 페어 경로 (Windows) | `C:\key\boogi-run-key.pem` |
+| 키 페어 경로 (macOS) | `~/key/boogi-run-key.pem` |
 | OS | Ubuntu 26.04 LTS |
 | 도메인 | `boogi-run.ddns.net` (no-ip.com) |
 | 운영 URL | `https://boogi-run.ddns.net` |
@@ -33,18 +34,29 @@
 
 ---
 
-## 1단계 — EC2 접속 (로컬 PowerShell)
+## 1단계 — EC2 접속 (로컬 터미널)
 
+**Windows (PowerShell)**
 ```powershell
 ssh -i "C:\key\boogi-run-key.pem" ubuntu@13.125.247.155
+```
+
+**macOS / Linux**
+```bash
+ssh -i ~/key/boogi-run-key.pem ubuntu@13.125.247.155
 ```
 
 > 처음 접속 시 "Are you sure you want to continue connecting?" → `yes` 입력
 >
 > 키 파일 권한 오류 발생 시:
-> ```powershell
-> icacls "C:\key\boogi-run-key.pem" /inheritance:r /grant:r "$($env:USERNAME):(R)"
-> ```
+> - Windows:
+>   ```powershell
+>   icacls "C:\key\boogi-run-key.pem" /inheritance:r /grant:r "$($env:USERNAME):(R)"
+>   ```
+> - macOS / Linux:
+>   ```bash
+>   chmod 400 ~/key/boogi-run-key.pem
+>   ```
 
 ---
 
@@ -70,12 +82,25 @@ sudo systemctl enable nginx
 
 ## 4단계 — jar 빌드 및 전송 (로컬)
 
-```powershell
-# 빌드
-./gradlew bootJar
+> ⚠️ 빌드 전 `src/main/resources/application-prod.yml`이 있어야 합니다 (gitignore라 새 환경에선 직접 생성). 빠지면 서버 기동 실패.
+> 필요 설정:
+> - `spring.datasource` — EC2 MariaDB (`localhost:3306/boogirun`, 계정 `boogirun`)
+> - `spring.jpa` — `ddl-auto: update`, `show-sql: false`
+> - `jwt.secret` (운영용 랜덤 32자 이상), `jwt.expiration`
+> - `galmaetgil.base-url`, `galmaetgil.service-key` (공공데이터 발급 인증키)
 
-# EC2로 전송
+빌드 결과물: `build/libs/boogi-run.jar`
+
+**Windows (PowerShell)**
+```powershell
+./gradlew bootJar
 scp -i "C:\key\boogi-run-key.pem" "C:\Users\user\Desktop\김진성\Boogi-Run\build\libs\boogi-run.jar" ubuntu@13.125.247.155:~/
+```
+
+**macOS / Linux**
+```bash
+./gradlew bootJar
+scp -i ~/key/boogi-run-key.pem build/libs/boogi-run.jar ubuntu@13.125.247.155:~/
 ```
 
 ---
@@ -123,6 +148,7 @@ server {
         proxy_pass http://localhost:8080;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;   # 원래 프로토콜(https) 전달 — Swagger 등 HTTPS 인식용
     }
 }
 ```
