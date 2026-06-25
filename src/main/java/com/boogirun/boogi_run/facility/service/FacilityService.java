@@ -1,5 +1,9 @@
 package com.boogirun.boogi_run.facility.service;
 
+import com.boogirun.boogi_run.course.service.CourseSectionMatcher;
+import com.boogirun.boogi_run.course.service.CourseSectionMatcher.SectionTrack;
+import com.boogirun.boogi_run.facility.dto.CourseFacilitiesResponse;
+import com.boogirun.boogi_run.facility.dto.ParkingResponse;
 import com.boogirun.boogi_run.facility.dto.RestroomApiResponse.Item;
 import com.boogirun.boogi_run.facility.dto.RestroomResponse;
 import com.boogirun.boogi_run.facility.entity.Parking;
@@ -23,6 +27,7 @@ public class FacilityService {
     private final RestroomRepository restroomRepository;
     private final ParkingApiClient parkingApiClient;
     private final ParkingRepository parkingRepository;
+    private final CourseSectionMatcher courseSectionMatcher;
 
     // section(예: 2-2)이 있으면 해당 코스-구간 화장실만, 없으면 전체 반환 (DB 조회)
     @Transactional(readOnly = true)
@@ -33,6 +38,18 @@ public class FacilityService {
         return restrooms.stream()
                 .map(RestroomResponse::from)
                 .toList();
+    }
+
+    // 특정 코스 구간의 편의시설(화장실+주차장)을 한 번에 반환
+    @Transactional(readOnly = true)
+    public CourseFacilitiesResponse getCourseFacilities(String section) {
+        List<RestroomResponse> restrooms = restroomRepository.findBySectionId(section).stream()
+                .map(RestroomResponse::from)
+                .toList();
+        List<ParkingResponse> parkings = parkingRepository.findBySectionId(section).stream()
+                .map(ParkingResponse::from)
+                .toList();
+        return new CourseFacilitiesResponse(restrooms, parkings);
     }
 
     // 외부 API에서 화장실 정보를 받아 DB를 통째로 갱신 (배치/기동 시 호출)
@@ -57,9 +74,22 @@ public class FacilityService {
             return;
         }
         List<Parking> parkings = items.stream().map(Parking::from).toList();
+        // 좌표 보유 주차장을 갈맷길 구간에 매칭 (1km 이내 최근접 구간 부여)
+        List<SectionTrack> tracks = courseSectionMatcher.loadSectionTracks();
+        long matched = 0;
+        for (Parking parking : parkings) {
+            if (parking.getLat() == null) {
+                continue;
+            }
+            String section = courseSectionMatcher.nearestSection(tracks, parking.getLat(), parking.getLng());
+            parking.assignSection(section);
+            if (section != null) {
+                matched++;
+            }
+        }
         long withCoord = parkings.stream().filter(p -> p.getLat() != null).count();
         parkingRepository.deleteAllInBatch();
         parkingRepository.saveAll(parkings);
-        log.info("주차장 {}건 갱신 완료 (좌표 보유 {}건)", parkings.size(), withCoord);
+        log.info("주차장 {}건 갱신 완료 (좌표 보유 {}건, 구간 매칭 {}건)", parkings.size(), withCoord, matched);
     }
 }
