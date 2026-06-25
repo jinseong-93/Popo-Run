@@ -21,8 +21,9 @@ public class WellnessController {
 
     private final WellnessService wellnessService;
 
-    @Operation(summary = "갈맷길 구간 인근 회복 스팟",
-            description = "해당 구간 종료 지점 기준 반경 내 온천/찜질방/한방 스팟을 거리순으로 반환합니다. "
+    @Operation(summary = "갈맷길 구간 인근 웰니스 스팟",
+            description = "해당 구간 종료 지점 기준 반경 내 웰니스 스팟(온천·찜질방·스파·힐링 등 전체 테마)을 거리순으로 반환합니다. "
+                    + "테마 구분은 응답의 theme/themeName으로 제공하니 프론트에서 필터하세요. "
                     + "반경 내 없으면 부산 전역에서 가까운 순으로 안내합니다. 예: /wellness/courses/2-2?radius=10000")
     @GetMapping("/wellness/courses/{sectionId}")
     public ApiResponse<List<WellnessResponse>> getByCourse(

@@ -17,30 +17,26 @@ import org.springframework.util.StringUtils;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class WellnessService {
 
-    // 러닝 회복에 적합한 테마만 노출: 온천/사우나/스파, 찜질방, 한방 체험
-    private static final Set<String> RECOVERY_THEMES = Set.of("EX050100", "EX050200", "EX050300");
-
     private final WellnessApiClient wellnessApiClient;
     private final CourseTrackRepository courseTrackRepository;
     private final ObjectMapper objectMapper;
 
-    // 갈맷길 구간 종료 지점 기준 인근 회복 스팟 (거리순). 반경 내 없으면 부산 전역으로 폴백.
+    // 갈맷길 구간 종료 지점 기준 인근 웰니스 스팟 (전체 테마, 거리순). 반경 내 없으면 부산 전역으로 폴백.
     @Transactional(readOnly = true)
     public List<WellnessResponse> getByCourse(String sectionId, int radius) {
         Point end = courseEndPoint(sectionId);
-        List<WellnessResponse> nearby = toRecoveryResponses(
+        List<WellnessResponse> nearby = toResponses(
                 wellnessApiClient.locationBased(end.lat(), end.lng(), radius), end);
         if (!nearby.isEmpty()) {
             return nearby;
         }
-        // 반경 내 회복 스팟이 없으면 부산 전역에서 가까운 순으로 안내
-        return toRecoveryResponses(wellnessApiClient.busanAll(), end);
+        // 반경 내 결과가 없으면 부산 전역에서 가까운 순으로 안내
+        return toResponses(wellnessApiClient.busanAll(), end);
     }
 
     // 콘텐츠 상세 (공통정보 + 소개정보 병합)
@@ -56,9 +52,8 @@ public class WellnessService {
         return WellnessDetailResponse.of(common, intro);
     }
 
-    private List<WellnessResponse> toRecoveryResponses(List<Item> items, Point anchor) {
+    private List<WellnessResponse> toResponses(List<Item> items, Point anchor) {
         return items.stream()
-                .filter(i -> RECOVERY_THEMES.contains(i.wellnessThemaCd()))
                 .map(i -> WellnessResponse.from(i, distanceFrom(anchor, i)))
                 .sorted(Comparator.comparing(WellnessResponse::distanceM,
                         Comparator.nullsLast(Integer::compareTo)))
