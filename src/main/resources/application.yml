@@ -17,3 +17,7 @@ management:
 # 부산갈맷길편의시설안내 OpenAPI (인증키는 galmaetgil.service-key 재사용)
 facility:
   base-url: http://apis.data.go.kr/6260000/fbusangmgadvantigeinfo
+
+# 부산광역시 공영주차장 정보 서비스 (인증키는 galmaetgil.service-key 재사용)
+parking:
+  base-url: http://apis.data.go.kr/6260000/BusanPblcPrkngInfoService
