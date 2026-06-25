@@ -47,6 +47,11 @@ public class Parking {
         this.lng = lng;
     }
 
+    // 좌표 기반 구간 매칭 결과 반영 (적재 배치에서 호출). 매칭 안 되면 null.
+    public void assignSection(String sectionId) {
+        this.sectionId = sectionId;
+    }
+
     // 외부 API 항목을 엔티티로 변환 (전체 적재 — 좌표 없으면 lat/lng는 null)
     public static Parking from(Item item) {
         return Parking.builder()
