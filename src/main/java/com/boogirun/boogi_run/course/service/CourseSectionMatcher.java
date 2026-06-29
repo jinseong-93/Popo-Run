@@ -10,14 +10,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
-// 좌표를 가장 가까운 갈맷길 구간에 매칭한다 (코스 경로 전체 최근접 + 거리 임계값).
+// 좌표를 갈맷길 구간에 매칭한다 (구간 출발/도착점 기준 거리 임계값, 여러 구간 중복 매칭 가능).
 @Component
 @RequiredArgsConstructor
 public class CourseSectionMatcher {
 
-    // 코스 경로(트랙)의 최근접 점까지 거리가 이 값(m) 이내일 때만 해당 구간으로 인정
+    // 구간 출발/도착점까지 거리가 이 값(m) 이내인 구간에 매칭
     private static final double MAX_DISTANCE_M = 2000;
 
     private final CourseTrackRepository courseTrackRepository;
@@ -33,20 +35,24 @@ public class CourseSectionMatcher {
                 .toList();
     }
 
-    // 코스 경로 전체에서 2km 이내 중 가장 가까운 구간을 반환, 없으면 null
-    public String nearestSection(List<SectionTrack> tracks, double lat, double lng) {
-        String best = null;
-        double bestDist = MAX_DISTANCE_M;
+    // 구간 출발/도착점이 2km 이내인 모든 구간을 반환 (중복 매칭). 없으면 빈 집합.
+    public Set<String> matchingSections(List<SectionTrack> tracks, double lat, double lng) {
+        Set<String> sections = new HashSet<>();
         for (SectionTrack track : tracks) {
-            for (Point p : track.points()) {
-                double d = haversineMeters(lat, lng, p.lat(), p.lng());
-                if (d <= bestDist) {
-                    bestDist = d;
-                    best = track.section();
-                }
+            List<Point> points = track.points();
+            if (points.isEmpty()) {
+                continue;
+            }
+            Point start = points.get(0);
+            Point end = points.get(points.size() - 1);
+            double d = Math.min(
+                    haversineMeters(lat, lng, start.lat(), start.lng()),
+                    haversineMeters(lat, lng, end.lat(), end.lng()));
+            if (d <= MAX_DISTANCE_M) {
+                sections.add(track.section());
             }
         }
-        return best;
+        return sections;
     }
 
     private List<Point> parseTrack(String trackJson) {

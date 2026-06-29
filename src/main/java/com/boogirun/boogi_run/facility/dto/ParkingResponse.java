@@ -3,6 +3,8 @@ package com.boogirun.boogi_run.facility.dto;
 import com.boogirun.boogi_run.facility.entity.Parking;
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import java.util.Set;
+
 // 공영주차장 정보 (앱 응답)
 public record ParkingResponse(
         @Schema(description = "주차장명", example = "해운대해수욕장 공영주차장")
@@ -15,8 +17,8 @@ public record ParkingResponse(
         String jibunAddress,
         @Schema(description = "주차구획수", example = "120")
         int capacity,
-        @Schema(description = "코스-구간 식별자", example = "2-2")
-        String sectionId,
+        @Schema(description = "출발/도착점 2km 이내로 매칭된 코스-구간들 (여러 구간에 걸칠 수 있음)", example = "[\"2-1\", \"2-2\"]")
+        Set<String> sectionIds,
         @Schema(description = "위도", example = "35.1587")
         double lat,
         @Schema(description = "경도", example = "129.1604")
@@ -30,7 +32,7 @@ public record ParkingResponse(
                 parking.getRoadAddress(),
                 parking.getJibunAddress(),
                 parking.getCapacity(),
-                parking.getSectionId(),
+                parking.getSectionIds(),
                 parking.getLat(),
                 parking.getLng());
     }

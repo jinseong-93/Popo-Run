@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -74,21 +75,21 @@ public class FacilityService {
             return;
         }
         List<Parking> parkings = items.stream().map(Parking::from).toList();
-        // 좌표 보유 주차장을 갈맷길 구간에 매칭 (1km 이내 최근접 구간 부여)
+        // 좌표 보유 주차장을 갈맷길 구간에 매칭 (출발/도착점 2km 이내 구간들, 중복 가능)
         List<SectionTrack> tracks = courseSectionMatcher.loadSectionTracks();
         long matched = 0;
         for (Parking parking : parkings) {
             if (parking.getLat() == null) {
                 continue;
             }
-            String section = courseSectionMatcher.nearestSection(tracks, parking.getLat(), parking.getLng());
-            parking.assignSection(section);
-            if (section != null) {
+            Set<String> sections = courseSectionMatcher.matchingSections(tracks, parking.getLat(), parking.getLng());
+            parking.assignSections(sections);
+            if (!sections.isEmpty()) {
                 matched++;
             }
         }
         long withCoord = parkings.stream().filter(p -> p.getLat() != null).count();
-        parkingRepository.deleteAllInBatch();
+        parkingRepository.deleteAll(); // @ElementCollection(parking_section)까지 정리되도록 일괄삭제 대신 사용
         parkingRepository.saveAll(parkings);
         log.info("주차장 {}건 갱신 완료 (좌표 보유 {}건, 구간 매칭 {}건)", parkings.size(), withCoord, matched);
     }
