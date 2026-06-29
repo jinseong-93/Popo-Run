@@ -61,7 +61,6 @@
 |---------------|------|------|
 | `GET /courses` | 갈맷길 코스 목록 + 경로(솎은 좌표) | 공개 |
 | `GET /courses/{sectionId}` | 단일 구간 (코스 정보 + 솎은 경로) | 공개 |
-| `GET /courses/track` | 구간 정밀 경로 좌표 | 공개 |
 
 ### 🚻 편의시설 (Facility)
 | 메서드 · 경로 | 설명 | 인증 |
@@ -184,7 +183,6 @@
 
 - `data`는 9개 코스, 23개 구간 배열
 - `track`: 구간당 약 200개로 솎은 좌표 (전체 응답 ~165KB). 지도 polyline용
-- 정밀 좌표가 필요하면 `sectionId`로 `GET /courses/track` 호출
 - 에러: `503`(공공 API 호출 실패)
 
 ### GET /courses/{sectionId}
@@ -208,29 +206,6 @@
     "difficulty": "하",
     "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101",
     "track": [ { "lat": 35.315959, "lng": 129.262139 }, "...약 200개" ]
-  }
-}
-```
-
-- 에러: `404`(없는 구간)
-
-### GET /courses/track
-
-특정 구간의 **정밀 경로 좌표(~1,000개)**를 반환합니다. 정밀 표시가 필요할 때만 사용.
-
-**Query Parameter**: `section` (예: `1-1`)
-
-**Request 예시**: `GET /courses/track?section=1-1`
-
-**Response** `200`
-```json
-{
-  "success": true,
-  "message": "ok",
-  "data": {
-    "section": "1-1",
-    "pointCount": 1050,
-    "track": [ { "lat": 35.315959, "lng": 129.262139 }, "...전체 좌표" ]
   }
 }
 ```
@@ -408,4 +383,5 @@
 | 2026-06 | 편의시설(화장실) API 추가, 코스 데이터 소스 설명을 DB 적재로 정정 |
 | 2026-06 | 웰니스(회복 스팟) API 추가 — 한국관광공사 웰니스 관광정보 실시간 호출 |
 | 2026-06 | 코스별 편의시설 묶음 API(`/facilities/courses/{sectionId}`) 추가 — 주차장 구간 매칭 |
+| 2026-06 | 미사용 `GET /courses/track`(구간 정밀 경로) 제거 |
 | 2026-06 | 주차장 구간 매칭을 출발/도착점 2km 기준 + 다중 구간(중복) 매칭으로 변경 |
