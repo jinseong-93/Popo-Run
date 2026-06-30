@@ -23,7 +23,7 @@ public record CourseResponse(
         String difficulty,
         @Schema(description = "코스 이미지 URL", example = "https://.../tour0101.jpg")
         String imageUrl,
-        @Schema(description = "지도 표시용 솎은 경로 좌표 (polyline). 정밀 좌표는 GET /courses/track")
+        @Schema(description = "지도 표시용 경로 좌표 (polyline). 목록은 가볍게 솎고, 단일 구간 조회는 거의 원본 해상도")
         List<Point> track
 ) {
 

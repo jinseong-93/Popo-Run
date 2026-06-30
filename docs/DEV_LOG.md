@@ -51,8 +51,8 @@
 
 ## 2026-06-30 — 코스 경로 확대 시 길 이탈 (트랙 해상도)
 
-**유형:** 이슈 | 상태: 🔄 진행 중 (원인 분석 완료, 구현 예정)
-**관련:** `course/service/TrackSimplifier.java`, `course/service/CourseService.java`
+**유형:** 이슈 | 상태: ✅ 완료
+**관련:** `feature/course-track-resolution`, `course/service/TrackSimplifier.java`, `course/service/CourseService.java`
 
 ### 배경 / 문제
 프론트에서 갈맷길 코스를 지도에 그리면, **확대 시 경로 선이 각진 직선으로 길을 가로질러 이탈**(바다·건물 관통)하는 현상 보고.
@@ -69,7 +69,9 @@
 - 도로 스냅/지도매칭(OSRM)은 원인이 자체 다운샘플링이라 불필요(과설계)로 판단.
 
 ### 결과
-(구현 후 갱신 — `feature/course-track-resolution`)
+- `TrackSimplifier`를 균등 샘플링 → **Douglas-Peucker(허용오차 epsilon 기반)** 로 교체. 직선 구간 점은 버리고 굴곡 점만 살려 확대해도 길을 가로지르지 않음. 위경도 수직거리는 평면 미터로 환산(경도는 위도 cos로 축척 보정), 양 끝점은 항상 유지.
+- `CourseService`에서 용도별 허용오차 분기: **목록 `/courses` = 8m**(전체 줌아웃용, 가볍게), **단일 구간 `/courses/{sectionId}` = 1m**(확대해서 보는 화면, 거의 원본 해상도). 별도 정밀 엔드포인트 부활 없이 단일 구간 응답만으로 정밀 경로 확보.
+- 검증: `TrackSimplifierTest`(직선→양끝만, 굴곡→유지/제거 경계)·`CourseServiceTest` 재작성, `./gradlew test` 통과.
 
 ---
 

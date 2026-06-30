@@ -68,7 +68,7 @@ class CourseServiceTest {
         assertEquals("1-1 구간", c.sectionName());
         assertEquals("임랑해수욕장 ~ 송정해수욕장", c.route());
         assertEquals("하", c.difficulty());
-        // target(200)보다 적으므로 좌표는 그대로 2개
+        // 점이 2개라 솎기 후에도 양끝 그대로 2개
         assertEquals(2, c.track().size());
         assertEquals(35.1, c.track().get(0).lat());
         assertEquals(129.1, c.track().get(0).lng());

@@ -194,7 +194,7 @@
 | `routeDetail` | string | 구간 상세 (거리/시간 포함, 예: `임랑 - (2.5km/50분) - 칠암`) |
 | `difficulty` | string | 난이도 (`하` \| `중` \| `상`) |
 | `imageUrl` | string | 코스 대표 이미지 URL |
-| `track` | array | 지도 표시용 솎은 경로 좌표 배열 (polyline용). 항목 구조는 아래 |
+| `track` | array | 지도 표시용 경로 좌표 배열 (polyline용). 목록(`/courses`)은 가볍게 솎고, 단일 구간(`/courses/{sectionId}`)은 거의 원본 해상도. 항목 구조는 아래 |
 | `track[].lat` | double | 위도 |
 | `track[].lng` | double | 경도 |
 
@@ -218,11 +218,11 @@
     { "sectionId": "1-1", "courseName": "1코스", "courseType": "1", "sectionName": "1-1 구간",
       "route": "임랑해수욕장 ~ ... ~ 송정해수욕장", "routeDetail": "임랑 - (2.5km/50분) - ...",
       "difficulty": "하", "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101",
-      "track": [ { "lat": 35.315959, "lng": 129.262139 }, "...약 200개" ] }
+      "track": [ { "lat": 35.315959, "lng": 129.262139 }, "..." ] }
   ] }
 ```
 
-- `track`은 구간당 약 200개로 솎은 좌표 (전체 응답 ~165KB)
+- `track`은 Douglas-Peucker(허용오차 8m)로 솎은 좌표 — 직선 구간은 점이 적고 굴곡 구간은 촘촘함
 - 에러: `503`(공공 API 호출 실패)
 
 ### GET /courses/{sectionId}
@@ -231,7 +231,7 @@
 |------|-----|
 | URL | `GET /courses/{sectionId}` |
 | 인증 | 공개 |
-| 설명 | 특정 구간 하나의 코스 정보 + 솎은 경로 (`/courses`의 단일 구간 버전) |
+| 설명 | 특정 구간 하나의 코스 정보 + 경로. 목록보다 정밀하게(허용오차 1m, 거의 원본 해상도) 반환 — 확대해서 보는 화면용 |
 
 **요청 (Path)**
 
@@ -532,3 +532,4 @@
 | 2026-06 | 미사용 `GET /courses/track`(구간 정밀 경로) 제거 |
 | 2026-06 | 주차장 구간 매칭을 출발/도착점 2km 기준 + 다중 구간(중복) 매칭으로 변경 |
 | 2026-06 | 전체 API에 요청/응답 **필드별 한글 설명 표** 추가 (프론트 연동용 상세 명세화) |
+| 2026-06 | 코스 트랙 솎기를 Douglas-Peucker로 교체 — 확대 시 길 이탈 해결, 목록 8m·단일 구간 1m |
