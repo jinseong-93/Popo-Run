@@ -32,15 +32,20 @@ src/main/java/com/boogirun/boogi_run/
 ├── common/
 │   ├── exception/   # ErrorCode, BusinessException, GlobalExceptionHandler
 │   └── response/    # ApiResponse (공통 응답 래퍼)
-├── config/          # CorsConfig, SecurityConfig, OpenApiConfig 등 설정 클래스
+├── config/          # CorsConfig, SecurityConfig, OpenApiConfig, AsyncConfig, SchedulingConfig
 ├── controller/      # HealthController (도메인에 속하지 않는 공용 컨트롤러)
+├── batch/           # 공공데이터 적재 배치 (PublicDataBatch 일일, WeatherBatch 시간당)
+├── apilog/          # API 호출 이력 로깅 (filter로 가로채 비동기 저장)
 ├── auth/            # 인증 도메인 (카카오 로그인, JWT)
 │   ├── controller/  # AuthController
 │   ├── dto/         # KakaoLoginRequest, KakaoUserResponse, LoginResponse
 │   ├── jwt/         # JwtProvider, JwtAuthenticationFilter
 │   └── service/     # AuthService, KakaoApiClient
 ├── user/            # 회원 도메인 (controller/service/repository/entity/dto)
-└── course/          # 갈맷길 코스 도메인 (controller/service/repository/entity/dto)
+├── course/          # 갈맷길 코스 도메인 (DB 적재 + 경로 솎기)
+├── facility/        # 편의시설 도메인 (화장실/주차장, DB 적재)
+├── wellness/        # 웰니스 도메인 (한국관광공사 OpenAPI 실시간 호출)
+└── weather/         # 날씨/미세먼지 도메인 (기상청·에어코리아, 시간당 배치 적재)
 ```
 
 - 도메인별로 패키지를 나눕니다 (예: `user/`, `auth/`, `course/`). 각 도메인 안에 controller/service/repository/entity/dto 하위 패키지를 둡니다.

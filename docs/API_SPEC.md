@@ -14,7 +14,9 @@
 | 인코딩 | UTF-8 |
 | 인터랙티브 문서 | `{Base URL}/swagger-ui.html` (Swagger UI — 브라우저에서 호출 테스트) |
 
-> 이 마크다운은 설계·개요용, Swagger UI(`/swagger-ui.html`)는 코드에서 자동 생성되는 최신 명세·테스트용입니다.
+> 이 마크다운은 프론트가 바로 보고 연동할 수 있게 **API URL · 요청값 · 응답값 · 필드별 한글 설명**을 표로 정리한 명세서입니다. (Swagger UI는 브라우저 호출 테스트용으로 병행 사용)
+
+> **필드 표 보는 법** — `필수` 열: `✓`=필수, `-`=선택/응답필드. `타입`은 JSON 기준(string/int/double/boolean/object/array). 좌표는 모두 위도(`lat`)·경도(`lng`) double.
 
 ## 공통 응답 형식
 
@@ -111,32 +113,38 @@
 
 ### POST /auth/kakao
 
-카카오 액세스 토큰을 검증하고 우리 서버 JWT를 발급합니다. 신규면 가입, 기존이면 로그인.
+| 항목 | 값 |
+|------|-----|
+| URL | `POST /auth/kakao` |
+| 인증 | 공개 |
+| 설명 | 카카오 액세스 토큰을 검증하고 우리 서버 JWT를 발급. 신규면 가입, 기존이면 로그인 |
 
-**Request Body**
+**요청 (Body)**
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `accessToken` | string | ✓ | 카카오에서 발급받은 액세스 토큰 |
+| `deviceToken` | string | - | 푸시 알림용 디바이스 토큰(FCM/APNs). 없으면 디바이스 저장 생략 |
+| `deviceOs` | string | - | 디바이스 OS (`ANDROID` \| `IOS`) |
+
 ```json
-{
-  "accessToken": "카카오 액세스 토큰",   // 필수
-  "deviceToken": "FCM/APNs 푸시 토큰",   // 선택
-  "deviceOs": "ANDROID"                  // 선택 (ANDROID | IOS)
-}
+{ "accessToken": "카카오 액세스 토큰", "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }
 ```
 
-**Response** `200`
+**응답 (`data`)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `accessToken` | string | 우리 서버 JWT. 이후 `Authorization: Bearer {값}`으로 사용 |
+| `userId` | long | 회원 ID |
+| `nickname` | string | 닉네임 |
+| `isNewUser` | boolean | 신규 가입 여부 (true=이번 로그인에 신규 가입, 프론트 온보딩 분기용) |
+
 ```json
-{
-  "success": true,
-  "message": "ok",
-  "data": {
-    "accessToken": "우리 서버 JWT",
-    "userId": 1,
-    "nickname": "홍길동",
-    "isNewUser": true
-  }
-}
+{ "success": true, "message": "ok",
+  "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "부기러너", "isNewUser": true } }
 ```
 
-- `isNewUser`: 신규 가입 여부 (프론트 온보딩 분기용)
 - 에러: `401`(유효하지 않은 카카오 토큰), `400`(accessToken 누락)
 
 ---
@@ -145,15 +153,25 @@
 
 ### GET /users/me
 
-**Request Header**: `Authorization: Bearer {JWT}`
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /users/me` |
+| 인증 | JWT (`Authorization: Bearer {JWT}`) |
+| 설명 | 토큰의 사용자 정보를 반환 |
 
-**Response** `200`
+**요청**: 파라미터 없음 (헤더의 JWT로 사용자 식별)
+
+**응답 (`data`)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `userId` | long | 회원 ID |
+| `nickname` | string | 닉네임 |
+| `profileImage` | string | 프로필 이미지 URL |
+
 ```json
-{
-  "success": true,
-  "message": "ok",
-  "data": { "userId": 1, "nickname": "홍길동", "profileImage": "https://..." }
-}
+{ "success": true, "message": "ok",
+  "data": { "userId": 1, "nickname": "부기러너", "profileImage": "https://k.kakaocdn.net/.../profile.jpg" } }
 ```
 
 - 에러: `401`(미인증), `404`(유저 없음)
@@ -162,60 +180,66 @@
 
 ## 🥾 코스 (Course)
 
+> 아래 두 API는 **동일한 코스 객체 구조**를 사용합니다 (`/courses`는 배열, `/courses/{sectionId}`는 단일 객체).
+
+**코스 객체 필드**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `sectionId` | string | 코스-구간 식별자 (예: `1-1`). 다른 API의 구간 파라미터로 사용 |
+| `courseName` | string | 코스명 (예: `1코스`) |
+| `courseType` | string | 코스 타입 (예: `1`) |
+| `sectionName` | string | 구간명 (예: `1-1 구간`) |
+| `route` | string | 전체 경유지 (예: `임랑해수욕장 ~ 칠암항 ~ 일광해수욕장`) |
+| `routeDetail` | string | 구간 상세 (거리/시간 포함, 예: `임랑 - (2.5km/50분) - 칠암`) |
+| `difficulty` | string | 난이도 (`하` \| `중` \| `상`) |
+| `imageUrl` | string | 코스 대표 이미지 URL |
+| `track` | array | 지도 표시용 솎은 경로 좌표 배열 (polyline용). 항목 구조는 아래 |
+| `track[].lat` | double | 위도 |
+| `track[].lng` | double | 경도 |
+
+---
+
 ### GET /courses
 
-갈맷길 코스 목록을 코스 정보 + **지도 표시용 경로 좌표(솎은 track)**와 함께 반환합니다. 한 번의 호출로 전체 갈맷길을 지도에 그릴 수 있습니다.
-부산시 공공데이터를 DB에 적재해 두고 서빙하며, 매일 배치로 갱신합니다.
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /courses` |
+| 인증 | 공개 |
+| 설명 | 9개 코스 23개 구간 전체를 코스 정보 + 솎은 경로와 함께 반환. 한 번 호출로 전체 갈맷길을 지도에 그림 |
 
-**Response** `200`
+**요청**: 파라미터 없음
+
+**응답**: `data`는 위 **코스 객체** 배열 (9개 코스, 23개 구간)
+
 ```json
-{
-  "success": true,
-  "message": "ok",
+{ "success": true, "message": "ok",
   "data": [
-    {
-      "sectionId": "1-1",
-      "courseName": "1코스",
-      "courseType": "1",
-      "sectionName": "1-1 구간",
-      "route": "임랑해수욕장 ~ ... ~ 송정해수욕장",
-      "routeDetail": "임랑해수욕장 - (2.5km / 50분) - ...",
-      "difficulty": "하",
-      "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101",
-      "track": [ { "lat": 35.315959, "lng": 129.262139 }, "...약 200개" ]
-    }
-  ]
-}
+    { "sectionId": "1-1", "courseName": "1코스", "courseType": "1", "sectionName": "1-1 구간",
+      "route": "임랑해수욕장 ~ ... ~ 송정해수욕장", "routeDetail": "임랑 - (2.5km/50분) - ...",
+      "difficulty": "하", "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101",
+      "track": [ { "lat": 35.315959, "lng": 129.262139 }, "...약 200개" ] }
+  ] }
 ```
 
-- `data`는 9개 코스, 23개 구간 배열
-- `track`: 구간당 약 200개로 솎은 좌표 (전체 응답 ~165KB). 지도 polyline용
+- `track`은 구간당 약 200개로 솎은 좌표 (전체 응답 ~165KB)
 - 에러: `503`(공공 API 호출 실패)
 
 ### GET /courses/{sectionId}
 
-특정 구간 하나의 코스 정보 + 솎은 경로를 반환합니다 (`/courses`의 단일 구간 버전).
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /courses/{sectionId}` |
+| 인증 | 공개 |
+| 설명 | 특정 구간 하나의 코스 정보 + 솎은 경로 (`/courses`의 단일 구간 버전) |
 
-**Request 예시**: `GET /courses/1-1`
+**요청 (Path)**
 
-**Response** `200` — `/courses` 배열의 한 항목과 동일한 구조 (단일 객체)
-```json
-{
-  "success": true,
-  "message": "ok",
-  "data": {
-    "sectionId": "1-1",
-    "courseName": "1코스",
-    "courseType": "1",
-    "sectionName": "1-1 구간",
-    "route": "임랑해수욕장 ~ ... ~ 송정해수욕장",
-    "routeDetail": "임랑해수욕장 - (2.5km / 50분) - ...",
-    "difficulty": "하",
-    "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101",
-    "track": [ { "lat": 35.315959, "lng": 129.262139 }, "...약 200개" ]
-  }
-}
-```
+| 파라미터 | 타입 | 필수 | 설명 |
+|----------|------|------|------|
+| `sectionId` | string | ✓ | 코스-구간 식별자 (예: `1-1`) |
+
+**응답**: `data`는 위 **코스 객체** 단일 (구조 동일)
 
 - 에러: `404`(없는 구간)
 
@@ -223,71 +247,100 @@
 
 ## 🚻 편의시설 (Facility)
 
+> 두 API가 공유하는 항목 구조 — **화장실 객체**와 **주차장 객체**를 먼저 정의합니다.
+
+**화장실 객체 필드**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `name` | string | 화장실 이름 |
+| `type` | string | 구분 (예: `공중화장실`) |
+| `roadAddress` | string | 도로명주소 |
+| `jibunAddress` | string | 지번주소 |
+| `unisex` | boolean | 남녀공용 여부 |
+| `tel` | string | 전화번호 |
+| `openTime` | string | 이용가능시간 (예: `24시`) |
+| `alarmBell` | string | 비상벨 설치 여부/위치 (예: `여자`) |
+| `sectionId` | string | 속한 코스-구간 (없으면 `null`) |
+| `lat` | double | 위도 |
+| `lng` | double | 경도 |
+
+**주차장 객체 필드**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `name` | string | 주차장명 |
+| `type` | string | 유형 (`노상` \| `노외`) |
+| `roadAddress` | string | 도로명주소 |
+| `jibunAddress` | string | 지번주소 |
+| `capacity` | int | 주차구획수 |
+| `sectionIds` | array(string) | 출발/도착점 2km 이내로 매칭된 코스-구간들 (여러 구간에 걸칠 수 있음) |
+| `lat` | double | 위도 |
+| `lng` | double | 경도 |
+
+---
+
 ### GET /facilities/restrooms
 
-갈맷길 주변 화장실 목록을 반환합니다. 부산 공공데이터를 DB에 적재해 두고 서빙하며, 매일 배치로 갱신합니다.
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /facilities/restrooms` |
+| 인증 | 공개 |
+| 설명 | 갈맷길 주변 화장실 목록. `section`으로 구간 필터 가능 |
 
-**Query Parameter** (선택)
+**요청 (Query)**
 
-| 파라미터 | 설명 | 예시 |
-|----------|------|------|
-| `section` | 코스-구간으로 필터 (없으면 전체) | `2-2` |
+| 파라미터 | 타입 | 필수 | 설명 |
+|----------|------|------|------|
+| `section` | string | - | 코스-구간으로 필터 (예: `2-2`). 미지정 시 전체 반환 |
 
-**Request 예시**: `GET /facilities/restrooms?section=2-2`
+**응답**: `data`는 위 **화장실 객체** 배열
 
-**Response** `200`
 ```json
-{
-  "success": true,
-  "message": "ok",
+{ "success": true, "message": "ok",
   "data": [
-    {
-      "name": "광안리해수욕장 생활문화센터(지하) 공중화장실",
-      "type": "공중화장실",
-      "roadAddress": "부산광역시 수영구 광안해변로 219",
-      "jibunAddress": "부산광역시 수영구 광안동 192-20",
-      "unisex": false,
-      "tel": "051-610-4445",
-      "openTime": "24시",
-      "alarmBell": "여자",
-      "sectionId": "2-2",
-      "lat": 35.15377436,
-      "lng": 129.118533
-    }
-  ]
-}
+    { "name": "광안리해수욕장 생활문화센터(지하) 공중화장실", "type": "공중화장실",
+      "roadAddress": "부산광역시 수영구 광안해변로 219", "jibunAddress": "부산광역시 수영구 광안동 192-20",
+      "unisex": false, "tel": "051-610-4445", "openTime": "24시", "alarmBell": "여자",
+      "sectionId": "2-2", "lat": 35.15377436, "lng": 129.118533 }
+  ] }
 ```
-
-- `section` 미지정 시 전체 화장실 반환
-- `sectionId`: 해당 화장실이 속한 코스-구간 (없으면 `null`)
 
 ### GET /facilities/courses/{sectionId}
 
-특정 코스 구간의 편의시설을 **타입별로 묶어** 한 번에 반환합니다. 프론트가 한 번 호출로 받아 타입별로 필터/표시합니다.
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /facilities/courses/{sectionId}` |
+| 인증 | 공개 |
+| 설명 | 특정 구간의 화장실+주차장을 **타입별로 묶어** 한 번에 반환. 프론트가 한 번 호출로 받아 타입별로 표시 |
 
-- **화장실**: 갈맷길 데이터가 제공하는 공식 구간 매핑 그대로
-- **주차장**: 부산 공영주차장을 **구간 출발/도착점 2km 이내** 기준으로 매칭 (적재 배치 시 계산). 한 주차장이 여러 구간에 걸치면 **각 구간에 중복 노출**되며, 응답의 `sectionIds`에 매칭된 구간이 모두 담김
+- **화장실**: 갈맷길 데이터의 공식 구간 매핑 그대로
+- **주차장**: 부산 공영주차장을 구간 출발/도착점 2km 이내로 매칭. 한 주차장이 여러 구간에 걸치면 각 구간에 중복 노출되며 `sectionIds`에 모두 담김
 
-**Request 예시**: `GET /facilities/courses/2-2`
+**요청 (Path)**
 
-**Response** `200`
+| 파라미터 | 타입 | 필수 | 설명 |
+|----------|------|------|------|
+| `sectionId` | string | ✓ | 코스-구간 식별자 (예: `2-2`) |
+
+**응답 (`data`)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `restrooms` | array | 해당 구간 화장실 목록 (**화장실 객체** 배열). 없으면 `[]` |
+| `parkings` | array | 해당 구간 주차장 목록 (**주차장 객체** 배열). 없으면 `[]` |
+
 ```json
-{
-  "success": true,
-  "message": "ok",
+{ "success": true, "message": "ok",
   "data": {
     "restrooms": [
-      { "name": "광안리해수욕장 ... 공중화장실", "type": "공중화장실", "sectionId": "2-2", "lat": 35.1537, "lng": 129.1185, "...": "..." }
+      { "name": "광안리해수욕장 ... 공중화장실", "type": "공중화장실", "sectionId": "2-2", "lat": 35.1537, "lng": 129.1185 }
     ],
     "parkings": [
-      { "name": "광안리해수욕장공영주차장", "type": "노외", "capacity": 54, "sectionIds": ["2-1", "2-2"], "lat": 35.155, "lng": 129.116, "...": "..." }
-    ]
-  }
-}
+      { "name": "광안리해수욕장공영주차장", "type": "노외", "capacity": 54, "sectionIds": ["2-1", "2-2"], "lat": 35.155, "lng": 129.116 }
+    ] } }
 ```
 
-- 매칭된 시설이 없으면 해당 배열은 빈 배열(`[]`)
-- 화장실 항목 구조는 `GET /facilities/restrooms`와 동일
 - 웰니스(회복 스팟)는 성격이 달라 별도 API(`GET /wellness/courses/{sectionId}`)로 제공
 
 ---
@@ -298,71 +351,92 @@
 
 ### GET /wellness/courses/{sectionId}
 
-해당 갈맷길 구간의 **종료 지점 기준** 반경 내 웰니스 스팟을 거리순으로 반환합니다. 반경 내에 없으면 **부산 전역**에서 가까운 순으로 폴백합니다.
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /wellness/courses/{sectionId}` |
+| 인증 | 공개 |
+| 설명 | 구간 **종료 지점 기준** 반경 내 웰니스 스팟을 거리순 반환. 반경 내 없으면 부산 전역에서 가까운 순으로 폴백 |
 
-**Path Parameter**: `sectionId` (예: `2-2`)
+**요청 (Path)**
 
-**Query Parameter** (선택)
+| 파라미터 | 타입 | 필수 | 설명 |
+|----------|------|------|------|
+| `sectionId` | string | ✓ | 코스-구간 식별자 (예: `2-2`) |
 
-| 파라미터 | 설명 | 기본값 |
-|----------|------|--------|
-| `radius` | 검색 반경(m) | `10000` |
+**요청 (Query)**
 
-**Request 예시**: `GET /wellness/courses/2-2?radius=10000`
+| 파라미터 | 타입 | 필수 | 기본값 | 설명 |
+|----------|------|------|--------|------|
+| `radius` | int | - | `10000` | 검색 반경(m) |
 
-**Response** `200`
+**응답 (`data` = 배열, 항목 필드)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `contentId` | string | 콘텐츠 ID (상세 조회 키) |
+| `title` | string | 이름 |
+| `address` | string | 주소 |
+| `lat` | double | 위도 |
+| `lng` | double | 경도 |
+| `distanceM` | int | 구간 종료 지점에서의 거리(m) |
+| `thumbImage` | string | 썸네일 이미지 URL (없으면 `null`) |
+| `theme` | string | 웰니스 테마 코드 (예: `EX050100`) |
+| `themeName` | string | 웰니스 테마 한글명 (예: `온천/사우나/스파`). 프론트에서 종류 필터에 사용 |
+
 ```json
-{
-  "success": true,
-  "message": "ok",
+{ "success": true, "message": "ok",
   "data": [
-    {
-      "contentId": "126108",
-      "title": "해운대온천센터",
-      "address": "부산광역시 해운대구 중동2로 16",
-      "lat": 35.1634406103,
-      "lng": 129.1645768542,
-      "distanceM": 8000,
-      "thumbImage": "http://tong.visitkorea.or.kr/...",
-      "theme": "EX050100",
-      "themeName": "온천/사우나/스파"
-    }
-  ]
-}
+    { "contentId": "126108", "title": "해운대온천센터", "address": "부산광역시 해운대구 중동2로 16",
+      "lat": 35.1634406103, "lng": 129.1645768542, "distanceM": 728,
+      "thumbImage": "http://tong.visitkorea.or.kr/...", "theme": "EX050100", "themeName": "온천/사우나/스파" }
+  ] }
 ```
 
-- 전체 웰니스 테마를 반환하며, 종류는 `theme`(코드)/`themeName`(한글명)으로 구분 (프론트에서 필터)
-- `distanceM`: 구간 종료 지점에서의 거리(m)
 - 에러: `404`(없는 구간), `503`(공공 API 호출 실패)
 
 ### GET /wellness/{contentId}
 
-웰니스 스팟 상세 (공통정보 + 소개정보 병합).
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /wellness/{contentId}` |
+| 인증 | 공개 |
+| 설명 | 콘텐츠 ID로 개요·이용시간·주차·쉬는날 등 상세 정보 반환 (공통정보+소개정보 병합) |
 
-**Request 예시**: `GET /wellness/126108`
+**요청 (Path)**
 
-**Response** `200`
+| 파라미터 | 타입 | 필수 | 설명 |
+|----------|------|------|------|
+| `contentId` | string | ✓ | 목록 응답의 `contentId` (예: `126108`) |
+
+**응답 (`data`)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `contentId` | string | 콘텐츠 ID |
+| `title` | string | 이름 |
+| `theme` | string | 웰니스 테마 코드 |
+| `themeName` | string | 웰니스 테마 한글명 |
+| `address` | string | 주소 |
+| `lat` | double | 위도 |
+| `lng` | double | 경도 |
+| `overview` | string | 개요 |
+| `homepage` | string | 홈페이지 (HTML `<a>` 링크 형태) |
+| `image` | string | 이미지 URL |
+| `infocenter` | string | 문의/안내 전화 |
+| `parking` | string | 주차 가능 여부 (예: `가능`) |
+| `usetime` | string | 이용시간 |
+| `restdate` | string | 쉬는날 |
+
+> 소개정보(`infocenter`/`parking`/`usetime`/`restdate`)는 원본에 없으면 `null`일 수 있습니다.
+
 ```json
-{
-  "success": true,
-  "message": "ok",
+{ "success": true, "message": "ok",
   "data": {
-    "contentId": "126108",
-    "title": "해운대온천센터",
-    "theme": "EX050100",
-    "themeName": "온천/사우나/스파",
-    "address": "부산광역시 해운대구 중동2로 16",
-    "lat": 35.1634406103,
-    "lng": 129.1645768542,
-    "overview": "해운대 온천센터는 ...",
-    "homepage": "<a href=\"http://www.haeundaespa.com/\">...</a>",
-    "image": "http://tong.visitkorea.or.kr/...",
-    "infocenter": "051-740-7000",
-    "parking": "가능",
-    "usetime": "- 평일 04:00~23:59 ...",
-    "restdate": "매주 수요일 / 설·추석 연휴 / 센터 점검 날"
-  }
-}
+    "contentId": "126108", "title": "해운대온천센터", "theme": "EX050100", "themeName": "온천/사우나/스파",
+    "address": "부산광역시 해운대구 중동2로 16", "lat": 35.1634406103, "lng": 129.1645768542,
+    "overview": "해운대 온천센터는 ...", "homepage": "<a href=\"http://www.haeundaespa.com/\">...</a>",
+    "image": "http://tong.visitkorea.or.kr/...", "infocenter": "051-740-7000", "parking": "가능",
+    "usetime": "- 평일 04:00~23:59 ...", "restdate": "매주 수요일" } }
 ```
 
 - 에러: `404`(없는 콘텐츠), `503`(공공 API 호출 실패)
@@ -375,32 +449,54 @@
 
 ### GET /weather/courses/{sectionId}
 
-구간 출발점 기준 **현재** 날씨(격자)와 미세먼지(최근접 측정소)를 함께 반환합니다.
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /weather/courses/{sectionId}` |
+| 인증 | 공개 |
+| 설명 | 구간 출발점 기준 현재 날씨(격자)와 미세먼지(최근접 측정소)를 반환. DB의 시간당 갱신값 조회 |
 
-**Request 예시**: `GET /weather/courses/2-2`
+**요청 (Path)**
 
-**Response** `200`
+| 파라미터 | 타입 | 필수 | 설명 |
+|----------|------|------|------|
+| `sectionId` | string | ✓ | 코스-구간 식별자 (예: `2-2`) |
+
+**응답 (`data`)** — `weather`(날씨)와 `airQuality`(미세먼지) 두 객체
+
+`weather` 필드
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `temp` | double | 기온(℃) |
+| `sky` | string | 하늘상태 (`맑음` \| `구름많음` \| `흐림`) |
+| `precipitation` | string | 강수형태 (`없음` \| `비` \| `비/눈` \| `눈` \| `소나기` \| `빗방울` \| `빗방울눈날림` \| `눈날림`) |
+| `humidity` | int | 습도(%) |
+| `windSpeed` | double | 풍속(m/s) |
+| `windBearing` | string | 풍향 (16방위, 예: `ENE`) |
+| `rain1h` | double | 1시간 강수량(mm) |
+
+`airQuality` 필드
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `station` | string | 최근접 측정소명 (예: `우동`) |
+| `pm10` | int | 미세먼지(PM10) 농도(㎍/㎥) |
+| `pm10Grade` | string | PM10 등급 (`좋음` \| `보통` \| `나쁨` \| `매우나쁨`) |
+| `pm25` | int | 초미세먼지(PM2.5) 농도(㎍/㎥) |
+| `pm25Grade` | string | PM2.5 등급 (등급 체계 동일) |
+| `khai` | int | 통합대기환경지수 |
+| `khaiGrade` | string | 통합대기 등급 (등급 체계 동일) |
+| `measuredAt` | string | 측정시각 (예: `2026-06-30 11:00`) |
+
 ```json
-{
-  "success": true,
-  "message": "ok",
+{ "success": true, "message": "ok",
   "data": {
-    "weather": {
-      "temp": 23.9, "sky": "구름많음", "precipitation": "없음",
-      "humidity": 79, "windSpeed": 3.6, "windBearing": "ENE", "rain1h": 0.0
-    },
-    "airQuality": {
-      "station": "우동",
-      "pm10": 20, "pm10Grade": "좋음",
-      "pm25": 10, "pm25Grade": "좋음",
-      "khai": 61, "khaiGrade": "보통",
-      "measuredAt": "2026-06-30 11:00"
-    }
-  }
-}
+    "weather": { "temp": 23.9, "sky": "구름많음", "precipitation": "없음",
+                 "humidity": 79, "windSpeed": 3.6, "windBearing": "ENE", "rain1h": 0.0 },
+    "airQuality": { "station": "우동", "pm10": 20, "pm10Grade": "좋음", "pm25": 10, "pm25Grade": "좋음",
+                    "khai": 61, "khaiGrade": "보통", "measuredAt": "2026-06-30 11:00" } } }
 ```
 
-- `sky`: 맑음/구름많음/흐림 · `precipitation`: 없음/비/눈/소나기 · 등급: 좋음/보통/나쁨/매우나쁨
 - 해당 격자/측정소 데이터가 없으면 `weather`/`airQuality`가 `null`일 수 있음
 - 에러: `404`(없는 구간)
 
@@ -410,9 +506,14 @@
 
 ### GET /health
 
-서버 상태 체크.
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /health` |
+| 인증 | 공개 |
+| 설명 | 서버 상태 체크 |
 
-**Response** `200`
+**요청**: 파라미터 없음 · **응답**: `data`는 항상 `null`
+
 ```json
 { "success": true, "message": "ok", "data": null }
 ```
@@ -430,3 +531,4 @@
 | 2026-06 | 코스별 편의시설 묶음 API(`/facilities/courses/{sectionId}`) 추가 — 주차장 구간 매칭 |
 | 2026-06 | 미사용 `GET /courses/track`(구간 정밀 경로) 제거 |
 | 2026-06 | 주차장 구간 매칭을 출발/도착점 2km 기준 + 다중 구간(중복) 매칭으로 변경 |
+| 2026-06 | 전체 API에 요청/응답 **필드별 한글 설명 표** 추가 (프론트 연동용 상세 명세화) |

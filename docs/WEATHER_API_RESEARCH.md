@@ -133,7 +133,9 @@
 
 ## 10. 남은 일
 
-- [ ] 퍼블리셔: 코스 상세 날씨 **노출 필드 확정** (8번 메뉴판에서)
+- [ ] 퍼블리셔: 코스 상세 날씨 **노출 필드 확정** (8번 메뉴판에서) — 백엔드는 전체 필드 제공 중
 - [x] 격자 변환 유틸 (`GridConverter`)
-- [ ] `weather` 도메인: 엔티티(weather_forecast/air_quality) + 측정소 좌표 적재 + 시간당 배치 + `GET /weather/courses/{sectionId}`
-- [ ] 구간 출발점 → 격자 / 최근접 측정소 매핑 (적재 시 계산)
+- [x] `weather` 도메인: 엔티티(weather_forecast/air_station) + 측정소 좌표 적재 + 시간당 배치(`WeatherBatch`) + `GET /weather/courses/{sectionId}`
+- [x] 구간 출발점 → 격자 / 최근접 측정소 매핑 (적재 시 계산)
+
+> ✅ 구현 완료 — 상세 적재·조합 방식은 `docs/WEATHER_IMPLEMENTATION.md`, API 명세는 `docs/API_SPEC.md` 참고.
