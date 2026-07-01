@@ -51,8 +51,8 @@
 
 ## 2026-06-30 — 코스 경로 확대 시 길 이탈 (트랙 해상도)
 
-**유형:** 이슈 | 상태: 🔄 진행 중 (원인 분석 완료, 구현 예정)
-**관련:** `course/service/TrackSimplifier.java`, `course/service/CourseService.java`
+**유형:** 이슈 | 상태: ✅ 완료
+**관련:** `feature/course-track-resolution`, `course/service/CourseService.java`, `course/dto/CourseTrackResponse.java`, `course/dto/CourseDetailResponse.java`
 
 ### 배경 / 문제
 프론트에서 갈맷길 코스를 지도에 그리면, **확대 시 경로 선이 각진 직선으로 길을 가로질러 이탈**(바다·건물 관통)하는 현상 보고.
@@ -64,12 +64,15 @@
 - 정밀 좌표 전용 엔드포인트(`/courses/track`)도 이전에 제거돼, 클라이언트가 정밀 경로를 받을 방법이 없는 상태.
 
 ### 결정 · 트레이드오프
-- (선택) 상수만 상향 → 곡률 무시·용량만 증가하는 임시방편.
-- (채택 예정) **① 상세 단일 구간 API는 원본 정밀 좌표 그대로 서빙**(한 구간 ~30~50KB로 부담 없음) **+ ② 목록 API는 Douglas-Peucker(허용오차 기반)로 교체**(직선은 제거·곡선은 유지). 정확성과 용량을 모두 확보.
+- (검토) Douglas-Peucker(허용오차 기반) 솎기로 곡선을 살리는 안 → 목록 8m·단일 구간 1m로 구현했으나, 프론트가 **상세 지도를 목록(`/courses`) 데이터로 그리고 있어** 단일 구간 정밀도가 화면에 반영되지 않았고, 목록 8m도 확대 시 미세하게 각져 보임.
+- (채택) 프론트와 협의해 **API 역할을 분리.** 프론트는 목록 조회만으로 지도를 그리므로: **① 목록 `/courses` = 최소 정보 + 원본 전체 좌표**(솎기 완전 제거 → 확대해도 정확), **② 상세 `/courses/{sectionId}` = 좌표 없이 코스 정보만**(설명 패널용). 좌표 전송을 목록 한 곳으로 일원화.
+- 트레이드오프: 목록 응답이 커짐(솎기 없이 23구간 전체 좌표). 지도 1회 로드용이고 gzip이 잘 먹는 좌표 JSON이라 수용. 이 결정으로 `TrackSimplifier`(+테스트)는 불필요해져 삭제.
 - 도로 스냅/지도매칭(OSRM)은 원인이 자체 다운샘플링이라 불필요(과설계)로 판단.
 
 ### 결과
-(구현 후 갱신 — `feature/course-track-resolution`)
+- `CourseService` 분리: 목록은 원본 좌표 그대로 담아 반환(솎기 제거), 상세는 `CourseDetailResponse`(좌표 없음)로 반환. DTO를 용도별 2개(`CourseTrackResponse`·`CourseDetailResponse`)로 분리하고 기존 `CourseResponse`·`TrackSimplifier`·해당 테스트 제거.
+- 검증: `CourseServiceTest` 재작성(목록=전체좌표, 상세=좌표없이 정보), `./gradlew test` 통과.
+- ⚠️ **응답 스키마 변경(breaking)** — 프론트는 지도 좌표를 목록의 `track`에서, 구간 설명을 상세 응답에서 받도록 이미 합의됨.
 
 ---
 
