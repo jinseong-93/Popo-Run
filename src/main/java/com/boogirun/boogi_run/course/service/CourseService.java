@@ -2,7 +2,8 @@ package com.boogirun.boogi_run.course.service;
 
 import com.boogirun.boogi_run.common.exception.BusinessException;
 import com.boogirun.boogi_run.common.exception.ErrorCode;
-import com.boogirun.boogi_run.course.dto.CourseResponse;
+import com.boogirun.boogi_run.course.dto.CourseDetailResponse;
+import com.boogirun.boogi_run.course.dto.CourseTrackResponse;
 import com.boogirun.boogi_run.course.dto.GalmaetgilApiResponse.Item;
 import com.boogirun.boogi_run.course.dto.Point;
 import com.boogirun.boogi_run.course.entity.Course;
@@ -26,34 +27,27 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class CourseService {
 
-    // 트랙 솎기 허용오차(m). 작을수록 원본에 가깝다. (Douglas-Peucker)
-    private static final double LIST_EPSILON_M = 8.0;     // 목록: 전체 지도 줌아웃용 (가볍게)
-    private static final double DETAIL_EPSILON_M = 1.0;   // 상세: 확대해서 보는 화면 (거의 원본)
-
     private final GalmaetgilApiClient galmaetgilApiClient;
     private final CourseRepository courseRepository;
     private final CourseTrackRepository courseTrackRepository;
-    private final TrackSimplifier trackSimplifier;
     private final ObjectMapper objectMapper;
 
+    // 목록: 지도에 전체 경로를 그리도록 원본 좌표를 그대로 담아 반환 (상세 메타 없음)
     @Transactional(readOnly = true)
-    public List<CourseResponse> getCourses() {
+    public List<CourseTrackResponse> getCourses() {
         Map<String, List<Point>> trackMap = loadTrackMap();
         return courseRepository.findAll().stream()
-                .map(course -> CourseResponse.from(course,
-                        trackSimplifier.simplify(
-                                trackMap.getOrDefault(course.getSectionId(), List.of()), LIST_EPSILON_M)))
+                .map(course -> CourseTrackResponse.from(course,
+                        trackMap.getOrDefault(course.getSectionId(), List.of())))
                 .toList();
     }
 
+    // 상세: 코스 정보만 반환 (경로 좌표는 목록 API의 track 사용)
     @Transactional(readOnly = true)
-    public CourseResponse getCourse(String sectionId) {
+    public CourseDetailResponse getCourse(String sectionId) {
         Course course = courseRepository.findById(sectionId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-        List<Point> full = courseTrackRepository.findById(sectionId)
-                .map(track -> parseTrack(track.getTrackJson()))
-                .orElse(List.of());
-        return CourseResponse.from(course, trackSimplifier.simplify(full, DETAIL_EPSILON_M));
+        return CourseDetailResponse.from(course);
     }
 
     // 외부 API에서 코스 정보를 받아 DB를 통째로 갱신 (배치/기동 시 호출)

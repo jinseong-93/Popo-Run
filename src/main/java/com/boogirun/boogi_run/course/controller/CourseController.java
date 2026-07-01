@@ -1,7 +1,8 @@
 package com.boogirun.boogi_run.course.controller;
 
 import com.boogirun.boogi_run.common.response.ApiResponse;
-import com.boogirun.boogi_run.course.dto.CourseResponse;
+import com.boogirun.boogi_run.course.dto.CourseDetailResponse;
+import com.boogirun.boogi_run.course.dto.CourseTrackResponse;
 import com.boogirun.boogi_run.course.service.CourseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,16 +23,16 @@ public class CourseController {
     private final CourseService courseService;
 
     @Operation(summary = "갈맷길 코스 목록",
-            description = "9개 코스 23개 구간 정보 + 지도 표시용 솎은 경로 좌표를 반환합니다.")
+            description = "9개 코스 23개 구간의 최소 정보 + 지도 표시용 전체 경로 좌표를 반환합니다.")
     @GetMapping
-    public ApiResponse<List<CourseResponse>> getCourses() {
+    public ApiResponse<List<CourseTrackResponse>> getCourses() {
         return ApiResponse.ok(courseService.getCourses());
     }
 
     @Operation(summary = "단일 구간 조회",
-            description = "특정 구간의 코스 정보 + 솎은 경로를 반환합니다. 예: /courses/1-1")
+            description = "특정 구간의 코스 상세 정보를 반환합니다(경로 좌표 제외). 예: /courses/1-1")
     @GetMapping("/{sectionId}")
-    public ApiResponse<CourseResponse> getCourse(@PathVariable String sectionId) {
+    public ApiResponse<CourseDetailResponse> getCourse(@PathVariable String sectionId) {
         return ApiResponse.ok(courseService.getCourse(sectionId));
     }
 }

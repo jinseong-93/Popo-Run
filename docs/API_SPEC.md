@@ -61,8 +61,8 @@
 ### 🥾 코스 (Course)
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
-| `GET /courses` | 갈맷길 코스 목록 + 경로(솎은 좌표) | 공개 |
-| `GET /courses/{sectionId}` | 단일 구간 (코스 정보 + 솎은 경로) | 공개 |
+| `GET /courses` | 갈맷길 코스 목록 (최소 정보 + 전체 경로 좌표) | 공개 |
+| `GET /courses/{sectionId}` | 단일 구간 상세 정보 (경로 좌표 제외) | 공개 |
 
 ### 🚻 편의시설 (Facility)
 | 메서드 · 경로 | 설명 | 인증 |
@@ -180,23 +180,7 @@
 
 ## 🥾 코스 (Course)
 
-> 아래 두 API는 **동일한 코스 객체 구조**를 사용합니다 (`/courses`는 배열, `/courses/{sectionId}`는 단일 객체).
-
-**코스 객체 필드**
-
-| 필드 | 타입 | 설명 |
-|------|------|------|
-| `sectionId` | string | 코스-구간 식별자 (예: `1-1`). 다른 API의 구간 파라미터로 사용 |
-| `courseName` | string | 코스명 (예: `1코스`) |
-| `courseType` | string | 코스 타입 (예: `1`) |
-| `sectionName` | string | 구간명 (예: `1-1 구간`) |
-| `route` | string | 전체 경유지 (예: `임랑해수욕장 ~ 칠암항 ~ 일광해수욕장`) |
-| `routeDetail` | string | 구간 상세 (거리/시간 포함, 예: `임랑 - (2.5km/50분) - 칠암`) |
-| `difficulty` | string | 난이도 (`하` \| `중` \| `상`) |
-| `imageUrl` | string | 코스 대표 이미지 URL |
-| `track` | array | 지도 표시용 경로 좌표 배열 (polyline용). 목록(`/courses`)은 가볍게 솎고, 단일 구간(`/courses/{sectionId}`)은 거의 원본 해상도. 항목 구조는 아래 |
-| `track[].lat` | double | 위도 |
-| `track[].lng` | double | 경도 |
+> 두 API는 **역할이 다릅니다.** 목록은 **지도에 경로를 그리기 위한 좌표**를, 상세는 **구간 설명 정보**를 담당합니다. 프론트는 목록으로 지도를 그리고, 구간을 선택하면 상세로 설명을 채웁니다.
 
 ---
 
@@ -206,23 +190,33 @@
 |------|-----|
 | URL | `GET /courses` |
 | 인증 | 공개 |
-| 설명 | 9개 코스 23개 구간 전체를 코스 정보 + 솎은 경로와 함께 반환. 한 번 호출로 전체 갈맷길을 지도에 그림 |
+| 설명 | 9개 코스 23개 구간의 최소 정보 + **전체 경로 좌표**를 반환. 한 번 호출로 전체 갈맷길을 지도에 그림 |
 
 **요청**: 파라미터 없음
 
-**응답**: `data`는 위 **코스 객체** 배열 (9개 코스, 23개 구간)
+**응답 (`data` = 배열, 항목 필드)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `sectionId` | string | 코스-구간 식별자 (예: `1-1`). 상세 조회의 파라미터로 사용 |
+| `courseName` | string | 코스명 (예: `1코스`) |
+| `courseType` | string | 코스 타입 (예: `1`) |
+| `sectionName` | string | 구간명 (예: `1-1 구간`) |
+| `difficulty` | string | 난이도 (`하` \| `중` \| `상`) |
+| `track` | array | 지도 표시용 **전체 경로 좌표** 배열 (polyline용, 원본 해상도) |
+| `track[].lat` | double | 위도 |
+| `track[].lng` | double | 경도 |
 
 ```json
 { "success": true, "message": "ok",
   "data": [
     { "sectionId": "1-1", "courseName": "1코스", "courseType": "1", "sectionName": "1-1 구간",
-      "route": "임랑해수욕장 ~ ... ~ 송정해수욕장", "routeDetail": "임랑 - (2.5km/50분) - ...",
-      "difficulty": "하", "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101",
+      "difficulty": "하",
       "track": [ { "lat": 35.315959, "lng": 129.262139 }, "..." ] }
   ] }
 ```
 
-- `track`은 Douglas-Peucker(허용오차 8m)로 솎은 좌표 — 직선 구간은 점이 적고 굴곡 구간은 촘촘함
+- `track`은 DB의 원본 좌표를 **솎지 않고 그대로** 반환 (확대해도 경로가 길을 벗어나지 않음)
 - 에러: `503`(공공 API 호출 실패)
 
 ### GET /courses/{sectionId}
@@ -231,7 +225,7 @@
 |------|-----|
 | URL | `GET /courses/{sectionId}` |
 | 인증 | 공개 |
-| 설명 | 특정 구간 하나의 코스 정보 + 경로. 목록보다 정밀하게(허용오차 1m, 거의 원본 해상도) 반환 — 확대해서 보는 화면용 |
+| 설명 | 특정 구간의 **상세 정보**를 반환 (경로 좌표는 제외 — 지도는 목록의 `track` 사용) |
 
 **요청 (Path)**
 
@@ -239,7 +233,26 @@
 |----------|------|------|------|
 | `sectionId` | string | ✓ | 코스-구간 식별자 (예: `1-1`) |
 
-**응답**: `data`는 위 **코스 객체** 단일 (구조 동일)
+**응답 (`data`)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `sectionId` | string | 코스-구간 식별자 (예: `1-1`) |
+| `courseName` | string | 코스명 (예: `1코스`) |
+| `courseType` | string | 코스 타입 (예: `1`) |
+| `sectionName` | string | 구간명 (예: `1-1 구간`) |
+| `route` | string | 전체 경유지 (예: `임랑해수욕장 ~ 칠암항 ~ 일광해수욕장`) |
+| `routeDetail` | string | 구간 상세 (거리/시간 포함, 예: `임랑 - (2.5km/50분) - 칠암`) |
+| `difficulty` | string | 난이도 (`하` \| `중` \| `상`) |
+| `imageUrl` | string | 코스 대표 이미지 URL |
+
+```json
+{ "success": true, "message": "ok",
+  "data": {
+    "sectionId": "1-1", "courseName": "1코스", "courseType": "1", "sectionName": "1-1 구간",
+    "route": "임랑해수욕장 ~ 칠암항 ~ 일광해수욕장", "routeDetail": "임랑 - (2.5km/50분) - 칠암",
+    "difficulty": "하", "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101" } }
+```
 
 - 에러: `404`(없는 구간)
 
@@ -532,4 +545,4 @@
 | 2026-06 | 미사용 `GET /courses/track`(구간 정밀 경로) 제거 |
 | 2026-06 | 주차장 구간 매칭을 출발/도착점 2km 기준 + 다중 구간(중복) 매칭으로 변경 |
 | 2026-06 | 전체 API에 요청/응답 **필드별 한글 설명 표** 추가 (프론트 연동용 상세 명세화) |
-| 2026-06 | 코스 트랙 솎기를 Douglas-Peucker로 교체 — 확대 시 길 이탈 해결, 목록 8m·단일 구간 1m |
+| 2026-06 | 코스 API 역할 분리 — 목록 `/courses`는 최소 정보 + **전체 경로 좌표**(솎기 제거), 상세 `/courses/{sectionId}`는 **좌표 없이 코스 정보만**. 확대 시 길 이탈 해결 |

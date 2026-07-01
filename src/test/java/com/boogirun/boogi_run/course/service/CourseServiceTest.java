@@ -1,7 +1,8 @@
 package com.boogirun.boogi_run.course.service;
 
 import com.boogirun.boogi_run.common.exception.BusinessException;
-import com.boogirun.boogi_run.course.dto.CourseResponse;
+import com.boogirun.boogi_run.course.dto.CourseDetailResponse;
+import com.boogirun.boogi_run.course.dto.CourseTrackResponse;
 import com.boogirun.boogi_run.course.dto.GalmaetgilApiResponse.Item;
 import com.boogirun.boogi_run.course.entity.Course;
 import com.boogirun.boogi_run.course.entity.CourseTrack;
@@ -34,8 +35,6 @@ class CourseServiceTest {
     @Mock
     private CourseTrackRepository courseTrackRepository;
     @Spy
-    private TrackSimplifier trackSimplifier = new TrackSimplifier();
-    @Spy
     private ObjectMapper objectMapper = new ObjectMapper();
 
     @InjectMocks
@@ -52,39 +51,36 @@ class CourseServiceTest {
     }
 
     @Test
-    void 코스정보와_솎은_경로를_합쳐서_반환한다() {
+    void 코스_목록은_최소정보와_전체좌표를_반환한다() {
         when(courseRepository.findAll()).thenReturn(List.of(course("1-1")));
 
         String trackJson = "[{\"lat\":35.1,\"lng\":129.1},{\"lat\":35.2,\"lng\":129.2}]";
         CourseTrack track = CourseTrack.builder().section("1-1").pointCount(2).trackJson(trackJson).build();
         when(courseTrackRepository.findAll()).thenReturn(List.of(track));
 
-        List<CourseResponse> result = courseService.getCourses();
+        List<CourseTrackResponse> result = courseService.getCourses();
 
         assertEquals(1, result.size());
-        CourseResponse c = result.get(0);
+        CourseTrackResponse c = result.get(0);
         assertEquals("1-1", c.sectionId());
         assertEquals("1코스", c.courseName());
         assertEquals("1-1 구간", c.sectionName());
-        assertEquals("임랑해수욕장 ~ 송정해수욕장", c.route());
         assertEquals("하", c.difficulty());
-        // 점이 2개라 솎기 후에도 양끝 그대로 2개
+        // 원본 좌표를 솎지 않고 그대로 반환
         assertEquals(2, c.track().size());
         assertEquals(35.1, c.track().get(0).lat());
         assertEquals(129.1, c.track().get(0).lng());
     }
 
     @Test
-    void 특정_구간을_조회한다() {
+    void 특정_구간은_좌표없이_상세정보를_반환한다() {
         when(courseRepository.findById("1-1")).thenReturn(Optional.of(course("1-1")));
-        CourseTrack track = CourseTrack.builder()
-                .section("1-1").pointCount(1).trackJson("[{\"lat\":35.1,\"lng\":129.1}]").build();
-        when(courseTrackRepository.findById("1-1")).thenReturn(Optional.of(track));
 
-        CourseResponse course = courseService.getCourse("1-1");
+        CourseDetailResponse course = courseService.getCourse("1-1");
 
         assertEquals("1-1", course.sectionId());
         assertEquals("1코스", course.courseName());
+        assertEquals("임랑해수욕장 ~ 송정해수욕장", course.route());
     }
 
     @Test
