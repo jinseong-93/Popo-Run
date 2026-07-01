@@ -49,10 +49,10 @@
 
 # 기록
 
-## 2026-06-30 — 코스 경로 확대 시 길 이탈 (트랙 해상도)
+## 2026-06-30 ~ 07-01 — 코스 경로 확대 시 길 이탈 → 코스 API 역할 분리
 
-**유형:** 이슈 | 상태: ✅ 완료
-**관련:** `feature/course-track-resolution`, `course/service/CourseService.java`, `course/dto/CourseTrackResponse.java`, `course/dto/CourseDetailResponse.java`
+**유형:** 이슈 | 상태: ✅ 완료 (PR #24 develop 머지, 커밋 fbb5c54)
+**관련:** `feature/course-track-resolution`, `course/service/CourseService.java`, `course/dto/CourseTrackResponse.java`, `course/dto/CourseDetailResponse.java`, `docs/API_SPEC.md`
 
 ### 배경 / 문제
 프론트에서 갈맷길 코스를 지도에 그리면, **확대 시 경로 선이 각진 직선으로 길을 가로질러 이탈**(바다·건물 관통)하는 현상 보고.
@@ -70,9 +70,12 @@
 - 도로 스냅/지도매칭(OSRM)은 원인이 자체 다운샘플링이라 불필요(과설계)로 판단.
 
 ### 결과
-- `CourseService` 분리: 목록은 원본 좌표 그대로 담아 반환(솎기 제거), 상세는 `CourseDetailResponse`(좌표 없음)로 반환. DTO를 용도별 2개(`CourseTrackResponse`·`CourseDetailResponse`)로 분리하고 기존 `CourseResponse`·`TrackSimplifier`·해당 테스트 제거.
-- 검증: `CourseServiceTest` 재작성(목록=전체좌표, 상세=좌표없이 정보), `./gradlew test` 통과.
-- ⚠️ **응답 스키마 변경(breaking)** — 프론트는 지도 좌표를 목록의 `track`에서, 구간 설명을 상세 응답에서 받도록 이미 합의됨.
+- **최종 계약(프론트 합의):** 좌표는 목록에서, 코스 설명은 상세에서.
+  - `GET /courses` (목록, 배열) — `sectionId·courseName·courseType·sectionName·difficulty` + `track`(**원본 전체 좌표**, 솎기 없음). 지도 폴리라인용.
+  - `GET /courses/{sectionId}` (상세, 단일 객체) — `route·routeDetail·imageUrl` 포함 코스 정보. **`track` 없음.** 설명 패널용.
+- `CourseService` 분리, DTO를 용도별 2개(`CourseTrackResponse`·`CourseDetailResponse`)로 분리, 기존 `CourseResponse`·`TrackSimplifier`(+테스트) 제거.
+- 검증: `CourseServiceTest` 재작성(목록=전체좌표, 상세=좌표없이 정보), `./gradlew test` 통과(단, `@SpringBootTest` 컨텍스트 테스트는 로컬 DB 필요 → 단위 테스트로 검증).
+- ⚠️ **응답 스키마 변경(breaking)** — 프론트는 지도 좌표를 목록 `track`, 구간 설명을 상세 응답에서 받도록 전환 합의됨. 상세 명세는 `docs/API_SPEC.md` 코스 섹션.
 
 ---
 
