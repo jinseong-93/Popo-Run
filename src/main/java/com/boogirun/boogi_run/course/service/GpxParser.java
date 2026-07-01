@@ -11,8 +11,9 @@ import java.util.regex.Pattern;
 @Component
 public class GpxParser {
 
-    // GPX의 <trkpt lat="..." lon="..."> 좌표 추출
-    private static final Pattern TRKPT = Pattern.compile("lat=\"([0-9.]+)\"\\s+lon=\"([0-9.]+)\"");
+    // GPX의 <trkpt lat="..." lon="..."> 좌표만 추출.
+    // <wpt>(코스 인증대 등 웨이포인트)도 lat/lon을 갖지만 트랙 경로가 아니므로 <trkpt로 한정한다.
+    private static final Pattern TRKPT = Pattern.compile("<trkpt\\s+lat=\"([0-9.]+)\"\\s+lon=\"([0-9.]+)\"");
 
     public List<Point> parse(String gpxContent) {
         List<Point> points = new ArrayList<>();

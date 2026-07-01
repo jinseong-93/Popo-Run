@@ -32,4 +32,20 @@ class GpxParserTest {
     void trkpt가_없으면_빈_리스트를_반환한다() {
         assertTrue(gpxParser.parse("<gpx></gpx>").isEmpty());
     }
+
+    @Test
+    void wpt_웨이포인트는_트랙에서_제외한다() {
+        // 실제 GPX는 </trk> 뒤에 인증대 등 <wpt>를 두는데, 이를 트랙 점으로 넣으면 경로가 튄다.
+        String gpx = "<gpx><trk><trkseg>"
+                + "<trkpt lat=\"35.180697\" lon=\"129.204736\"></trkpt>"
+                + "</trkseg></trk>"
+                + "<wpt lat=\"35.244551\" lon=\"129.221068\"><name>기장군청 인증대</name></wpt>"
+                + "</gpx>";
+
+        List<Point> points = gpxParser.parse(gpx);
+
+        assertEquals(1, points.size());
+        assertEquals(35.180697, points.get(0).lat());
+        assertEquals(129.204736, points.get(0).lng());
+    }
 }
