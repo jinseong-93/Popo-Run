@@ -107,6 +107,7 @@ docs: README 배포 방법 추가
 - `docs/LOCAL_DEV.md`  — 로컬 개발 환경 실행 (SSH 터널 + Spring Boot)
 - `docs/KAKAO_AUTH.md` — 카카오 로그인 전체 흐름, API 명세, DB 설계
 - `docs/API_SPEC.md`   — 전체 API 명세서 (요청/응답/에러, 기능 추가 시 갱신)
+- `docs/reference/`     — 공모전 공고문·제안서 원본 PDF (규정 확인 시 참조)
 
 ---
 
