@@ -24,7 +24,6 @@ public class WellnessApiClient {
     private static final String MOBILE_OS = "ETC";
     private static final String MOBILE_APP = "BoogiRun";
     private static final String LANG = "KOR";
-    private static final String BUSAN_REGION_CODE = "26"; // 법정동 시도 코드(부산)
 
     private final RestClient restClient;
     private final String baseUrl;
@@ -59,14 +58,6 @@ public class WellnessApiClient {
                 + "&mapX=" + lng
                 + "&mapY=" + lat
                 + "&radius=" + radius;
-        return call(url);
-    }
-
-    // 부산 전역 웰니스 목록 (좌표 없는 폴백용)
-    public List<Item> busanAll() {
-        String url = baseUrl + "/areaBasedList?" + common(100)
-                + "&arrange=C"
-                + "&lDongRegnCd=" + BUSAN_REGION_CODE;
         return call(url);
     }
 

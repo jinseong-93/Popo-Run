@@ -78,16 +78,13 @@ class RestaurantServiceTest {
     }
 
     @Test
-    void 양쪽_반경_내_결과가_없으면_부산_전역으로_폴백한다() {
+    void 양쪽_반경_내_결과가_없으면_빈_배열을_반환한다() {
         stubTrack("2-2");
         when(restaurantApiClient.locationBased(35.0, 129.0, 2000)).thenReturn(List.of());
         when(restaurantApiClient.locationBased(36.0, 130.0, 2000)).thenReturn(List.of());
-        when(restaurantApiClient.busanAll()).thenReturn(List.of(item("busan-1", 35.5, 129.5)));
 
         List<RestaurantResponse> result = restaurantService.getByCourse("2-2", 2000);
 
-        assertEquals(1, result.size());
-        assertEquals("busan-1", result.get(0).contentId());
-        verify(restaurantApiClient).busanAll();
+        assertEquals(0, result.size());
     }
 }

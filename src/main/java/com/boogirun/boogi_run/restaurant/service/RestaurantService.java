@@ -28,7 +28,7 @@ public class RestaurantService {
     private final CourseTrackRepository courseTrackRepository;
     private final ObjectMapper objectMapper;
 
-    // 갈맷길 구간 출발/종료 지점 양쪽 기준 인근 음식점 (가까운 쪽 거리순). 반경 내 없으면 부산 전역으로 폴백.
+    // 갈맷길 구간 출발/종료 지점 양쪽 기준 인근 음식점 (가까운 쪽 거리순).
     // 러너가 구간을 어느 방향으로 뛰든 커버하기 위해 양끝 모두에서 조회한다 (웰니스/편의시설과 동일한 이유).
     @Transactional(readOnly = true)
     public List<RestaurantResponse> getByCourse(String sectionId, int radius) {
@@ -39,11 +39,7 @@ public class RestaurantService {
         List<Item> nearby = merge(
                 restaurantApiClient.locationBased(start.lat(), start.lng(), radius),
                 restaurantApiClient.locationBased(end.lat(), end.lng(), radius));
-        if (!nearby.isEmpty()) {
-            return toResponses(nearby, start, end);
-        }
-        // 양쪽 반경 내 결과가 없으면 부산 전역에서 가까운 순으로 안내
-        return toResponses(restaurantApiClient.busanAll(), start, end);
+        return toResponses(nearby, start, end);
     }
 
     // 콘텐츠 상세 (공통정보 + 소개정보 병합)

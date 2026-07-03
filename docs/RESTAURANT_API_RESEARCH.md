@@ -88,16 +88,17 @@
 ```
 
 - **기준점**: 구간 **출발/종료 지점 양쪽** — 러너가 어느 방향으로 뛰든 커버 (웰니스도 같은 이유로 2026-07-03 동일하게 변경됨, `docs/DEV_LOG.md` 참고). 처음 안(종료 지점 하나)에서 설계 변경됨.
-- **반경**: 기본값 `2000m`(맛집은 밀도가 높을 것으로 예상, 웰니스 기본값 10000m보다 좁게 설정) — **실제 데이터량은 미검증**, 활용신청 승인 후 실호출로 조정 필요.
+- **반경**: 기본값 `2000m` — 실제 갈맷길 2-2구간 실호출로 검증 완료(24건, 306m~1959m). 프론트와 협의된 기본값도 2km로 확정.
+- **폴백 없음**: 반경 내 결과가 없으면 **빈 배열**을 그대로 반환한다(부산 전역 폴백 로직 제거, 2026-07-03). 코스 상세화면에서 지도 핀으로 보여주는 용도라, 반경 밖의 먼 결과를 "이 코스 근처"인 것처럼 보여주는 게 오히려 UX상 부적합하다고 판단.
 - **엔드포인트**: `GET /restaurants/courses/{sectionId}?radius=2000`, `GET /restaurants/{contentId}` (웰니스와 동일 형태)
 - **패키지**: `restaurant/` 도메인 신규 (facility/wellness와 동급). 명소(12)·혼잡도 등 나머지 "관광 API" 항목(DEV_PLAN Phase5-4)은 **지금 함께 설계하지 않음** — contentTypeId별로 소개정보 필드가 달라 무리하게 공용화하면 과설계이므로, 필요해지면 그때 별도 도메인으로 판단.
-- **코드 구조**: `WellnessService`/`WellnessApiClient`와 거의 동일(병합·중복제거·하버사인 거리·부산 전역 폴백 로직 중복) — 두 도메인 모두 완성된 지금, 공통 로직(코스 출발/종료 추출, haversine, contentId 병합)을 공용 유틸로 뽑아낼 여지가 있음. 지금은 손대지 않았고, 세 번째 유사 도메인이 생기면 추출 검토.
+- **코드 구조**: `WellnessService`/`WellnessApiClient`와 거의 동일(병합·중복제거·하버사인 거리 로직 중복) — 두 도메인 모두 완성된 지금, 공통 로직(코스 출발/종료 추출, haversine, contentId 병합)을 공용 유틸로 뽑아낼 여지가 있음. 지금은 손대지 않았고, 세 번째 유사 도메인이 생기면 추출 검토.
 
 ---
 
 ## ⚠️ 검증/주의 (활용신청 승인 후)
 
-1. **반경 내 데이터량 확인** — 좁은 반경(2000m)에서 결과가 너무 적거나 많은지 실호출로 확인 후 조정.
+1. ~~**반경 내 데이터량 확인**~~ — ✅ 검증 완료. 2000m에서 2-2구간 24건(306m~1959m), 적당한 수량.
 2. **좌표 축** — `mapx`=경도, `mapy`=위도 (소문자 필드명). `CourseTrack`은 `{lat, lng}`이므로 호출 시 `mapX=lng`, `mapY=lat`.
 3. **`MobileApp` 필수** — 없으면 오류 응답.
 4. **쿼터** — 오퍼레이션별 1,000건/일(개발키). 상세는 탭 시점에만 호출(목록에서 매번 호출 금지).
@@ -106,6 +107,6 @@
 ---
 
 ## 다음 단계
-1. [ ] 활용신청 승인 확인 (~10분) — **미검증** (실제 API 응답 아직 확인 안 함)
-2. [ ] 갈맷길 인근 좌표로 `locationBasedList2` 실호출 → 데이터량 확인, 반경(기본 2000m) 조정
-3. [x] `restaurant` 도메인 구현 완료 — `RestaurantApiClient`/`RestaurantService`/`RestaurantController`, contentTypeId=39 고정, 웰니스와 동일한 출발/종료 양쪽 기준 (`GET /restaurants/courses/{sectionId}`, `GET /restaurants/{contentId}`). API 명세는 `docs/API_SPEC.md`(맛집) 참고.
+1. [x] 활용신청 승인 확인 — 로컬 실호출로 확인 완료
+2. [x] 갈맷길 인근 좌표로 `locationBasedList2` 실호출 → 2000m에서 24건, 반경 적절함 확인
+3. [x] `restaurant` 도메인 구현 완료 — `RestaurantApiClient`/`RestaurantService`/`RestaurantController`, contentTypeId=39 고정, 웰니스와 동일한 출발/종료 양쪽 기준, 부산 전역 폴백 없음 (`GET /restaurants/courses/{sectionId}`, `GET /restaurants/{contentId}`). API 명세는 `docs/API_SPEC.md`(맛집) 참고. 운영 배포 완료.

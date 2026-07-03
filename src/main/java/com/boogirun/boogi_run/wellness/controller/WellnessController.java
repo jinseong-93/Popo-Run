@@ -25,11 +25,11 @@ public class WellnessController {
             description = "해당 구간 출발·종료 지점 양쪽 기준 반경 내 웰니스 스팟(온천·찜질방·스파·힐링 등 전체 테마)을 "
                     + "더 가까운 쪽 거리순으로 반환합니다(러너가 어느 방향으로 뛰든 커버). "
                     + "테마 구분은 응답의 theme/themeName으로 제공하니 프론트에서 필터하세요. "
-                    + "양쪽 반경 내 없으면 부산 전역에서 가까운 순으로 안내합니다. 예: /wellness/courses/2-2?radius=10000")
+                    + "반경 내 없으면 빈 배열을 반환합니다. 예: /wellness/courses/2-2?radius=2000")
     @GetMapping("/wellness/courses/{sectionId}")
     public ApiResponse<List<WellnessResponse>> getByCourse(
             @PathVariable String sectionId,
-            @RequestParam(defaultValue = "10000") int radius) {
+            @RequestParam(defaultValue = "2000") int radius) {
         return ApiResponse.ok(wellnessService.getByCourse(sectionId, radius));
     }
 

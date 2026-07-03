@@ -23,7 +23,7 @@ public class RestaurantController {
 
     @Operation(summary = "갈맷길 구간 인근 음식점",
             description = "해당 구간 출발·종료 지점 양쪽 기준 반경 내 음식점을 더 가까운 쪽 거리순으로 반환합니다"
-                    + "(러너가 어느 방향으로 뛰든 커버). 양쪽 반경 내 없으면 부산 전역에서 가까운 순으로 안내합니다. "
+                    + "(러너가 어느 방향으로 뛰든 커버). 반경 내 없으면 빈 배열을 반환합니다. "
                     + "예: /restaurants/courses/2-2?radius=2000")
     @GetMapping("/restaurants/courses/{sectionId}")
     public ApiResponse<List<RestaurantResponse>> getByCourse(
