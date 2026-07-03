@@ -73,24 +73,25 @@
 
 ---
 
-## 설계(안) — 웰니스와 동일 패턴
+## 설계 — 웰니스와 동일 패턴 (✅ 구현 완료)
 
 ```
-갈맷길 구간(sectionId) 종료 지점 좌표  ← DB CourseTrack에서 추출 (WellnessService.courseEndPoint 재사용 가능)
-        │  locationBasedList2
-        │   mapX=경도, mapY=위도, radius=?, arrange=E, contentTypeId=39
+갈맷길 구간(sectionId) 출발+종료 지점 좌표  ← DB CourseTrack에서 추출
+        │  locationBasedList2 (출발/종료 각각 호출 후 contentId로 병합·중복제거)
+        │   mapX=경도, mapY=위도, radius=2000(기본값), arrange=E, contentTypeId=39
         ▼
-근처 맛집 목록 (title, addr1, dist, mapx/mapy, firstimage)
+근처 맛집 목록 (title, addr1, mapx/mapy, firstimage, 거리는 출발/종료 중 가까운 쪽으로 자체 계산)
         │  detailCommon2(contentId)  → 개요·이미지
         │  detailIntro2(contentId, 39) → 대표메뉴·영업시간·주차·쉬는날 등
         ▼
 상세 화면
 ```
 
-- **기준점**: 웰니스와 동일하게 **구간 종료 지점** (제안서 "러닝 후 ... 맛집 정보"와 부합). 시작점 기준(날씨)과는 다름 — 착수 시 프론트와 확인 필요.
-- **반경**: 맛집은 온천/스파보다 밀도가 훨씬 높을 것으로 예상 → 웰니스 기본값(10000m)보다 좁게(예: 2000m) 시작하고, 승인 후 실호출로 실제 갈맷길 인근 데이터량을 보고 조정.
-- **엔드포인트 제안**: `GET /restaurants/courses/{sectionId}`, `GET /restaurants/{contentId}` (웰니스와 동일 형태)
+- **기준점**: 구간 **출발/종료 지점 양쪽** — 러너가 어느 방향으로 뛰든 커버 (웰니스도 같은 이유로 2026-07-03 동일하게 변경됨, `docs/DEV_LOG.md` 참고). 처음 안(종료 지점 하나)에서 설계 변경됨.
+- **반경**: 기본값 `2000m`(맛집은 밀도가 높을 것으로 예상, 웰니스 기본값 10000m보다 좁게 설정) — **실제 데이터량은 미검증**, 활용신청 승인 후 실호출로 조정 필요.
+- **엔드포인트**: `GET /restaurants/courses/{sectionId}?radius=2000`, `GET /restaurants/{contentId}` (웰니스와 동일 형태)
 - **패키지**: `restaurant/` 도메인 신규 (facility/wellness와 동급). 명소(12)·혼잡도 등 나머지 "관광 API" 항목(DEV_PLAN Phase5-4)은 **지금 함께 설계하지 않음** — contentTypeId별로 소개정보 필드가 달라 무리하게 공용화하면 과설계이므로, 필요해지면 그때 별도 도메인으로 판단.
+- **코드 구조**: `WellnessService`/`WellnessApiClient`와 거의 동일(병합·중복제거·하버사인 거리·부산 전역 폴백 로직 중복) — 두 도메인 모두 완성된 지금, 공통 로직(코스 출발/종료 추출, haversine, contentId 병합)을 공용 유틸로 뽑아낼 여지가 있음. 지금은 손대지 않았고, 세 번째 유사 도메인이 생기면 추출 검토.
 
 ---
 
@@ -105,6 +106,6 @@
 ---
 
 ## 다음 단계
-1. [ ] 활용신청 승인 확인 (~10분)
-2. [ ] 갈맷길 인근 좌표로 `locationBasedList2` 실호출 → 데이터량 확인, 반경 조정
-3. [ ] `restaurant` 도메인 구현 (`wellness` 도메인 구조 그대로 복제 — `RestaurantApiClient`/`RestaurantService`/`RestaurantController`, contentTypeId=39 고정)
+1. [ ] 활용신청 승인 확인 (~10분) — **미검증** (실제 API 응답 아직 확인 안 함)
+2. [ ] 갈맷길 인근 좌표로 `locationBasedList2` 실호출 → 데이터량 확인, 반경(기본 2000m) 조정
+3. [x] `restaurant` 도메인 구현 완료 — `RestaurantApiClient`/`RestaurantService`/`RestaurantController`, contentTypeId=39 고정, 웰니스와 동일한 출발/종료 양쪽 기준 (`GET /restaurants/courses/{sectionId}`, `GET /restaurants/{contentId}`). API 명세는 `docs/API_SPEC.md`(맛집) 참고.

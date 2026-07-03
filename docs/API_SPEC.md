@@ -73,8 +73,14 @@
 ### 💆 웰니스 (Wellness)
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
-| `GET /wellness/courses/{sectionId}` | 구간 종료점 인근 웰니스 스팟 (전체 테마, 거리순) | 공개 |
+| `GET /wellness/courses/{sectionId}` | 구간 출발/종료 지점 양쪽 인근 웰니스 스팟 (전체 테마, 가까운 쪽 거리순) | 공개 |
 | `GET /wellness/{contentId}` | 웰니스 스팟 상세 | 공개 |
+
+### 🍽 맛집 (Restaurant)
+| 메서드 · 경로 | 설명 | 인증 |
+|---------------|------|------|
+| `GET /restaurants/courses/{sectionId}` | 구간 출발/종료 지점 양쪽 인근 음식점 (가까운 쪽 거리순) | 공개 |
+| `GET /restaurants/{contentId}` | 음식점 상세 | 공개 |
 
 ### 🌤 날씨 (Weather)
 | 메서드 · 경로 | 설명 | 인증 |
@@ -89,7 +95,7 @@
 ### 추가 예정 (Phase 5)
 | 도메인 | 예정 API |
 |--------|----------|
-| 🗺️ 관광 (Tour) | 맛집·명소·혼잡도 |
+| 🗺️ 관광 (Tour) | 명소·혼잡도 |
 | 🏃 러닝 (Running) | 러닝 기록 저장/조회 |
 | 🏅 스탬프·랭킹 (Stamp/Rank) | 스탬프 획득, 순위 |
 
@@ -101,6 +107,7 @@
 | 화장실 | 부산 갈맷길편의시설 OpenAPI | DB 적재 · 매일 배치 갱신 (구간 정보 원본 제공) |
 | 주차장 | 부산광역시 공영주차장 정보 | DB 적재 · 매일 배치 갱신 (구간 출발/도착점 2km 매칭, 중복 가능) |
 | 웰니스 | 한국관광공사 웰니스 관광정보 | 실시간 호출 (DB 미저장) |
+| 맛집 | 한국관광공사 국문 관광정보 서비스(음식점) | 실시간 호출 (DB 미저장) |
 | 날씨 | 기상청 단기예보 | DB 적재 · **시간당** 배치 갱신 (출발점 격자) |
 | 미세먼지 | 에어코리아 대기오염정보/측정소정보 | DB 적재 · **시간당** 배치 갱신 (출발점 최근접 측정소) |
 
@@ -455,6 +462,100 @@
 
 ---
 
+## 🍽 맛집 (Restaurant)
+
+> 한국관광공사 **국문 관광정보 서비스**(음식점, `contentTypeId=39`)를 **실시간 호출**합니다 (DB 저장 안 함). "갈맷길 러닝 후 식사" 컨셉.
+
+### GET /restaurants/courses/{sectionId}
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /restaurants/courses/{sectionId}` |
+| 인증 | 공개 |
+| 설명 | 구간 **출발·종료 지점 양쪽 기준** 반경 내 음식점을 더 가까운 쪽 거리순 반환. 양쪽 반경 내 없으면 부산 전역에서 가까운 순으로 폴백 |
+
+**요청 (Path)**
+
+| 파라미터 | 타입 | 필수 | 설명 |
+|----------|------|------|------|
+| `sectionId` | string | ✓ | 코스-구간 식별자 (예: `2-2`) |
+
+**요청 (Query)**
+
+| 파라미터 | 타입 | 필수 | 기본값 | 설명 |
+|----------|------|------|--------|------|
+| `radius` | int | - | `2000` | 검색 반경(m) |
+
+**응답 (`data` = 배열, 항목 필드)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `contentId` | string | 콘텐츠 ID (상세 조회 키) |
+| `title` | string | 이름 |
+| `address` | string | 주소 |
+| `lat` | double | 위도 |
+| `lng` | double | 경도 |
+| `distanceM` | int | 구간 출발/종료 지점 중 더 가까운 쪽까지의 거리(m) |
+| `thumbImage` | string | 썸네일 이미지 URL (없으면 `null`) |
+
+```json
+{ "success": true, "message": "ok",
+  "data": [
+    { "contentId": "3094599", "title": "동원집", "address": "서울특별시 중구 퇴계로27길 48 (초동)",
+      "lat": 37.5633937314, "lng": 126.9913616044, "distanceM": 676,
+      "thumbImage": "http://tong.visitkorea.or.kr/cms/resource/97/3094597_image2_1.JPG" }
+  ] }
+```
+
+- 에러: `404`(없는 구간), `503`(공공 API 호출 실패)
+
+### GET /restaurants/{contentId}
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /restaurants/{contentId}` |
+| 인증 | 공개 |
+| 설명 | 콘텐츠 ID로 개요·대표메뉴·영업시간·주차·쉬는날 등 상세 정보 반환 (공통정보+소개정보 병합) |
+
+**요청 (Path)**
+
+| 파라미터 | 타입 | 필수 | 설명 |
+|----------|------|------|------|
+| `contentId` | string | ✓ | 목록 응답의 `contentId` (예: `3094599`) |
+
+**응답 (`data`)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `contentId` | string | 콘텐츠 ID |
+| `title` | string | 이름 |
+| `address` | string | 주소 |
+| `lat` | double | 위도 |
+| `lng` | double | 경도 |
+| `overview` | string | 개요 |
+| `homepage` | string | 홈페이지 (HTML `<a>` 링크 형태) |
+| `image` | string | 이미지 URL |
+| `firstMenu` | string | 대표메뉴 |
+| `openTime` | string | 영업시간 |
+| `restDate` | string | 쉬는날 |
+| `parking` | string | 주차 가능 여부 |
+
+> 소개정보(`firstMenu`/`openTime`/`restDate`/`parking`)는 원본에 없으면 `null`일 수 있습니다.
+
+```json
+{ "success": true, "message": "ok",
+  "data": {
+    "contentId": "3094599", "title": "동원집", "address": "서울특별시 중구 퇴계로27길 48 (초동)",
+    "lat": 37.5633937314, "lng": 126.9913616044,
+    "overview": "...", "homepage": "<a href=\"...\">...</a>",
+    "image": "http://tong.visitkorea.or.kr/cms/resource/97/3094597_image2_1.JPG",
+    "firstMenu": "설렁탕", "openTime": "09:00~21:00", "restDate": "연중무휴", "parking": "가능" } }
+```
+
+- 에러: `404`(없는 콘텐츠), `503`(공공 API 호출 실패)
+
+---
+
 ## 🌤 날씨 (Weather)
 
 > 기상청 단기예보 + 에어코리아 미세먼지를 **시간당 배치로 DB에 적재**하고, 요청 시 DB만 조회합니다(외부 API 호출 X → 빠름·장애에 강함). 기준점은 **구간 출발점**.
@@ -546,3 +647,4 @@
 | 2026-06 | 전체 API에 요청/응답 **필드별 한글 설명 표** 추가 (프론트 연동용 상세 명세화) |
 | 2026-06 | 코스 API 역할 분리 — 목록 `/courses`는 최소 정보 + **전체 경로 좌표**(솎기 제거), 상세 `/courses/{sectionId}`는 **좌표 없이 코스 정보만**. 확대 시 길 이탈 해결 |
 | 2026-07 | 웰니스 기준점을 구간 종료 지점 → **출발/종료 양쪽**으로 변경 (러너가 어느 방향으로 뛰든 커버, 편의시설 주차장 매칭과 동일 원칙) |
+| 2026-07 | 맛집(Restaurant) API 추가 — 한국관광공사 국문 관광정보 서비스(음식점) 실시간 호출, 웰니스와 동일한 출발/종료 양쪽 기준 |

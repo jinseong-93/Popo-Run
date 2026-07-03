@@ -26,6 +26,10 @@ parking:
 wellness:
   base-url: http://apis.data.go.kr/B551011/WellnessTursmService
 
+# 한국관광공사 국문 관광정보 서비스 - 음식점(contentTypeId=39) (실시간 호출, 인증키는 galmaetgil.service-key 재사용)
+restaurant:
+  base-url: http://apis.data.go.kr/B551011/KorService2
+
 # 기상청 단기예보 (인증키는 galmaetgil.service-key 재사용)
 kma:
   base-url: http://apis.data.go.kr/1360000/VilageFcstInfoService_2.0
