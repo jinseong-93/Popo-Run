@@ -49,6 +49,30 @@
 
 # 기록
 
+## 2026-07-03 — 맛집(Restaurant) API 추가 (한국관광공사 국문 관광정보 서비스)
+
+**유형:** 기능 | 상태: ✅ 완료 (PR #26, 커밋 b99c664)
+**관련:** `restaurant/` 신규 도메인, `config/SecurityConfig.java`, `docs/API_SPEC.md`, `docs/RESTAURANT_API_RESEARCH.md`
+
+### 배경 / 문제
+공모전 핵심 규정("한국관광공사 OpenAPI 필수 활용") 강화 + 제안서의 "러닝 후 관광공사 인증 맛집 정보 제공" 구현. 후보로 한국관광공사 `KorService2`(국문 관광정보 서비스)와 `TarRlteTarService1`(관광지별 연관관광지 정보) 두 개를 검토.
+
+### 진행 / 해결
+- `TarRlteTarService1`은 좌표기반 조회가 없고(시군구/관광지명 검색만) 갱신주기도 월 1회라 제외. `KorService2`의 `locationBasedList2`(좌표+반경+거리순, `contentTypeId=39`=음식점)를 채택.
+- 방금 완료한 웰니스의 **출발/종료 지점 양쪽 기준** 구조(`docs/DEV_LOG.md` 07-03 웰니스 항목)를 그대로 재사용해 `restaurant` 도메인 신규 구현. `RestaurantApiClient`/`RestaurantService`/`RestaurantController` 3종 + 목록/상세 DTO.
+- 기본 반경 2000m로 설정(맛집은 온천/스파보다 밀도가 높을 것으로 예상해 웰니스 10000m보다 좁게).
+
+### 이슈: 로컬 실호출 검증 중 401 발견 → 원인은 우리 앱의 SecurityConfig
+
+**증상**: 로컬에서 SSH 터널 + 서버 기동 후 `GET /restaurants/courses/2-2` 호출 시 KTO 응답이 아니라 `401 인증이 필요합니다`.
+**원인**: `SecurityConfig`의 permitAll 목록에 `/restaurants`, `/restaurants/**`를 추가하는 걸 빠뜨림 — 요청이 KTO API까지 가지도 못하고 우리 Spring Security 필터에서 막힘. (참고: 검증 과정에서 curl로 KTO API를 직접 두드릴 때도 원인 모를 401을 겪었는데, 이는 셸에서 서비스키를 추출하는 방식의 문제였고 별개 이슈였음 — 최종적으로는 무관한 것으로 확인.)
+**해결**: 웰니스와 동일하게 `.requestMatchers("/restaurants", "/restaurants/**").permitAll()` 추가.
+
+### 결과
+- 로컬 실호출로 최종 검증: `GET /restaurants/courses/2-2?radius=2000` → 200 OK, 24건(거리순 306m~1959m, 실제 부산 맛집 데이터). `GET /restaurants/{contentId}` → 개요·대표메뉴·영업시간·주차·쉬는날 정상.
+- `RestaurantServiceTest` 3건(병합/중복제거, 거리 정렬, 부산 전역 폴백) + 전체 테스트 회귀 없음.
+- API 명세는 `docs/API_SPEC.md`(맛집) 참고.
+
 ## 2026-07-03 — 웰니스 기준점을 구간 종료점 → 출발/종료 양쪽으로 변경
 
 **유형:** 기능 | 상태: ✅ 완료 (PR #25, 커밋 ecfb23d)
