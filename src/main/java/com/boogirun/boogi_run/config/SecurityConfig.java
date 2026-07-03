@@ -31,6 +31,7 @@ public class SecurityConfig {
                         .requestMatchers("/health", "/auth/**", "/courses", "/courses/**").permitAll()
                         .requestMatchers("/facilities", "/facilities/**").permitAll()
                         .requestMatchers("/wellness", "/wellness/**").permitAll()
+                        .requestMatchers("/restaurants", "/restaurants/**").permitAll()
                         .requestMatchers("/weather", "/weather/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())
