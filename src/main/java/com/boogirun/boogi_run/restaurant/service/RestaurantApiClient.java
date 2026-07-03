@@ -24,7 +24,6 @@ public class RestaurantApiClient {
     private static final String MOBILE_OS = "ETC";
     private static final String MOBILE_APP = "BoogiRun";
     private static final String CONTENT_TYPE_ID = "39"; // 음식점
-    private static final String BUSAN_REGION_CODE = "26"; // 법정동 시도 코드(부산)
 
     private final RestClient restClient;
     private final String baseUrl;
@@ -60,15 +59,6 @@ public class RestaurantApiClient {
                 + "&mapX=" + lng
                 + "&mapY=" + lat
                 + "&radius=" + radius;
-        return call(url);
-    }
-
-    // 부산 전역 음식점 목록 (좌표 없는 폴백용)
-    public List<Item> busanAll() {
-        String url = baseUrl + "/areaBasedList2?" + common(100)
-                + "&arrange=C"
-                + "&contentTypeId=" + CONTENT_TYPE_ID
-                + "&lDongRegnCd=" + BUSAN_REGION_CODE;
         return call(url);
     }
 

@@ -80,16 +80,13 @@ class WellnessServiceTest {
     }
 
     @Test
-    void 양쪽_반경_내_결과가_없으면_부산_전역으로_폴백한다() {
+    void 양쪽_반경_내_결과가_없으면_빈_배열을_반환한다() {
         stubTrack("2-2");
         when(wellnessApiClient.locationBased(35.0, 129.0, 5000)).thenReturn(List.of());
         when(wellnessApiClient.locationBased(36.0, 130.0, 5000)).thenReturn(List.of());
-        when(wellnessApiClient.busanAll()).thenReturn(List.of(item("busan-1", 35.5, 129.5)));
 
         List<WellnessResponse> result = wellnessService.getByCourse("2-2", 5000);
 
-        assertEquals(1, result.size());
-        assertEquals("busan-1", result.get(0).contentId());
-        verify(wellnessApiClient).busanAll();
+        assertEquals(0, result.size());
     }
 }
