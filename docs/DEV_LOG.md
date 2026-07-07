@@ -49,6 +49,22 @@
 
 # 기록
 
+## 2026-07-07 — 브라우저에서 인증 API 호출 시 CORS preflight 401 (Failed to fetch)
+
+**유형:** 이슈 | 상태: ✅ 완료
+**관련:** `config/SecurityConfig.java`
+
+### 배경 / 문제
+카카오 로그인 테스트용 웹페이지에서 `PATCH /users/me` 호출 시 `Failed to fetch`. 카카오 로그인 → `POST /auth/kakao`(DB 가입)까지는 정상인데 인증이 필요한 API만 실패.
+
+### 증상 → 원인 → 해결
+**증상**: 브라우저에서 JWT를 담아 `PATCH /users/me` 호출 시 네트워크 에러. curl로 preflight를 재현하니 `OPTIONS /users/me` → `401 인증이 필요합니다`.
+**원인**: 브라우저는 `Authorization` 헤더나 PATCH 메서드가 있으면 본요청 전에 **preflight(OPTIONS)** 를 보내는데, preflight에는 JWT가 실리지 않음. `CorsConfig`(WebMvcConfigurer)의 CORS 설정은 DispatcherServlet 단계라 **Spring Security 필터가 먼저 OPTIONS를 401로 차단** — `SecurityConfig`에 `.cors()`가 빠져 있었음. `/auth/kakao`는 permitAll이라 preflight가 통과해 겉보기엔 로그인만 되는 것처럼 보였음.
+**해결**: `SecurityConfig`에 `.cors(Customizer.withDefaults())` 추가 — 시큐리티 필터 체인 맨 앞에서 CORS를 처리하며, 별도 `CorsConfigurationSource` 빈이 없으면 기존 MVC 설정(`CorsConfig`)을 그대로 사용하므로 설정 중복 없음.
+
+### 결과
+운영 배포 후 `OPTIONS /users/me` preflight가 200 + `Access-Control-Allow-*` 헤더로 응답, 웹페이지에서 `PATCH /users/me` 정상 동작. React Native 앱은 CORS 미적용이라 영향 없음(웹 테스트 환경 전용 이슈).
+
 ## 2026-07-07 — 회원 기본정보(이름·이메일) 온보딩/마이페이지 수정 API
 
 **유형:** 기능 | 상태: ✅ 완료
