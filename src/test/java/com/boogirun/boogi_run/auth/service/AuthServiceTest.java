@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -50,7 +51,8 @@ class AuthServiceTest {
     private KakaoUserResponse kakaoUser() {
         return new KakaoUserResponse(KAKAO_ID,
                 new KakaoUserResponse.KakaoAccount(
-                        new KakaoUserResponse.Profile("홍길동", "https://img.example.com/p.jpg")));
+                        new KakaoUserResponse.Profile("홍길동", "https://img.example.com/p.jpg"),
+                        "runner@example.com"));
     }
 
     private User existingUser() {
@@ -81,7 +83,8 @@ class AuthServiceTest {
         assertEquals(1L, response.userId());
         assertEquals("홍길동", response.nickname());
         assertEquals("our-jwt", response.accessToken());
-        verify(userRepository).save(any(User.class));
+        verify(userRepository).save(argThat(saved ->
+                "runner@example.com".equals(saved.getEmail())));
     }
 
     @Test

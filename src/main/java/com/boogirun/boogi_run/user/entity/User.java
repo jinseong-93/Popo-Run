@@ -30,6 +30,12 @@ public class User {
     @Column(nullable = false)
     private String nickname;
 
+    // 온보딩(기본정보 입력) 전에는 비어 있을 수 있음
+    private String name;
+
+    // 카카오 이메일 동의 시 가입 때 초기값으로 저장, 이후 사용자가 수정 가능
+    private String email;
+
     private String profileImage;
 
     @Column(nullable = false)
@@ -39,9 +45,10 @@ public class User {
     private LocalDateTime createdAt;
 
     @Builder
-    public User(Long kakaoId, String nickname, String profileImage) {
+    public User(Long kakaoId, String nickname, String email, String profileImage) {
         this.kakaoId = kakaoId;
         this.nickname = nickname;
+        this.email = email;
         this.profileImage = profileImage;
     }
 
@@ -53,5 +60,18 @@ public class User {
 
     public void updateLastLogin() {
         this.lastLoginAt = LocalDateTime.now();
+    }
+
+    // 보낸 필드만 갱신 (null·빈 문자열은 무시)
+    public void updateProfile(String name, String email, String nickname) {
+        if (name != null && !name.isBlank()) {
+            this.name = name;
+        }
+        if (email != null && !email.isBlank()) {
+            this.email = email;
+        }
+        if (nickname != null && !nickname.isBlank()) {
+            this.nickname = nickname;
+        }
     }
 }
