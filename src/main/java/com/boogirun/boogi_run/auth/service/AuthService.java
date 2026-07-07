@@ -35,6 +35,7 @@ public class AuthService {
             user = userRepository.save(User.builder()
                     .kakaoId(kakaoUser.id())
                     .nickname(kakaoUser.nickname() != null ? kakaoUser.nickname() : DEFAULT_NICKNAME)
+                    .email(kakaoUser.email())
                     .profileImage(kakaoUser.profileImageUrl())
                     .build());
         } else {

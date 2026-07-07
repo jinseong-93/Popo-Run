@@ -11,7 +11,7 @@ public record KakaoUserResponse(
 ) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record KakaoAccount(Profile profile) {
+    public record KakaoAccount(Profile profile, String email) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -29,5 +29,10 @@ public record KakaoUserResponse(
     public String profileImageUrl() {
         return kakaoAccount != null && kakaoAccount.profile() != null
                 ? kakaoAccount.profile().profileImageUrl() : null;
+    }
+
+    // 이메일 동의항목이 없으면 null
+    public String email() {
+        return kakaoAccount != null ? kakaoAccount.email() : null;
     }
 }

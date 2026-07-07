@@ -11,7 +11,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.http.MediaType;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -56,5 +59,42 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.userId").value(user.getId()))
                 .andExpect(jsonPath("$.data.nickname").value("테스트러너"));
+    }
+
+    @Test
+    void 내_정보를_수정하면_보낸_필드만_갱신된다() throws Exception {
+        User user = userRepository.save(User.builder()
+                .kakaoId(999999998L)
+                .nickname("테스트러너")
+                .email("kakao@example.com")
+                .profileImage(null)
+                .build());
+        String token = jwtProvider.createToken(user.getId());
+
+        mockMvc.perform(patch("/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"홍길동\", \"nickname\": \"부기러너\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.name").value("홍길동"))
+                .andExpect(jsonPath("$.data.nickname").value("부기러너"))
+                .andExpect(jsonPath("$.data.email").value("kakao@example.com"));
+    }
+
+    @Test
+    void 이메일_형식이_잘못되면_400() throws Exception {
+        User user = userRepository.save(User.builder()
+                .kakaoId(999999997L)
+                .nickname("테스트러너")
+                .profileImage(null)
+                .build());
+        String token = jwtProvider.createToken(user.getId());
+
+        mockMvc.perform(patch("/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\": \"not-an-email\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
     }
 }

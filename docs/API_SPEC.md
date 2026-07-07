@@ -57,6 +57,7 @@
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
 | `GET /users/me` | 내 정보 조회 | JWT |
+| `PATCH /users/me` | 내 정보 수정 (온보딩 기본정보 입력 · 마이페이지 수정 공용) | JWT |
 
 ### 🥾 코스 (Course)
 | 메서드 · 경로 | 설명 | 인증 |
@@ -146,6 +147,8 @@
 | `nickname` | string | 닉네임 |
 | `isNewUser` | boolean | 신규 가입 여부 (true=이번 로그인에 신규 가입, 프론트 온보딩 분기용) |
 
+> 신규 가입 시 카카오가 제공하는 닉네임·이메일(동의 시)을 초기값으로 저장합니다. 온보딩 화면의 초기값은 `GET /users/me`로 조회하고, 입력 결과는 `PATCH /users/me`로 저장하면 됩니다.
+
 ```json
 { "success": true, "message": "ok",
   "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "부기러너", "isNewUser": true } }
@@ -173,14 +176,47 @@
 |------|------|------|
 | `userId` | long | 회원 ID |
 | `nickname` | string | 닉네임 |
+| `name` | string | 이름 (온보딩 입력 전이면 `null`) |
+| `email` | string | 이메일 (카카오 동의 시 가입 때 초기값, 미입력이면 `null`) |
 | `profileImage` | string | 프로필 이미지 URL |
 
 ```json
 { "success": true, "message": "ok",
-  "data": { "userId": 1, "nickname": "부기러너", "profileImage": "https://k.kakaocdn.net/.../profile.jpg" } }
+  "data": { "userId": 1, "nickname": "부기러너", "name": "홍길동", "email": "runner@example.com",
+            "profileImage": "https://k.kakaocdn.net/.../profile.jpg" } }
 ```
 
 - 에러: `401`(미인증), `404`(유저 없음)
+
+### PATCH /users/me
+
+| 항목 | 값 |
+|------|-----|
+| URL | `PATCH /users/me` |
+| 인증 | JWT (`Authorization: Bearer {JWT}`) |
+| 설명 | 이름·이메일·닉네임 중 **보낸 필드만 갱신** (null·빈 문자열은 무시). 온보딩 기본정보 입력과 마이페이지 수정 모두 이 API 사용 |
+
+**요청 (Body)** — 모든 필드 선택
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `name` | string | - | 이름 (최대 50자) |
+| `email` | string | - | 이메일 (형식 검증, 최대 100자) |
+| `nickname` | string | - | 닉네임 (최대 50자) |
+
+```json
+{ "name": "홍길동", "email": "runner@example.com", "nickname": "부기러너" }
+```
+
+**응답 (`data`)** — 수정 후의 내 정보 (`GET /users/me`와 동일 스키마)
+
+```json
+{ "success": true, "message": "ok",
+  "data": { "userId": 1, "nickname": "부기러너", "name": "홍길동", "email": "runner@example.com",
+            "profileImage": "https://k.kakaocdn.net/.../profile.jpg" } }
+```
+
+- 에러: `400`(이메일 형식·길이 검증 실패), `401`(미인증), `404`(유저 없음)
 
 ---
 
@@ -649,3 +685,4 @@
 | 2026-07 | 웰니스 기준점을 구간 종료 지점 → **출발/종료 양쪽**으로 변경 (러너가 어느 방향으로 뛰든 커버, 편의시설 주차장 매칭과 동일 원칙) |
 | 2026-07 | 맛집(Restaurant) API 추가 — 한국관광공사 국문 관광정보 서비스(음식점) 실시간 호출, 웰니스와 동일한 출발/종료 양쪽 기준 |
 | 2026-07 | 웰니스·맛집의 부산 전역 폴백 제거(반경 내 없으면 빈 배열) — 코스 상세화면 핀 표시 용도라 먼 결과가 부적합. 웰니스 기본 반경도 10000m → **2000m**로 통일 |
+| 2026-07 | 회원 기본정보(이름·이메일) 추가 — `PATCH /users/me` 신설(보낸 필드만 갱신, 온보딩·마이페이지 공용), `GET /users/me` 응답에 `name`·`email` 추가, 신규 가입 시 카카오 이메일(동의 시) 초기 저장 |

@@ -97,10 +97,16 @@
 |------|------|------|
 | `id` | BIGINT (PK) | 내부 유저 ID |
 | `kakao_id` | BIGINT (UNIQUE) | 카카오 고유 ID (카카오가 숫자 ID 반환) |
-| `nickname` | VARCHAR | 카카오 닉네임 |
+| `nickname` | VARCHAR | 닉네임 (가입 시 카카오 닉네임, 이후 사용자 수정 가능) |
+| `name` | VARCHAR (NULL) | 이름 — 온보딩(기본정보 입력)에서 사용자가 입력 |
+| `email` | VARCHAR (NULL) | 이메일 — 카카오 동의 시 가입 때 초기값, 이후 사용자 수정 가능 |
 | `profile_image` | VARCHAR | 카카오 프로필 이미지 URL |
 | `last_login_at` | DATETIME | 마지막 로그인 시각 |
 | `created_at` | DATETIME | 가입 시각 |
+
+> 카카오 로그인은 본인확인 용도로만 사용. 로그인 성공(=가입) 후 앱이 온보딩 화면에서
+> 이름·이메일·닉네임을 입력받아 `PATCH /users/me`로 저장하고, 마이페이지에서도 같은 API로 수정한다.
+> (상세 명세는 `docs/API_SPEC.md` 회원 섹션)
 
 ### devices
 
@@ -143,6 +149,8 @@ JWT 인증 확인용 내 정보 조회 API.
   "data": {
     "userId": 1,
     "nickname": "홍길동",
+    "name": "홍길동",
+    "email": "runner@example.com",
     "profileImage": "https://..."
   }
 }
@@ -162,6 +170,7 @@ Authorization: Bearer {카카오 액세스 토큰}
 {
   "id": 123456789,
   "kakao_account": {
+    "email": "runner@example.com",
     "profile": {
       "nickname": "홍길동",
       "profile_image_url": "https://..."
@@ -169,6 +178,9 @@ Authorization: Bearer {카카오 액세스 토큰}
   }
 }
 ```
+
+> `kakao_account.email`은 카카오 개발자 콘솔에서 **이메일 동의항목**이 설정된 경우에만 내려온다.
+> 없으면 null — 가입 시 이메일 없이 저장되고, 온보딩에서 사용자가 직접 입력하면 된다.
 
 ---
 

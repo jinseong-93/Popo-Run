@@ -49,6 +49,30 @@
 
 # 기록
 
+## 2026-07-07 — 회원 기본정보(이름·이메일) 온보딩/마이페이지 수정 API
+
+**유형:** 기능 | 상태: ✅ 완료
+**관련:** `user/` (User·UserService·UserController·UserUpdateRequest·UserMeResponse), `auth/` (KakaoUserResponse·AuthService), `docs/API_SPEC.md`, `docs/KAKAO_AUTH.md`
+
+### 배경 / 문제
+카카오 로그인은 **본인확인 용도**로만 쓰고, 로그인 성공(=자동 가입) 직후 앱이 온보딩 화면에서 이름·이메일·닉네임을 입력받는 흐름으로 결정. 카카오가 주는 값(닉네임·이메일)은 초기값으로 미리 채우고 사용자가 수정 가능해야 하며, 마이페이지에서도 같은 정보를 수정할 수 있어야 함. 기존 `users` 테이블에는 닉네임·프로필 이미지만 있어 이름·이메일을 담을 곳이 없었음.
+
+### 진행 / 해결
+- `User` 엔티티에 `name`·`email` 컬럼 추가 (온보딩 전엔 비어 있을 수 있어 둘 다 nullable, `ddl-auto: update`로 자동 반영).
+- `KakaoUserResponse`에 `kakao_account.email` 파싱 추가 → 신규 가입 시 카카오 이메일을 초기값으로 저장 (이메일 동의항목 미설정이면 null로 시작, 코드상 무방).
+- **`PATCH /users/me` 신설** — 이름·이메일·닉네임 중 **보낸 필드만 갱신**(null·빈 문자열 무시), `@Email`·`@Size` 검증. 온보딩 제출과 마이페이지 수정을 같은 API로 처리.
+- `GET /users/me` 응답에 `name`·`email` 추가 — 온보딩 화면 초기값 조회용.
+
+### 결정 · 트레이드오프
+- 세 필드 **전부 선택 입력**(완전 부분 수정 PATCH)으로 확정 — 온보딩을 건너뛰어도 서비스 이용에 지장 없게. 온보딩 진입 여부 판단은 프론트가 처리하기로 해 별도 `profileCompleted` 플래그는 두지 않음(기존 `isNewUser`로 충분).
+- 이메일은 로그인 식별자가 아니므로(식별은 `kakao_id`) 중복 체크 없음.
+- 온보딩용/마이페이지용 API를 분리하지 않음 — 둘 다 "내 정보 수정"이라 동일 API로 충분.
+
+### 결과
+- `UserServiceTest` 신규 4건(전체 갱신, 부분 갱신, 빈 문자열 무시, NOT_FOUND) + `AuthServiceTest`에 가입 시 이메일 저장 검증 추가 — 단위 테스트 전체 통과.
+- `UserControllerTest`에 PATCH 성공/이메일 형식 400 통합 테스트 추가 (`@SpringBootTest`는 로컬 DB 연결 시 실행).
+- 명세는 `docs/API_SPEC.md` 회원 섹션, 전체 흐름은 `docs/KAKAO_AUTH.md` 갱신.
+
 ## 2026-07-03 — 웰니스·맛집 부산 전역 폴백 제거, 기본 반경 2km로 통일
 
 **유형:** 결정 | 상태: ✅ 완료 (PR #27, 커밋 40695e3)
