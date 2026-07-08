@@ -88,6 +88,25 @@ class AuthServiceTest {
     }
 
     @Test
+    void 카카오_닉네임이_없으면_부기러너_4자리_난수로_저장된다() {
+        KakaoUserResponse noProfile = new KakaoUserResponse(KAKAO_ID,
+                new KakaoUserResponse.KakaoAccount(null, null));
+        when(kakaoApiClient.getUserInfo(anyString())).thenReturn(noProfile);
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User saved = inv.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 1L);
+            return saved;
+        });
+        when(jwtProvider.createToken(1L)).thenReturn("our-jwt");
+
+        LoginResponse response = authService.kakaoLogin(
+                new KakaoLoginRequest("kakao-token", null, null));
+
+        assertTrue(response.nickname().matches("부기러너\\d{4}"));
+    }
+
+    @Test
     void 기존_유저는_재로그인_처리되고_isNewUser가_false다() {
         when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
         when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.of(existingUser()));

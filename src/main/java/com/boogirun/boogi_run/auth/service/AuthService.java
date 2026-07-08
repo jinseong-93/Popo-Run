@@ -13,12 +13,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.concurrent.ThreadLocalRandom;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 
-    // 카카오 프로필 동의 항목이 없으면 닉네임이 안 올 수 있음
-    private static final String DEFAULT_NICKNAME = "부기러너";
+    // 카카오 프로필 동의 항목이 없으면 닉네임이 안 올 수 있음 → "부기러너"+4자리 난수로 구분
+    private static final String DEFAULT_NICKNAME_PREFIX = "부기러너";
 
     private final KakaoApiClient kakaoApiClient;
     private final UserRepository userRepository;
@@ -34,7 +36,7 @@ public class AuthService {
         if (isNewUser) {
             user = userRepository.save(User.builder()
                     .kakaoId(kakaoUser.id())
-                    .nickname(kakaoUser.nickname() != null ? kakaoUser.nickname() : DEFAULT_NICKNAME)
+                    .nickname(kakaoUser.nickname() != null ? kakaoUser.nickname() : generateDefaultNickname())
                     .email(kakaoUser.email())
                     .profileImage(kakaoUser.profileImageUrl())
                     .build());
@@ -49,6 +51,11 @@ public class AuthService {
 
         String jwt = jwtProvider.createToken(user.getId());
         return new LoginResponse(jwt, user.getId(), user.getNickname(), isNewUser);
+    }
+
+    // 예: 부기러너3847 (1000~9999)
+    private String generateDefaultNickname() {
+        return DEFAULT_NICKNAME_PREFIX + ThreadLocalRandom.current().nextInt(1000, 10000);
     }
 
     private void upsertDevice(User user, String token, DeviceOs os) {
