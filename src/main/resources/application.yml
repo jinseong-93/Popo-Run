@@ -3,6 +3,10 @@ spring:
     name: boogi-run
   profiles:
     active: local
+  servlet:
+    multipart:
+      max-file-size: 5MB     # 프로필 이미지 업로드 제한
+      max-request-size: 6MB
 
 server:
   port: 8080
@@ -38,3 +42,9 @@ kma:
 airkorea:
   air-base-url: http://apis.data.go.kr/B552584/ArpltnInforInqireSvc
   station-base-url: http://apis.data.go.kr/B552584/MsrstnInfoInqireSvc
+
+# 프로필 이미지 저장용 S3 (자격증명은 AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY 환경변수로 주입)
+aws:
+  region: ap-northeast-2
+  s3:
+    bucket: boogi-run-images

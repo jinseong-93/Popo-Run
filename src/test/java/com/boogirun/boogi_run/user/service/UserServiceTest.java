@@ -11,13 +11,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -25,6 +28,9 @@ class UserServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private ProfileImageS3Uploader profileImageS3Uploader;
 
     @InjectMocks
     private UserService userService;
@@ -85,6 +91,33 @@ class UserServiceTest {
 
         BusinessException e = assertThrows(BusinessException.class,
                 () -> userService.updateMe(99L, new UserUpdateRequest("홍길동", null, null)));
+
+        assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+    }
+
+    @Test
+    void 프로필_이미지를_업로드하면_URL이_교체되고_기존_이미지_삭제를_시도한다() {
+        User user = user();
+        user.updateProfileImage("https://k.kakaocdn.net/dn/old/profile.jpg");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        MultipartFile image = new MockMultipartFile("image", "me.jpg", "image/jpeg", new byte[]{1});
+        when(profileImageS3Uploader.upload(1L, image))
+                .thenReturn("https://boogi-run-images.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg");
+
+        UserMeResponse response = userService.updateProfileImage(1L, image);
+
+        assertEquals("https://boogi-run-images.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg",
+                response.profileImage());
+        verify(profileImageS3Uploader).deleteIfOwned("https://k.kakaocdn.net/dn/old/profile.jpg");
+    }
+
+    @Test
+    void 프로필_이미지_업로드_시_없는_유저면_NOT_FOUND_예외가_발생한다() {
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+        MultipartFile image = new MockMultipartFile("image", "me.jpg", "image/jpeg", new byte[]{1});
+
+        BusinessException e = assertThrows(BusinessException.class,
+                () -> userService.updateProfileImage(99L, image));
 
         assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
     }

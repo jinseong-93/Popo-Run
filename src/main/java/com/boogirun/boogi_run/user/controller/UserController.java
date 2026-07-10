@@ -8,12 +8,16 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @Tag(name = "회원", description = "회원 정보 조회/수정")
 @RestController
@@ -37,5 +41,15 @@ public class UserController {
     public ApiResponse<UserMeResponse> updateMe(@AuthenticationPrincipal Long userId,
                                                 @Valid @RequestBody UserUpdateRequest request) {
         return ApiResponse.ok(userService.updateMe(userId, request));
+    }
+
+    @Operation(summary = "프로필 이미지 업로드",
+            description = "프로필 이미지를 S3에 업로드하고 회원의 프로필 이미지 URL을 교체합니다. "
+                    + "multipart/form-data의 image 필드로 전송 (jpg·png·webp, 최대 5MB). "
+                    + "기존에 직접 업로드한 이미지는 삭제됩니다.")
+    @PostMapping(value = "/me/profile-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<UserMeResponse> updateProfileImage(@AuthenticationPrincipal Long userId,
+                                                          @RequestPart("image") MultipartFile image) {
+        return ApiResponse.ok(userService.updateProfileImage(userId, image));
     }
 }

@@ -221,6 +221,72 @@ sudo systemctl status boogi-run
 
 ---
 
+## 10단계 — S3 프로필 이미지 저장소 설정
+
+프로필 이미지 업로드(`POST /users/me/profile-image`)는 S3에 저장합니다. 최초 1회 설정:
+
+### 10-1. S3 버킷 생성
+1. AWS 콘솔 → S3 → 버킷 만들기: 이름 `boogi-run-images`, 리전 `ap-northeast-2`
+   (이름이 이미 사용 중이면 다른 이름으로 만들고 `application.yml`의 `aws.s3.bucket` 수정)
+2. "퍼블릭 액세스 차단" 해제 후 버킷 정책으로 **읽기만** 공개:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": "*",
+    "Action": "s3:GetObject",
+    "Resource": "arn:aws:s3:::boogi-run-images/*"
+  }]
+}
+```
+
+### 10-2. IAM 사용자 (최소 권한)
+1. IAM → 사용자 생성 (예: `boogi-run-s3`) → 액세스 키 발급
+2. 인라인 정책으로 해당 버킷의 쓰기/삭제만 허용:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": ["s3:PutObject", "s3:DeleteObject"],
+    "Resource": "arn:aws:s3:::boogi-run-images/*"
+  }]
+}
+```
+
+### 10-3. EC2에 자격증명 주입 (systemd 환경변수 파일)
+
+```bash
+sudo nano /etc/boogi-run.env
+```
+
+```ini
+AWS_ACCESS_KEY_ID=발급받은_액세스_키
+AWS_SECRET_ACCESS_KEY=발급받은_시크릿_키
+```
+
+```bash
+sudo chmod 600 /etc/boogi-run.env   # 소유자만 읽기 (키 노출 방지)
+```
+
+`boogi-run.service`의 `[Service]` 섹션에 한 줄 추가:
+
+```ini
+EnvironmentFile=/etc/boogi-run.env
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart boogi-run
+```
+
+> ⚠️ AWS 액세스 키는 절대 Git에 올리지 않는다 (yml 하드코딩 금지). 로컬에서 업로드를 테스트하려면 같은 환경변수를 로컬에도 설정.
+
+---
+
 ## 트러블슈팅
 
 | 증상 | 원인 | 해결 |

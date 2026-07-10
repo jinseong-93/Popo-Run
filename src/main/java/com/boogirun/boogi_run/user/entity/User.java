@@ -62,6 +62,10 @@ public class User {
         this.lastLoginAt = LocalDateTime.now();
     }
 
+    public void updateProfileImage(String profileImage) {
+        this.profileImage = profileImage;
+    }
+
     // 보낸 필드만 갱신 (null·빈 문자열은 무시)
     public void updateProfile(String name, String email, String nickname) {
         if (name != null && !name.isBlank()) {

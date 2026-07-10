@@ -58,6 +58,7 @@
 |---------------|------|------|
 | `GET /users/me` | 내 정보 조회 | JWT |
 | `PATCH /users/me` | 내 정보 수정 (온보딩 기본정보 입력 · 마이페이지 수정 공용) | JWT |
+| `POST /users/me/profile-image` | 프로필 이미지 업로드 (S3 저장 후 URL 교체) | JWT |
 
 ### 🥾 코스 (Course)
 | 메서드 · 경로 | 설명 | 인증 |
@@ -217,6 +218,32 @@
 ```
 
 - 에러: `400`(이메일 형식·길이 검증 실패), `401`(미인증), `404`(유저 없음)
+
+### POST /users/me/profile-image
+
+| 항목 | 값 |
+|------|-----|
+| URL | `POST /users/me/profile-image` |
+| 인증 | JWT (`Authorization: Bearer {JWT}`) |
+| 설명 | 프로필 이미지를 S3에 업로드하고 회원의 `profileImage` URL을 교체 |
+
+**요청** — `multipart/form-data`
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `image` | file | ✅ | 이미지 파일 (jpg·png·webp, 최대 5MB) |
+
+> 기존 이미지가 직접 업로드한 것(우리 S3 버킷 URL)이면 삭제 후 교체됩니다. 카카오 프로필 URL 등 외부 이미지는 그대로 두고 URL만 교체합니다.
+
+**응답 (`data`)** — 수정 후의 내 정보 (`GET /users/me`와 동일 스키마)
+
+```json
+{ "success": true, "message": "ok",
+  "data": { "userId": 1, "nickname": "부기러너", "name": "홍길동", "email": "runner@example.com",
+            "profileImage": "https://boogi-run-images.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg" } }
+```
+
+- 에러: `400`(파일 누락·형식·크기 초과), `401`(미인증), `404`(유저 없음), `503`(S3 업로드 실패)
 
 ---
 
@@ -686,3 +713,4 @@
 | 2026-07 | 맛집(Restaurant) API 추가 — 한국관광공사 국문 관광정보 서비스(음식점) 실시간 호출, 웰니스와 동일한 출발/종료 양쪽 기준 |
 | 2026-07 | 웰니스·맛집의 부산 전역 폴백 제거(반경 내 없으면 빈 배열) — 코스 상세화면 핀 표시 용도라 먼 결과가 부적합. 웰니스 기본 반경도 10000m → **2000m**로 통일 |
 | 2026-07 | 회원 기본정보(이름·이메일) 추가 — `PATCH /users/me` 신설(보낸 필드만 갱신, 온보딩·마이페이지 공용), `GET /users/me` 응답에 `name`·`email` 추가, 신규 가입 시 카카오 이메일(동의 시) 초기 저장 |
+| 2026-07 | 프로필 이미지 업로드 API(`POST /users/me/profile-image`) 추가 — S3 저장, jpg·png·webp 5MB 제한, 기존 자체 업로드 이미지는 교체 시 삭제 |
