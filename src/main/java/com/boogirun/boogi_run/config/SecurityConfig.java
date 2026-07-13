@@ -37,6 +37,8 @@ public class SecurityConfig {
                         .requestMatchers("/restaurants", "/restaurants/**").permitAll()
                         .requestMatchers("/weather", "/weather/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                        // 프론트용 정적 API 명세 페이지 (static/docs/index.html)
+                        .requestMatchers("/docs", "/docs/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 // 미인증 요청도 공통 응답 형식(ApiResponse)으로 401 반환

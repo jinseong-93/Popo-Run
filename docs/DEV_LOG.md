@@ -49,6 +49,22 @@
 
 # 기록
 
+## 2026-07-13 — 프론트용 API 명세 웹페이지를 서버에서 직접 서빙
+
+**유형:** 문서 | 상태: ✅ 완료
+**관련:** `src/main/resources/static/docs/index.html`, `config/SecurityConfig.java`, `docs/API_SPEC.md`
+
+### 배경 / 문제
+프론트에 API 명세를 공유해야 하는데 `API_SPEC.md` 원시 마크다운은 읽기 불편하고, Swagger UI는 호출 테스트용이라 "어떤 API가 있고 요청/응답이 무엇인지"를 훑어보는 용도로는 부적합.
+
+### 진행 / 해결
+- `API_SPEC.md` 전체(17개 엔드포인트, 공통 규칙, 공유 객체)를 정리한 단일 HTML 페이지를 제작 — 사이드바 내비게이션(경로 검색 필터·스크롤 하이라이트), 메서드 배지, 인증 칩(공개/JWT/JWT 선택), 필드 표, 예시 JSON, 라이트/다크 테마.
+- `static/docs/index.html`로 두어 Swagger처럼 서버가 직접 서빙 — `{Base URL}/docs/`. `SecurityConfig`에 `/docs/**` permitAll 추가.
+- 역할 분담: Swagger UI = 브라우저 호출 테스트, `/docs/` = 읽기용 명세. 소스 오브 트루스는 계속 `API_SPEC.md`이며, **API 변경 시 `/docs/` 페이지도 함께 갱신**해야 함 (API_SPEC 개요 표에 명시).
+
+### 결과
+운영 배포 후 `https://boogi-run.ddns.net/docs/`를 프론트에 공유하면 됨. 외부 의존성 없는 단일 정적 파일이라 서버 부담 없음.
+
 ## 2026-07-13 — 갈맷길 구간 즐겨찾기 API
 
 **유형:** 기능 | 상태: ✅ 완료

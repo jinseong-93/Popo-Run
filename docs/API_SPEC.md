@@ -13,6 +13,7 @@
 | 인증 | JWT (`Authorization: Bearer {token}`) — 카카오 로그인으로 발급 |
 | 인코딩 | UTF-8 |
 | 인터랙티브 문서 | `{Base URL}/swagger-ui.html` (Swagger UI — 브라우저에서 호출 테스트) |
+| 읽기용 명세 페이지 | `{Base URL}/docs/` (이 문서를 웹 페이지로 정리한 프론트 공유용 — `static/docs/index.html`, **API 변경 시 함께 갱신**) |
 
 > 이 마크다운은 프론트가 바로 보고 연동할 수 있게 **API URL · 요청값 · 응답값 · 필드별 한글 설명**을 표로 정리한 명세서입니다. (Swagger UI는 브라우저 호출 테스트용으로 병행 사용)
 
@@ -802,3 +803,4 @@
 | 2026-07 | 회원 기본정보(이름·이메일) 추가 — `PATCH /users/me` 신설(보낸 필드만 갱신, 온보딩·마이페이지 공용), `GET /users/me` 응답에 `name`·`email` 추가, 신규 가입 시 카카오 이메일(동의 시) 초기 저장 |
 | 2026-07 | 프로필 이미지 업로드 API(`POST /users/me/profile-image`) 추가 — S3 저장, jpg·png·webp 5MB 제한, 기존 자체 업로드 이미지는 교체 시 삭제 |
 | 2026-07 | 즐겨찾기(Favorite) API 추가 — 구간 단위 등록/해제/목록, 등록·해제 멱등 처리, `course_favorite` 테이블 신설. `GET /courses`에 `favorite` 필드 추가 (JWT 선택 — 있으면 즐겨찾기 반영, 없으면 false) |
+| 2026-07 | 읽기용 명세 페이지 신설 — 이 문서를 웹 페이지로 정리해 `{Base URL}/docs/`에서 서빙 (`static/docs/index.html`, 프론트 공유용) |
