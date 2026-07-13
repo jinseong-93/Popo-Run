@@ -61,14 +61,15 @@
 - `course_favorite` 테이블 신설 — `user_id`+`section_id` 유니크 제약으로 중복 등록 차단, `ddl-auto: update` 자동 생성.
 - API 3종: `GET /favorites`(최신 등록순, 코스 정보 join), `POST /favorites/{sectionId}`, `DELETE /favorites/{sectionId}`.
 - 등록/해제 모두 **멱등 처리** — 이미 등록/이미 해제 상태여도 성공 응답. 프론트 토글 연타·재시도에 에러 분기가 필요 없음. 동시 요청으로 유니크 제약에 걸리는 경우도 성공 처리.
+- `GET /courses` 목록에 `favorite` 필드 추가 — JWT를 담아 호출하면 사용자의 즐겨찾기 여부가 표시되고, 없으면(비로그인) 전부 false. 기존 `JwtAuthenticationFilter`가 모든 요청에서 토큰이 있으면 인증을 세팅해주는 구조라, permitAll인 공개 API에서도 `@AuthenticationPrincipal`이 "로그인 시 userId / 비로그인 시 null"로 동작해 별도 시큐리티 변경 없이 선택적 인증이 구현됨.
 
 ### 결정 · 트레이드오프
 - 경로를 `/courses/{sectionId}/favorite`이 아닌 **`/favorites`로 분리** — `SecurityConfig`에서 `/courses/**`가 메서드 무관 `permitAll`이라 그 밑에 두면 인증 없이 호출 가능해짐. 별도 경로는 `anyRequest().authenticated()`에 자동으로 걸려 SecurityConfig 수정 없이 JWT가 강제됨.
-- `GET /courses` 목록에 즐겨찾기 여부를 넣지 않음 — 공개 API에 사용자별 필드를 섞으려면 선택적 인증이 필요해 복잡. 프론트가 `GET /favorites`의 sectionId를 클라이언트에서 매칭(구간 23개라 부담 없음).
+- 코스 목록의 즐겨찾기 표시는 처음엔 "프론트가 `GET /favorites`로 클라이언트 매칭" 방식으로 설계했으나, 프론트 처리 단순화를 위해 **`GET /courses`가 JWT 유무에 따라 `favorite`을 채워주는 선택적 인증 방식**으로 변경. 응답 스키마는 로그인 여부와 무관하게 동일(필드 항상 존재)해 프론트 분기가 없음.
 - 토글 API 대신 등록/해제 분리 — 클라·서버 상태 불일치 시 토글이 반대로 동작하는 위험 제거.
 
 ### 결과
-`FavoriteServiceTest` 6건(등록, 중복 멱등, 없는 구간 404, 해제, 목록 join·정렬, 빈 목록) 통과.
+`FavoriteServiceTest` 6건(등록, 중복 멱등, 없는 구간 404, 해제, 목록 join·정렬, 빈 목록) + `CourseServiceTest`에 즐겨찾기 표시 검증(비로그인 전부 false, 로그인 시 해당 구간만 true) 추가 — 통과.
 
 ## 2026-07-10 — 프로필 이미지 업로드 API (S3 저장)
 

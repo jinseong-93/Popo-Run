@@ -63,7 +63,7 @@
 ### 🥾 코스 (Course)
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
-| `GET /courses` | 갈맷길 코스 목록 (최소 정보 + 전체 경로 좌표) | 공개 |
+| `GET /courses` | 갈맷길 코스 목록 (최소 정보 + 전체 경로 좌표, JWT 있으면 즐겨찾기 표시) | 공개 |
 | `GET /courses/{sectionId}` | 단일 구간 상세 정보 (경로 좌표 제외) | 공개 |
 
 ### ⭐ 즐겨찾기 (Favorite)
@@ -265,10 +265,10 @@
 | 항목 | 값 |
 |------|-----|
 | URL | `GET /courses` |
-| 인증 | 공개 |
+| 인증 | 공개 (JWT를 담아 호출하면 `favorite`에 즐겨찾기 여부 표시) |
 | 설명 | 9개 코스 23개 구간의 최소 정보 + **전체 경로 좌표**를 반환. 한 번 호출로 전체 갈맷길을 지도에 그림 |
 
-**요청**: 파라미터 없음
+**요청**: 파라미터 없음. `Authorization: Bearer {JWT}` 헤더는 **선택** — 있으면 즐겨찾기 여부가 반영되고, 없으면(비로그인) `favorite`이 전부 `false`
 
 **응답 (`data` = 배열, 항목 필드)**
 
@@ -279,6 +279,7 @@
 | `courseType` | string | 코스 타입 (예: `1`) |
 | `sectionName` | string | 구간명 (예: `1-1 구간`) |
 | `difficulty` | string | 난이도 (`하` \| `중` \| `상`) |
+| `favorite` | boolean | 즐겨찾기 여부 (JWT 없이 호출하면 항상 `false`) |
 | `track` | array | 지도 표시용 **전체 경로 좌표** 배열 (polyline용, 원본 해상도) |
 | `track[].lat` | double | 위도 |
 | `track[].lng` | double | 경도 |
@@ -287,7 +288,7 @@
 { "success": true, "message": "ok",
   "data": [
     { "sectionId": "1-1", "courseName": "1코스", "courseType": "1", "sectionName": "1-1 구간",
-      "difficulty": "하",
+      "difficulty": "하", "favorite": true,
       "track": [ { "lat": 35.315959, "lng": 129.262139 }, "..." ] }
   ] }
 ```
@@ -336,7 +337,7 @@
 
 ## ⭐ 즐겨찾기 (Favorite)
 
-> 회원이 갈맷길 **구간 단위**로 즐겨찾기를 등록/해제합니다. 코스 목록(`GET /courses`)에는 즐겨찾기 여부가 포함되지 않으므로, 프론트는 `GET /favorites`의 `sectionId` 목록을 받아 클라이언트에서 매칭해 표시합니다.
+> 회원이 갈맷길 **구간 단위**로 즐겨찾기를 등록/해제합니다. 코스 목록(`GET /courses`)을 JWT와 함께 호출하면 각 구간의 `favorite` 필드에 즐겨찾기 여부가 표시됩니다 (비로그인 호출은 전부 `false`).
 
 ### GET /favorites
 
@@ -800,4 +801,4 @@
 | 2026-07 | 웰니스·맛집의 부산 전역 폴백 제거(반경 내 없으면 빈 배열) — 코스 상세화면 핀 표시 용도라 먼 결과가 부적합. 웰니스 기본 반경도 10000m → **2000m**로 통일 |
 | 2026-07 | 회원 기본정보(이름·이메일) 추가 — `PATCH /users/me` 신설(보낸 필드만 갱신, 온보딩·마이페이지 공용), `GET /users/me` 응답에 `name`·`email` 추가, 신규 가입 시 카카오 이메일(동의 시) 초기 저장 |
 | 2026-07 | 프로필 이미지 업로드 API(`POST /users/me/profile-image`) 추가 — S3 저장, jpg·png·webp 5MB 제한, 기존 자체 업로드 이미지는 교체 시 삭제 |
-| 2026-07 | 즐겨찾기(Favorite) API 추가 — 구간 단위 등록/해제/목록, 등록·해제 멱등 처리, `course_favorite` 테이블 신설 |
+| 2026-07 | 즐겨찾기(Favorite) API 추가 — 구간 단위 등록/해제/목록, 등록·해제 멱등 처리, `course_favorite` 테이블 신설. `GET /courses`에 `favorite` 필드 추가 (JWT 선택 — 있으면 즐겨찾기 반영, 없으면 false) |
