@@ -49,6 +49,28 @@
 
 # 기록
 
+## 2026-07-10 — 프로필 이미지 업로드 API (S3 저장)
+
+**유형:** 기능 | 상태: ✅ 완료
+**관련:** `user/` (ProfileImageS3Uploader·UserService·UserController), `config/S3Config.java`, `docs/API_SPEC.md`, `docs/DEPLOY_GUIDE.md`
+
+### 배경 / 문제
+프로필 이미지는 카카오 URL을 초기값으로 저장하고 있었지만, 사용자가 앱에서 직접 올리는 이미지를 저장할 곳이 없었음. 저장 위치 후보로 ① DB BLOB ② EC2 로컬 디스크 + Nginx ③ S3(백엔드 경유) ④ S3(presigned URL)를 비교.
+
+### 결정 · 트레이드오프
+- **S3 + 백엔드 경유(multipart) 업로드** 채택. EC2 t2.micro에는 이미 MariaDB까지 올라가 있어 로컬 디스크 저장은 용량·유실 부담이 있고, S3는 프리티어(5GB)로 비용이 사실상 0. presigned URL은 프론트 작업이 늘어 프로필 이미지 규모(작은 파일·낮은 빈도)에는 과하다고 판단.
+- 자격증명은 `DefaultCredentialsProvider`(환경변수 `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`)로 읽음 — 코드·yml에 키를 넣지 않음. IAM은 해당 버킷 `PutObject`/`DeleteObject`만 허용하는 최소 권한.
+- 확장자는 파일명이 아니라 **Content-Type 기준**으로 결정 (jpg·png·webp 화이트리스트, 그 외 400). 크기는 `spring.servlet.multipart` 5MB 제한 + `MaxUploadSizeExceededException` 핸들러로 400 응답.
+
+### 진행 / 해결
+- `POST /users/me/profile-image` (JWT, multipart `image` 필드) 신설 — S3 키 `profile/{userId}/{uuid}.{ext}`로 업로드 후 `users.profileImage` URL 교체, 응답은 `GET /users/me`와 동일 스키마.
+- 교체 시 기존 이미지가 **우리 버킷 URL이면 삭제**(고아 객체 방지), 카카오 CDN 등 외부 URL은 무시. 삭제 실패는 로그만 남기고 진행(새 이미지 반영이 우선).
+- S3 업로드 실패는 503 `IMAGE_UPLOAD_FAILED`로 응답 (`ApiResponse.error`).
+- 버킷 생성·IAM 정책·systemd `EnvironmentFile` 주입 절차는 `docs/DEPLOY_GUIDE.md` 10단계로 문서화.
+
+### 결과
+`ProfileImageS3UploaderTest` 5건(정상 업로드 URL/키 형식, 비허용 타입, 빈 파일, 자체 버킷 삭제, 외부 URL 무시) + `UserServiceTest` 2건(URL 교체·기존 이미지 삭제 시도, NOT_FOUND) 추가 — 단위 테스트 전체 통과. `UserControllerTest`(@SpringBootTest)는 기존과 동일하게 로컬 DB 연결 시 실행.
+
 ## 2026-07-07 — 브라우저에서 인증 API 호출 시 CORS preflight 401 (Failed to fetch)
 
 **유형:** 이슈 | 상태: ✅ 완료
