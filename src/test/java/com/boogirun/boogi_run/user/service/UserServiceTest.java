@@ -102,11 +102,11 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         MultipartFile image = new MockMultipartFile("image", "me.jpg", "image/jpeg", new byte[]{1});
         when(profileImageS3Uploader.upload(1L, image))
-                .thenReturn("https://boogi-run-images.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg");
+                .thenReturn("https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg");
 
         UserMeResponse response = userService.updateProfileImage(1L, image);
 
-        assertEquals("https://boogi-run-images.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg",
+        assertEquals("https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg",
                 response.profileImage());
         verify(profileImageS3Uploader).deleteIfOwned("https://k.kakaocdn.net/dn/old/profile.jpg");
     }

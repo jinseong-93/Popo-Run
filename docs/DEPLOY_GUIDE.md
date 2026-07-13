@@ -226,8 +226,8 @@ sudo systemctl status boogi-run
 프로필 이미지 업로드(`POST /users/me/profile-image`)는 S3에 저장합니다. 최초 1회 설정:
 
 ### 10-1. S3 버킷 생성
-1. AWS 콘솔 → S3 → 버킷 만들기: 이름 `boogi-run-images`, 리전 `ap-northeast-2`
-   (이름이 이미 사용 중이면 다른 이름으로 만들고 `application.yml`의 `aws.s3.bucket` 수정)
+1. AWS 콘솔 → S3 → 버킷 만들기: 이름 `runimages` (실제 적용된 버킷명), 리전 `ap-northeast-2`
+   (버킷명을 바꾸면 `application.yml`의 `aws.s3.bucket`과 아래 정책의 `Resource`도 함께 수정)
 2. "퍼블릭 액세스 차단" 해제 후 버킷 정책으로 **읽기만** 공개:
 
 ```json
@@ -237,7 +237,7 @@ sudo systemctl status boogi-run
     "Effect": "Allow",
     "Principal": "*",
     "Action": "s3:GetObject",
-    "Resource": "arn:aws:s3:::boogi-run-images/*"
+    "Resource": "arn:aws:s3:::runimages/*"
   }]
 }
 ```
@@ -252,7 +252,7 @@ sudo systemctl status boogi-run
   "Statement": [{
     "Effect": "Allow",
     "Action": ["s3:PutObject", "s3:DeleteObject"],
-    "Resource": "arn:aws:s3:::boogi-run-images/*"
+    "Resource": "arn:aws:s3:::runimages/*"
   }]
 }
 ```

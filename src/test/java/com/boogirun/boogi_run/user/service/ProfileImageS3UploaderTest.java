@@ -31,7 +31,7 @@ class ProfileImageS3UploaderTest {
 
     @BeforeEach
     void setUp() {
-        uploader = new ProfileImageS3Uploader(s3Client, "boogi-run-images", "ap-northeast-2");
+        uploader = new ProfileImageS3Uploader(s3Client, "runimages", "ap-northeast-2");
     }
 
     @Test
@@ -43,10 +43,10 @@ class ProfileImageS3UploaderTest {
         ArgumentCaptor<PutObjectRequest> captor = ArgumentCaptor.forClass(PutObjectRequest.class);
         verify(s3Client).putObject(captor.capture(), any(RequestBody.class));
         PutObjectRequest request = captor.getValue();
-        assertEquals("boogi-run-images", request.bucket());
+        assertEquals("runimages", request.bucket());
         assertTrue(request.key().startsWith("profile/1/"));
         assertTrue(request.key().endsWith(".jpg"));
-        assertEquals("https://boogi-run-images.s3.ap-northeast-2.amazonaws.com/" + request.key(), url);
+        assertEquals("https://runimages.s3.ap-northeast-2.amazonaws.com/" + request.key(), url);
     }
 
     @Test
@@ -69,7 +69,7 @@ class ProfileImageS3UploaderTest {
 
     @Test
     void 우리_버킷_URL이면_S3_객체를_삭제한다() {
-        uploader.deleteIfOwned("https://boogi-run-images.s3.ap-northeast-2.amazonaws.com/profile/1/old.jpg");
+        uploader.deleteIfOwned("https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/old.jpg");
 
         ArgumentCaptor<DeleteObjectRequest> captor = ArgumentCaptor.forClass(DeleteObjectRequest.class);
         verify(s3Client).deleteObject(captor.capture());

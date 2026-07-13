@@ -240,7 +240,7 @@
 ```json
 { "success": true, "message": "ok",
   "data": { "userId": 1, "nickname": "부기러너", "name": "홍길동", "email": "runner@example.com",
-            "profileImage": "https://boogi-run-images.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg" } }
+            "profileImage": "https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg" } }
 ```
 
 - 에러: `400`(파일 누락·형식·크기 초과), `401`(미인증), `404`(유저 없음), `503`(S3 업로드 실패)
