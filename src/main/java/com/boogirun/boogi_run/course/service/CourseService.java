@@ -10,6 +10,8 @@ import com.boogirun.boogi_run.course.entity.Course;
 import com.boogirun.boogi_run.course.entity.CourseTrack;
 import com.boogirun.boogi_run.course.repository.CourseRepository;
 import com.boogirun.boogi_run.course.repository.CourseTrackRepository;
+import com.boogirun.boogi_run.favorite.entity.CourseFavorite;
+import com.boogirun.boogi_run.favorite.repository.CourseFavoriteRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -30,14 +34,22 @@ public class CourseService {
     private final GalmaetgilApiClient galmaetgilApiClient;
     private final CourseRepository courseRepository;
     private final CourseTrackRepository courseTrackRepository;
+    private final CourseFavoriteRepository courseFavoriteRepository;
     private final ObjectMapper objectMapper;
 
     // 목록: 지도에 전체 경로를 그리도록 원본 좌표를 그대로 담아 반환 (상세 메타 없음)
+    // userId가 있으면(로그인 상태) 즐겨찾기 여부를 함께 표시, 없으면 전부 false
     @Transactional(readOnly = true)
-    public List<CourseTrackResponse> getCourses() {
+    public List<CourseTrackResponse> getCourses(Long userId) {
         Map<String, List<Point>> trackMap = loadTrackMap();
+        Set<String> favoriteSectionIds = userId == null
+                ? Set.of()
+                : courseFavoriteRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                        .map(CourseFavorite::getSectionId)
+                        .collect(Collectors.toSet());
         return courseRepository.findAll().stream()
                 .map(course -> CourseTrackResponse.from(course,
+                        favoriteSectionIds.contains(course.getSectionId()),
                         trackMap.getOrDefault(course.getSectionId(), List.of())))
                 .toList();
     }

@@ -8,6 +8,8 @@ import com.boogirun.boogi_run.course.entity.Course;
 import com.boogirun.boogi_run.course.entity.CourseTrack;
 import com.boogirun.boogi_run.course.repository.CourseRepository;
 import com.boogirun.boogi_run.course.repository.CourseTrackRepository;
+import com.boogirun.boogi_run.favorite.entity.CourseFavorite;
+import com.boogirun.boogi_run.favorite.repository.CourseFavoriteRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +36,8 @@ class CourseServiceTest {
     private CourseRepository courseRepository;
     @Mock
     private CourseTrackRepository courseTrackRepository;
+    @Mock
+    private CourseFavoriteRepository courseFavoriteRepository;
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper();
 
@@ -58,7 +62,7 @@ class CourseServiceTest {
         CourseTrack track = CourseTrack.builder().section("1-1").pointCount(2).trackJson(trackJson).build();
         when(courseTrackRepository.findAll()).thenReturn(List.of(track));
 
-        List<CourseTrackResponse> result = courseService.getCourses();
+        List<CourseTrackResponse> result = courseService.getCourses(null);
 
         assertEquals(1, result.size());
         CourseTrackResponse c = result.get(0);
@@ -66,10 +70,25 @@ class CourseServiceTest {
         assertEquals("1코스", c.courseName());
         assertEquals("1-1 구간", c.sectionName());
         assertEquals("하", c.difficulty());
+        // 비로그인 호출은 즐겨찾기 전부 false
+        assertEquals(false, c.favorite());
         // 원본 좌표를 솎지 않고 그대로 반환
         assertEquals(2, c.track().size());
         assertEquals(35.1, c.track().get(0).lat());
         assertEquals(129.1, c.track().get(0).lng());
+    }
+
+    @Test
+    void 로그인_사용자는_즐겨찾기한_구간이_표시된다() {
+        when(courseRepository.findAll()).thenReturn(List.of(course("1-1"), course("1-2")));
+        when(courseTrackRepository.findAll()).thenReturn(List.of());
+        when(courseFavoriteRepository.findByUserIdOrderByCreatedAtDesc(1L))
+                .thenReturn(List.of(CourseFavorite.builder().userId(1L).sectionId("1-2").build()));
+
+        List<CourseTrackResponse> result = courseService.getCourses(1L);
+
+        assertEquals(false, result.get(0).favorite());  // 1-1
+        assertEquals(true, result.get(1).favorite());   // 1-2
     }
 
     @Test
