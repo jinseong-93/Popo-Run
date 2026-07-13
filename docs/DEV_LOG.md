@@ -49,6 +49,19 @@
 
 # 기록
 
+## 2026-07-13 — /docs 접속 시 500 — 없는 경로가 404가 아니라 500으로 응답되던 문제
+
+**유형:** 이슈 | 상태: ✅ 완료
+**관련:** `config/WebConfig.java` 신규, `common/exception/GlobalExceptionHandler.java`
+
+### 증상 → 원인 → 해결
+**증상**: 명세 페이지 배포 후 `/docs/index.html`은 정상인데 `/docs/`·`/docs`는 500(`서버 오류가 발생했습니다`).
+**원인**: 두 가지가 겹침. ① Spring은 디렉토리 경로(`/docs/`)를 정적 리소스 `index.html`로 자동 매칭하지 않음(웰컴 페이지는 루트 `/`만). ② 매칭 실패 시 Spring 6가 던지는 `NoResourceFoundException`을 `GlobalExceptionHandler`의 catch-all(`Exception`)이 잡아 **모든 없는 경로가 404 대신 500**으로 응답되고 있었음 — 이번 이슈로 드러난 기존 결함.
+**해결**: ① `WebConfig` 신설 — `/docs`·`/docs/`를 `forward:/docs/index.html`로 포워딩. ② `GlobalExceptionHandler`에 `NoResourceFoundException` 핸들러 추가 — 없는 경로는 404 반환.
+
+### 결과
+`/docs`·`/docs/` 모두 명세 페이지 정상 표시, 존재하지 않는 아무 경로(`/asdf`)는 500 → 404로 정상화.
+
 ## 2026-07-13 — 프론트용 API 명세 웹페이지를 서버에서 직접 서빙
 
 **유형:** 문서 | 상태: ✅ 완료

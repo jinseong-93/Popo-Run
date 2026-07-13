@@ -1,0 +1,17 @@
+package com.boogirun.boogi_run.config;
+
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+@Configuration
+public class WebConfig implements WebMvcConfigurer {
+
+    // /docs → 읽기용 API 명세 페이지 (static/docs/index.html)
+    // 디렉토리 경로는 정적 리소스로 자동 매칭되지 않아 index.html로 포워딩
+    @Override
+    public void addViewControllers(ViewControllerRegistry registry) {
+        registry.addViewController("/docs").setViewName("forward:/docs/index.html");
+        registry.addViewController("/docs/").setViewName("forward:/docs/index.html");
+    }
+}
