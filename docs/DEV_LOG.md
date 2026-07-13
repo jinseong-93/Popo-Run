@@ -49,6 +49,27 @@
 
 # 기록
 
+## 2026-07-13 — 갈맷길 구간 즐겨찾기 API
+
+**유형:** 기능 | 상태: ✅ 완료
+**관련:** `favorite/` 신규 도메인, `docs/API_SPEC.md`
+
+### 배경 / 문제
+마이페이지·코스 화면에서 자주 뛰는 구간을 즐겨찾기하는 기능 필요. 즐겨찾기 단위를 코스(9개)로 할지 구간(23개)으로 할지 검토 — 앱의 상세화면·러닝·편의시설·웰니스 등 모든 기존 API가 구간(sectionId) 단위라 **구간 단위로 확정**.
+
+### 진행 / 해결
+- `course_favorite` 테이블 신설 — `user_id`+`section_id` 유니크 제약으로 중복 등록 차단, `ddl-auto: update` 자동 생성.
+- API 3종: `GET /favorites`(최신 등록순, 코스 정보 join), `POST /favorites/{sectionId}`, `DELETE /favorites/{sectionId}`.
+- 등록/해제 모두 **멱등 처리** — 이미 등록/이미 해제 상태여도 성공 응답. 프론트 토글 연타·재시도에 에러 분기가 필요 없음. 동시 요청으로 유니크 제약에 걸리는 경우도 성공 처리.
+
+### 결정 · 트레이드오프
+- 경로를 `/courses/{sectionId}/favorite`이 아닌 **`/favorites`로 분리** — `SecurityConfig`에서 `/courses/**`가 메서드 무관 `permitAll`이라 그 밑에 두면 인증 없이 호출 가능해짐. 별도 경로는 `anyRequest().authenticated()`에 자동으로 걸려 SecurityConfig 수정 없이 JWT가 강제됨.
+- `GET /courses` 목록에 즐겨찾기 여부를 넣지 않음 — 공개 API에 사용자별 필드를 섞으려면 선택적 인증이 필요해 복잡. 프론트가 `GET /favorites`의 sectionId를 클라이언트에서 매칭(구간 23개라 부담 없음).
+- 토글 API 대신 등록/해제 분리 — 클라·서버 상태 불일치 시 토글이 반대로 동작하는 위험 제거.
+
+### 결과
+`FavoriteServiceTest` 6건(등록, 중복 멱등, 없는 구간 404, 해제, 목록 join·정렬, 빈 목록) 통과.
+
 ## 2026-07-10 — 프로필 이미지 업로드 API (S3 저장)
 
 **유형:** 기능 | 상태: ✅ 완료 (PR #29)
