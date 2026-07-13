@@ -60,6 +60,18 @@ ssh -i ~/key/boogi-run-key.pem -L 3306:localhost:3306 ubuntu@13.125.247.155 -N
 > `application-local.yml`은 `.gitignore`에 포함되어 있어 GitHub에 올라가지 않습니다.
 > 새 PC에서 작업 시 직접 생성해야 합니다.
 
+### AWS 자격증명 (프로필 이미지 업로드 테스트 시)
+
+프로필 이미지 업로드(`POST /users/me/profile-image`)는 S3 키가 필요합니다. 환경변수 없이도 서버 기동은 되고, 업로드 호출 시에만 503으로 실패합니다.
+
+```powershell
+# Windows — 영구 등록 (새 터미널/IDE 재시작 후 적용)
+setx AWS_ACCESS_KEY_ID "액세스키ID"
+setx AWS_SECRET_ACCESS_KEY "비밀키"
+```
+
+키 발급 절차는 `DEPLOY_GUIDE.md` 10-2 참고. **키를 yml이나 코드에 넣지 말 것.**
+
 ### application-local.yml 내용
 
 ```yaml
@@ -84,3 +96,4 @@ spring:
 | `Communications link failure` | SSH 터널 미실행 | 1단계 터널 먼저 실행 |
 | `Access denied for user` | DB 계정 오류 | `application-local.yml` 비밀번호 확인 |
 | 터널 연결 끊김 | 네트워크 불안정 | 터널 명령어 재실행 |
+| 이미지 업로드만 503 | AWS 환경변수 미설정 | 위 "AWS 자격증명" 섹션대로 설정 후 서버 재시작 |

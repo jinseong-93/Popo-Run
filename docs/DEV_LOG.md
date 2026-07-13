@@ -51,7 +51,7 @@
 
 ## 2026-07-10 — 프로필 이미지 업로드 API (S3 저장)
 
-**유형:** 기능 | 상태: ✅ 완료
+**유형:** 기능 | 상태: ✅ 완료 (PR #29)
 **관련:** `user/` (ProfileImageS3Uploader·UserService·UserController), `config/S3Config.java`, `docs/API_SPEC.md`, `docs/DEPLOY_GUIDE.md`
 
 ### 배경 / 문제
@@ -70,6 +70,8 @@
 
 ### 결과
 `ProfileImageS3UploaderTest` 5건(정상 업로드 URL/키 형식, 비허용 타입, 빈 파일, 자체 버킷 삭제, 외부 URL 무시) + `UserServiceTest` 2건(URL 교체·기존 이미지 삭제 시도, NOT_FOUND) 추가 — 단위 테스트 전체 통과. `UserControllerTest`(@SpringBootTest)는 기존과 동일하게 로컬 DB 연결 시 실행.
+
+2026-07-13 운영 반영 완료 — S3 버킷 `runimages` 생성(읽기 공개 정책), IAM 사용자 `boogi-run-s3` 최소 권한 키 발급, EC2 `/etc/boogi-run.env` + systemd `EnvironmentFile` 주입 후 배포. 헬스체크 및 프로세스 환경변수 주입 확인.
 
 ## 2026-07-07 — 브라우저에서 인증 API 호출 시 CORS preflight 401 (Failed to fetch)
 

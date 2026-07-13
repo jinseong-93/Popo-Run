@@ -76,6 +76,18 @@ sudo systemctl restart boogi-run  # 재시작
 
 ---
 
+## 서버 설정 파일
+
+| 경로 | 내용 |
+|------|------|
+| `/etc/systemd/system/boogi-run.service` | systemd 유닛 (jar 실행, `EnvironmentFile` 포함) |
+| `/etc/boogi-run.env` | AWS 자격증명 환경변수 (S3 프로필 이미지 업로드용, chmod 600) |
+
+> 유닛 파일이나 env 파일을 수정한 뒤에는 `sudo systemctl daemon-reload && sudo systemctl restart boogi-run` 필요.
+> env 파일 생성 절차는 `DEPLOY_GUIDE.md` 10단계 참고.
+
+---
+
 ## Nginx 관리
 
 ```bash
