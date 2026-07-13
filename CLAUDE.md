@@ -82,7 +82,7 @@ docs: README 배포 방법 추가
 
 > **브랜치를 push하거나 develop에 머지하기 직전에는** `docs/` 경로의 `.md` 문서들을 훑어보고, 이번 변경으로 **갱신이 필요하거나 새로 만들어야 할 문서가 있으면 함께 작업**한다. (코드만 바뀌고 문서가 뒤처지는 것을 방지)
 
-- **점검 대상:** API가 바뀌면 `docs/API_SPEC.md`, 의미 있는 작업이면 `docs/DEV_LOG.md`, 데이터 소스/단계 변경이면 `docs/DEV_PLAN.md`, 운영·배포·DB 변경이면 해당 가이드(`OPS_GUIDE`/`DEPLOY_GUIDE`/`DB_GUIDE`/`LOCAL_DEV`). 새 도메인·기능이면 기능별 문서 신규 생성 검토(예: `KAKAO_AUTH.md`·`WEATHER_IMPLEMENTATION.md` 방식).
+- **점검 대상:** API가 바뀌면 `docs/API_SPEC.md` **+ 읽기용 명세 페이지 `src/main/resources/static/docs/index.html`** (프론트 공유용, `{Base URL}/docs/`로 서빙 — 둘은 항상 같은 내용을 유지해야 함), 의미 있는 작업이면 `docs/DEV_LOG.md`, 데이터 소스/단계 변경이면 `docs/DEV_PLAN.md`, 운영·배포·DB 변경이면 해당 가이드(`OPS_GUIDE`/`DEPLOY_GUIDE`/`DB_GUIDE`/`LOCAL_DEV`). 새 도메인·기능이면 기능별 문서 신규 생성 검토(예: `KAKAO_AUTH.md`·`WEATHER_IMPLEMENTATION.md` 방식).
 - **판단 기준:** 문서의 서술이 변경 후 코드/동작과 **어긋나면 갱신**, 어긋나지 않으면 그대로 둔다. 관련 없는 문서는 건드리지 않는다(외과적 수정 원칙 유지).
 - **커밋:** 문서 갱신은 관련 코드 변경과 같은 브랜치/PR에 포함하거나, 문서만의 변경이면 `docs:` 커밋으로 남긴다.
 

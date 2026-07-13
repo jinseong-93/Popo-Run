@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boogi-Run API 명세</title>
+<style>
+  :root {
+    --bg: #F5F8F8;
+    --surface: #FFFFFF;
+    --ink: #182930;
+    --muted: #5B7078;
+    --line: #DBE5E7;
+    --accent: #0B6E7F;
+    --accent-ink: #085462;
+    --accent-soft: #E1EFF1;
+    --code-bg: #EFF4F5;
+    --code-ink: #2A4048;
+    --get: #1D5FC2; --get-bg: #E7EFFA;
+    --post: #187047; --post-bg: #E5F2EB;
+    --patch: #925700; --patch-bg: #F7EEDC;
+    --del: #B0362E; --del-bg: #F8E8E6;
+    --chip-jwt-bg: #E1EFF1; --chip-jwt-ink: #085462;
+    --chip-pub-bg: #EDF1F2; --chip-pub-ink: #5B7078;
+    --shadow: 0 1px 2px rgba(24, 41, 48, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0E171B;
+      --surface: #162228;
+      --ink: #DEE9EC;
+      --muted: #8CA2AA;
+      --line: #263A42;
+      --accent: #57B9C9;
+      --accent-ink: #7FCCD9;
+      --accent-soft: #123239;
+      --code-bg: #101B20;
+      --code-ink: #B9CDD3;
+      --get: #85B2EF; --get-bg: #17293F;
+      --post: #7CC9A3; --post-bg: #143023;
+      --patch: #DFB06A; --patch-bg: #362A14;
+      --del: #E58E87; --del-bg: #3B1D1A;
+      --chip-jwt-bg: #123239; --chip-jwt-ink: #7FCCD9;
+      --chip-pub-bg: #1D2B31; --chip-pub-ink: #8CA2AA;
+      --shadow: none;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #F5F8F8; --surface: #FFFFFF; --ink: #182930; --muted: #5B7078; --line: #DBE5E7;
+    --accent: #0B6E7F; --accent-ink: #085462; --accent-soft: #E1EFF1;
+    --code-bg: #EFF4F5; --code-ink: #2A4048;
+    --get: #1D5FC2; --get-bg: #E7EFFA; --post: #187047; --post-bg: #E5F2EB;
+    --patch: #925700; --patch-bg: #F7EEDC; --del: #B0362E; --del-bg: #F8E8E6;
+    --chip-jwt-bg: #E1EFF1; --chip-jwt-ink: #085462; --chip-pub-bg: #EDF1F2; --chip-pub-ink: #5B7078;
+    --shadow: 0 1px 2px rgba(24, 41, 48, 0.05);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E171B; --surface: #162228; --ink: #DEE9EC; --muted: #8CA2AA; --line: #263A42;
+    --accent: #57B9C9; --accent-ink: #7FCCD9; --accent-soft: #123239;
+    --code-bg: #101B20; --code-ink: #B9CDD3;
+    --get: #85B2EF; --get-bg: #17293F; --post: #7CC9A3; --post-bg: #143023;
+    --patch: #DFB06A; --patch-bg: #362A14; --del: #E58E87; --del-bg: #3B1D1A;
+    --chip-jwt-bg: #123239; --chip-jwt-ink: #7FCCD9; --chip-pub-bg: #1D2B31; --chip-pub-ink: #8CA2AA;
+    --shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  code, pre, .path { font-family: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace; }
+
+  .wrap { display: flex; min-height: 100vh; }
+
+  /* ── 사이드바 ── */
+  nav.side {
+    width: 264px; flex-shrink: 0;
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    padding: 20px 14px 40px;
+  }
+  .brand { padding: 4px 10px 14px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+  .brand b { font-size: 17px; letter-spacing: -0.01em; }
+  .brand .sub { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .filter {
+    width: 100%; padding: 7px 10px; margin: 0 0 12px;
+    border: 1px solid var(--line); border-radius: 6px;
+    background: var(--bg); color: var(--ink); font-size: 13px;
+  }
+  .filter:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  .nav-group { margin-bottom: 4px; }
+  .nav-group > .gtitle {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); padding: 10px 10px 4px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 7px;
+    padding: 5px 10px; border-radius: 6px;
+    color: var(--ink); text-decoration: none; font-size: 13px;
+  }
+  .nav-item:hover { background: var(--accent-soft); }
+  .nav-item.active { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .nav-item .m {
+    font-size: 9.5px; font-weight: 800; letter-spacing: 0.04em;
+    width: 38px; flex-shrink: 0; text-align: center;
+    padding: 1px 0; border-radius: 4px;
+  }
+  .nav-item .p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .m.get { color: var(--get); background: var(--get-bg); }
+  .m.post { color: var(--post); background: var(--post-bg); }
+  .m.patch { color: var(--patch); background: var(--patch-bg); }
+  .m.del { color: var(--del); background: var(--del-bg); }
+
+  /* ── 본문 ── */
+  main { flex: 1; min-width: 0; padding: 36px 44px 100px; }
+  .content { max-width: 820px; }
+
+  header.top h1 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 6px; text-wrap: balance; }
+  header.top .lede { color: var(--muted); margin: 0 0 20px; max-width: 62ch; }
+  .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-bottom: 8px; }
+  .meta-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 14px; box-shadow: var(--shadow);
+  }
+  .meta-card .k { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .meta-card .v { font-size: 13px; word-break: break-all; }
+  .meta-card .v code { font-size: 12.5px; }
+
+  h2.domain {
+    font-size: 19px; letter-spacing: -0.01em;
+    margin: 52px 0 6px; padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  h2.domain:first-of-type { border-top: 0; margin-top: 36px; }
+  .domain-note { color: var(--muted); font-size: 13.5px; margin: 0 0 18px; max-width: 68ch; }
+  .domain-note code { font-size: 12.5px; }
+
+  /* 엔드포인트 카드 */
+  section.ep {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 18px 22px 20px; margin-bottom: 18px;
+    box-shadow: var(--shadow);
+    scroll-margin-top: 20px;
+  }
+  .ep-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .ep-head .m { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; padding: 3px 9px; border-radius: 5px; }
+  .ep-head .path { font-size: 15px; font-weight: 600; word-break: break-all; }
+  .chip { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .chip.jwt { background: var(--chip-jwt-bg); color: var(--chip-jwt-ink); }
+  .chip.pub { background: var(--chip-pub-bg); color: var(--chip-pub-ink); }
+  .chip.opt { background: var(--chip-pub-bg); color: var(--chip-jwt-ink); border: 1px dashed var(--accent); }
+  .ep .desc { color: var(--ink); font-size: 14px; margin: 0 0 4px; max-width: 68ch; }
+  .ep .note { color: var(--muted); font-size: 13px; margin: 6px 0 0; max-width: 68ch; }
+  .ep .note code, .ep .desc code { font-size: 12.5px; }
+
+  h4.sec {
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--muted); margin: 18px 0 8px;
+  }
+  h4.sec .light { font-weight: 500; text-transform: none; letter-spacing: 0; }
+
+  /* 표 */
+  .tblwrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.03em; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.f { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: nowrap; color: var(--accent-ink); font-weight: 600; }
+  td.t { color: var(--muted); white-space: nowrap; font-size: 12.5px; }
+  td.req { text-align: center; white-space: nowrap; }
+  td.num { font-variant-numeric: tabular-nums; }
+
+  /* 코드 */
+  pre {
+    background: var(--code-bg); color: var(--code-ink);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 14px; font-size: 12.5px; line-height: 1.6;
+    overflow-x: auto; margin: 8px 0 0;
+  }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  pre code { background: none; padding: 0; }
+
+  .errors { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+  .errors b { color: var(--ink); font-weight: 600; }
+  .errors code { font-size: 12px; }
+
+  a { color: var(--accent-ink); }
+  a:focus-visible, .nav-item:focus-visible, .filter:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .callout {
+    background: var(--accent-soft); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 16px; font-size: 13.5px; margin: 14px 0; max-width: 100%;
+  }
+  .callout b { color: var(--accent-ink); }
+
+  footer.doc-foot { margin-top: 60px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+
+  @media (max-width: 880px) {
+    nav.side { display: none; }
+    main { padding: 24px 18px 80px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<nav class="side" aria-label="API 목록">
+  <div class="brand"><b>Boogi-Run API</b><span class="sub">부산 갈맷길 러닝 앱 · 백엔드 명세</span></div>
+  <input class="filter" id="filter" type="search" placeholder="경로 검색 (예: courses)" aria-label="API 경로 검색">
+  <div class="nav-group"><div class="gtitle">인증</div>
+    <a class="nav-item" href="#auth-kakao"><span class="m post">POST</span><span class="p">/auth/kakao</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">회원</div>
+    <a class="nav-item" href="#users-me-get"><span class="m get">GET</span><span class="p">/users/me</span></a>
+    <a class="nav-item" href="#users-me-patch"><span class="m patch">PATCH</span><span class="p">/users/me</span></a>
+    <a class="nav-item" href="#users-profile-image"><span class="m post">POST</span><span class="p">/users/me/profile-image</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">코스</div>
+    <a class="nav-item" href="#courses-list"><span class="m get">GET</span><span class="p">/courses</span></a>
+    <a class="nav-item" href="#courses-detail"><span class="m get">GET</span><span class="p">/courses/{sectionId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">즐겨찾기</div>
+    <a class="nav-item" href="#favorites-list"><span class="m get">GET</span><span class="p">/favorites</span></a>
+    <a class="nav-item" href="#favorites-add"><span class="m post">POST</span><span class="p">/favorites/{sectionId}</span></a>
+    <a class="nav-item" href="#favorites-del"><span class="m del">DEL</span><span class="p">/favorites/{sectionId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">편의시설</div>
+    <a class="nav-item" href="#facilities-restrooms"><span class="m get">GET</span><span class="p">/facilities/restrooms</span></a>
+    <a class="nav-item" href="#facilities-courses"><span class="m get">GET</span><span class="p">/facilities/courses/{sectionId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">웰니스</div>
+    <a class="nav-item" href="#wellness-courses"><span class="m get">GET</span><span class="p">/wellness/courses/{sectionId}</span></a>
+    <a class="nav-item" href="#wellness-detail"><span class="m get">GET</span><span class="p">/wellness/{contentId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">맛집</div>
+    <a class="nav-item" href="#restaurants-courses"><span class="m get">GET</span><span class="p">/restaurants/courses/{sectionId}</span></a>
+    <a class="nav-item" href="#restaurants-detail"><span class="m get">GET</span><span class="p">/restaurants/{contentId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">날씨</div>
+    <a class="nav-item" href="#weather-courses"><span class="m get">GET</span><span class="p">/weather/courses/{sectionId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">공통</div>
+    <a class="nav-item" href="#health"><span class="m get">GET</span><span class="p">/health</span></a>
+    <a class="nav-item" href="#common-response"><span class="m" style="background:var(--chip-pub-bg);color:var(--chip-pub-ink)">규칙</span><span class="p">공통 응답 · 에러</span></a>
+  </div>
+</nav>
+
+<main>
+<div class="content">
+
+<header class="top">
+  <h1>Boogi-Run API 명세</h1>
+  <p class="lede">부산 갈맷길 러닝 가이드 앱의 백엔드 API 레퍼런스입니다. 프론트(React Native)는 아래 우리 API만 호출합니다 — 공공데이터 API는 백엔드가 대신 호출합니다.</p>
+  <div class="meta-grid">
+    <div class="meta-card"><div class="k">Base URL (운영)</div><div class="v"><code>https://boogi-run.ddns.net</code></div></div>
+    <div class="meta-card"><div class="k">Base URL (로컬)</div><div class="v"><code>http://localhost:8080</code></div></div>
+    <div class="meta-card"><div class="k">인증</div><div class="v"><code>Authorization: Bearer {JWT}</code></div></div>
+    <div class="meta-card"><div class="k">호출 테스트 (Swagger)</div><div class="v"><code>{Base URL}/swagger-ui.html</code></div></div>
+  </div>
+  <div class="callout"><b>인증 흐름 3단계</b> — ① <code>POST /auth/kakao</code>로 로그인하고 응답의 <code>accessToken</code>(JWT)을 저장 → ② 인증 필요 API 호출 시 <code>Authorization: Bearer {JWT}</code> 헤더 첨부 → ③ 토큰 없음·만료·위조 시 <code>401</code> 응답. 각 API의 인증 칩(<span class="chip jwt">JWT</span> <span class="chip pub">공개</span> <span class="chip opt">JWT 선택</span>)을 확인하세요.</div>
+</header>
+
+<!-- ═══════════ 인증 ═══════════ -->
+<h2 class="domain" id="d-auth">🔐 인증 (Auth)</h2>
+
+<section class="ep" id="auth-kakao">
+  <div class="ep-head"><span class="m post">POST</span><span class="path">/auth/kakao</span><span class="chip pub">공개</span></div>
+  <p class="desc">카카오 액세스 토큰을 검증하고 우리 서버 JWT를 발급합니다. 신규면 가입, 기존이면 로그인 (통합).</p>
+  <h4 class="sec">요청 Body</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">accessToken</td><td class="t">string</td><td class="req">✓</td><td>카카오에서 발급받은 액세스 토큰</td></tr>
+    <tr><td class="f">deviceToken</td><td class="t">string</td><td class="req">–</td><td>푸시 알림용 디바이스 토큰(FCM/APNs). 없으면 디바이스 저장 생략</td></tr>
+    <tr><td class="f">deviceOs</td><td class="t">string</td><td class="req">–</td><td>디바이스 OS (<code>ANDROID</code> | <code>IOS</code>)</td></tr>
+  </table></div>
+  <pre>{ "accessToken": "카카오 액세스 토큰", "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }</pre>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">accessToken</td><td class="t">string</td><td>우리 서버 JWT. 이후 <code>Authorization: Bearer {값}</code>으로 사용</td></tr>
+    <tr><td class="f">userId</td><td class="t">long</td><td>회원 ID</td></tr>
+    <tr><td class="f">nickname</td><td class="t">string</td><td>닉네임</td></tr>
+    <tr><td class="f">isNewUser</td><td class="t">boolean</td><td>신규 가입 여부 (<code>true</code>=이번 로그인에 신규 가입 — 온보딩 분기용)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "부기러너", "isNewUser": true } }</pre>
+  <p class="note">신규 가입 시 카카오가 주는 닉네임·이메일(동의 시)을 초기값으로 저장합니다. 온보딩 초기값은 <code>GET /users/me</code>로 조회하고, 입력 결과는 <code>PATCH /users/me</code>로 저장하면 됩니다.</p>
+  <p class="errors"><b>에러</b> — <code>401</code> 유효하지 않은 카카오 토큰 · <code>400</code> accessToken 누락</p>
+</section>
+
+<!-- ═══════════ 회원 ═══════════ -->
+<h2 class="domain" id="d-user">👤 회원 (User)</h2>
+
+<section class="ep" id="users-me-get">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/users/me</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">토큰의 사용자 정보를 반환합니다.</p>
+  <h4 class="sec">요청</h4>
+  <p class="note">파라미터 없음 — 헤더의 JWT로 사용자를 식별합니다.</p>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">userId</td><td class="t">long</td><td>회원 ID</td></tr>
+    <tr><td class="f">nickname</td><td class="t">string</td><td>닉네임</td></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td>이름 (온보딩 입력 전이면 <code>null</code>)</td></tr>
+    <tr><td class="f">email</td><td class="t">string</td><td>이메일 (카카오 동의 시 가입 때 초기값, 미입력이면 <code>null</code>)</td></tr>
+    <tr><td class="f">profileImage</td><td class="t">string</td><td>프로필 이미지 URL</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": { "userId": 1, "nickname": "부기러너", "name": "홍길동", "email": "runner@example.com",
+            "profileImage": "https://k.kakaocdn.net/.../profile.jpg" } }</pre>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>404</code> 유저 없음</p>
+</section>
+
+<section class="ep" id="users-me-patch">
+  <div class="ep-head"><span class="m patch">PATCH</span><span class="path">/users/me</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">이름·이메일·닉네임 중 <b>보낸 필드만 갱신</b>합니다 (null·빈 문자열은 무시). 온보딩 기본정보 입력과 마이페이지 수정 모두 이 API를 사용합니다.</p>
+  <h4 class="sec">요청 Body <span class="light">— 모든 필드 선택</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td class="req">–</td><td>이름 (최대 50자)</td></tr>
+    <tr><td class="f">email</td><td class="t">string</td><td class="req">–</td><td>이메일 (형식 검증, 최대 100자)</td></tr>
+    <tr><td class="f">nickname</td><td class="t">string</td><td class="req">–</td><td>닉네임 (최대 50자)</td></tr>
+  </table></div>
+  <pre>{ "name": "홍길동", "email": "runner@example.com", "nickname": "부기러너" }</pre>
+  <h4 class="sec">응답 data <span class="light">— 수정 후의 내 정보 (GET /users/me와 동일 스키마)</span></h4>
+  <pre>{ "success": true, "message": "ok",
+  "data": { "userId": 1, "nickname": "부기러너", "name": "홍길동", "email": "runner@example.com",
+            "profileImage": "https://k.kakaocdn.net/.../profile.jpg" } }</pre>
+  <p class="errors"><b>에러</b> — <code>400</code> 이메일 형식·길이 검증 실패 · <code>401</code> 미인증 · <code>404</code> 유저 없음</p>
+</section>
+
+<section class="ep" id="users-profile-image">
+  <div class="ep-head"><span class="m post">POST</span><span class="path">/users/me/profile-image</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">프로필 이미지를 S3에 업로드하고 회원의 <code>profileImage</code> URL을 교체합니다.</p>
+  <h4 class="sec">요청 <span class="light">— multipart/form-data</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">image</td><td class="t">file</td><td class="req">✓</td><td>이미지 파일 (jpg·png·webp, 최대 5MB)</td></tr>
+  </table></div>
+  <p class="note">기존 이미지가 직접 업로드한 것(우리 S3 URL)이면 삭제 후 교체됩니다. 카카오 프로필 URL 등 외부 이미지는 그대로 두고 URL만 교체합니다.</p>
+  <h4 class="sec">응답 data <span class="light">— 수정 후의 내 정보 (GET /users/me와 동일 스키마)</span></h4>
+  <pre>{ "success": true, "message": "ok",
+  "data": { "userId": 1, "nickname": "부기러너", "name": "홍길동", "email": "runner@example.com",
+            "profileImage": "https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg" } }</pre>
+  <p class="errors"><b>에러</b> — <code>400</code> 파일 누락·형식·크기 초과 · <code>401</code> 미인증 · <code>404</code> 유저 없음 · <code>503</code> S3 업로드 실패</p>
+</section>
+
+<!-- ═══════════ 코스 ═══════════ -->
+<h2 class="domain" id="d-course">🥾 코스 (Course)</h2>
+<p class="domain-note">두 API는 <b>역할이 다릅니다.</b> 목록은 지도에 경로를 그리기 위한 좌표를, 상세는 구간 설명 정보를 담당합니다. 목록으로 지도를 그리고, 구간을 선택하면 상세로 설명을 채우세요.</p>
+
+<section class="ep" id="courses-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/courses</span><span class="chip opt">JWT 선택</span></div>
+  <p class="desc">9개 코스 23개 구간의 최소 정보 + <b>전체 경로 좌표</b>를 반환합니다. 한 번 호출로 전체 갈맷길을 지도에 그립니다.</p>
+  <h4 class="sec">요청</h4>
+  <p class="note">파라미터 없음. <code>Authorization</code> 헤더는 <b>선택</b> — JWT를 담아 호출하면 각 구간의 <code>favorite</code>에 즐겨찾기 여부가 반영되고, 없이(비로그인) 호출하면 전부 <code>false</code>입니다. 응답 스키마는 로그인 여부와 무관하게 동일합니다.</p>
+  <h4 class="sec">응답 data <span class="light">— 배열, 항목 필드</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td>코스-구간 식별자 (예: <code>1-1</code>). 상세 조회의 파라미터로 사용</td></tr>
+    <tr><td class="f">courseName</td><td class="t">string</td><td>코스명 (예: <code>1코스</code>)</td></tr>
+    <tr><td class="f">courseType</td><td class="t">string</td><td>코스 타입 (예: <code>1</code>)</td></tr>
+    <tr><td class="f">sectionName</td><td class="t">string</td><td>구간명 (예: <code>1-1 구간</code>)</td></tr>
+    <tr><td class="f">difficulty</td><td class="t">string</td><td>난이도 (<code>하</code> | <code>중</code> | <code>상</code>)</td></tr>
+    <tr><td class="f">favorite</td><td class="t">boolean</td><td>즐겨찾기 여부 (JWT 없이 호출하면 항상 <code>false</code>)</td></tr>
+    <tr><td class="f">track</td><td class="t">array</td><td>지도 표시용 <b>전체 경로 좌표</b> 배열 (polyline용, 원본 해상도 — 솎지 않음)</td></tr>
+    <tr><td class="f">track[].lat</td><td class="t">double</td><td>위도</td></tr>
+    <tr><td class="f">track[].lng</td><td class="t">double</td><td>경도</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "sectionId": "1-1", "courseName": "1코스", "courseType": "1", "sectionName": "1-1 구간",
+      "difficulty": "하", "favorite": true,
+      "track": [ { "lat": 35.315959, "lng": 129.262139 }, "..." ] }
+  ] }</pre>
+  <p class="errors"><b>에러</b> — <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<section class="ep" id="courses-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">특정 구간의 <b>상세 정보</b>를 반환합니다 (경로 좌표는 제외 — 지도는 목록의 <code>track</code> 사용).</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">✓</td><td>코스-구간 식별자 (예: <code>1-1</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td>코스-구간 식별자</td></tr>
+    <tr><td class="f">courseName</td><td class="t">string</td><td>코스명 (예: <code>1코스</code>)</td></tr>
+    <tr><td class="f">courseType</td><td class="t">string</td><td>코스 타입</td></tr>
+    <tr><td class="f">sectionName</td><td class="t">string</td><td>구간명 (예: <code>1-1 구간</code>)</td></tr>
+    <tr><td class="f">route</td><td class="t">string</td><td>전체 경유지 (예: <code>임랑해수욕장 ~ 칠암항 ~ 일광해수욕장</code>)</td></tr>
+    <tr><td class="f">routeDetail</td><td class="t">string</td><td>구간 상세 (거리/시간 포함, 예: <code>임랑 - (2.5km/50분) - 칠암</code>)</td></tr>
+    <tr><td class="f">difficulty</td><td class="t">string</td><td>난이도 (<code>하</code> | <code>중</code> | <code>상</code>)</td></tr>
+    <tr><td class="f">imageUrl</td><td class="t">string</td><td>코스 대표 이미지 URL</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "sectionId": "1-1", "courseName": "1코스", "courseType": "1", "sectionName": "1-1 구간",
+    "route": "임랑해수욕장 ~ 칠암항 ~ 일광해수욕장", "routeDetail": "임랑 - (2.5km/50분) - 칠암",
+    "difficulty": "하", "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101" } }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 구간</p>
+</section>
+
+<!-- ═══════════ 즐겨찾기 ═══════════ -->
+<h2 class="domain" id="d-favorite">⭐ 즐겨찾기 (Favorite)</h2>
+<p class="domain-note">회원이 갈맷길 <b>구간 단위</b>로 즐겨찾기를 등록/해제합니다. 코스 목록(<code>GET /courses</code>)을 JWT와 함께 호출하면 각 구간의 <code>favorite</code> 필드에 즐겨찾기 여부가 표시됩니다.</p>
+
+<section class="ep" id="favorites-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/favorites</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">내가 즐겨찾기한 구간 목록을 <b>최신 등록순</b>으로 반환합니다 (구간의 코스 정보 포함).</p>
+  <h4 class="sec">요청</h4>
+  <p class="note">파라미터 없음 — 헤더의 JWT로 사용자를 식별합니다.</p>
+  <h4 class="sec">응답 data <span class="light">— 배열, 항목 필드</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td>코스-구간 식별자 (예: <code>1-1</code>)</td></tr>
+    <tr><td class="f">courseName</td><td class="t">string</td><td>코스명 (예: <code>1코스</code>)</td></tr>
+    <tr><td class="f">sectionName</td><td class="t">string</td><td>구간명 (예: <code>1-1 구간</code>)</td></tr>
+    <tr><td class="f">routeDetail</td><td class="t">string</td><td>구간 상세 (거리/시간 포함)</td></tr>
+    <tr><td class="f">difficulty</td><td class="t">string</td><td>난이도 (<code>하</code> | <code>중</code> | <code>상</code>)</td></tr>
+    <tr><td class="f">imageUrl</td><td class="t">string</td><td>코스 대표 이미지 URL</td></tr>
+    <tr><td class="f">createdAt</td><td class="t">string</td><td>즐겨찾기 등록 시각 (ISO-8601)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "sectionId": "1-1", "courseName": "1코스", "sectionName": "1-1 구간",
+      "routeDetail": "임랑 - (2.5km/50분) - 칠암", "difficulty": "하",
+      "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101",
+      "createdAt": "2026-07-13T14:00:00" } ] }</pre>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증</p>
+</section>
+
+<section class="ep" id="favorites-add">
+  <div class="ep-head"><span class="m post">POST</span><span class="path">/favorites/{sectionId}</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">구간을 즐겨찾기에 등록합니다. <b>이미 등록된 구간이면 에러 없이 성공</b>합니다 (멱등 — 토글 연타·재시도에 에러 분기 불필요).</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">✓</td><td>코스-구간 식별자 (예: <code>1-1</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 <span class="light">— data 없음</span></h4>
+  <pre>{ "success": true, "message": "ok", "data": null }</pre>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>404</code> 없는 구간</p>
+</section>
+
+<section class="ep" id="favorites-del">
+  <div class="ep-head"><span class="m del">DELETE</span><span class="path">/favorites/{sectionId}</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">구간을 즐겨찾기에서 해제합니다. <b>등록되어 있지 않아도 에러 없이 성공</b>합니다 (멱등).</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">✓</td><td>코스-구간 식별자 (예: <code>1-1</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 <span class="light">— data 없음</span></h4>
+  <pre>{ "success": true, "message": "ok", "data": null }</pre>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증</p>
+</section>
+
+<!-- ═══════════ 편의시설 ═══════════ -->
+<h2 class="domain" id="d-facility">🚻 편의시설 (Facility)</h2>
+<p class="domain-note">두 API가 공유하는 항목 구조 — <b>화장실 객체</b>와 <b>주차장 객체</b>를 먼저 정의합니다.</p>
+
+<section class="ep" id="facility-objects">
+  <h4 class="sec" style="margin-top:0">화장실 객체 필드</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td>화장실 이름</td></tr>
+    <tr><td class="f">type</td><td class="t">string</td><td>구분 (예: <code>공중화장실</code>)</td></tr>
+    <tr><td class="f">roadAddress</td><td class="t">string</td><td>도로명주소</td></tr>
+    <tr><td class="f">jibunAddress</td><td class="t">string</td><td>지번주소</td></tr>
+    <tr><td class="f">unisex</td><td class="t">boolean</td><td>남녀공용 여부</td></tr>
+    <tr><td class="f">tel</td><td class="t">string</td><td>전화번호</td></tr>
+    <tr><td class="f">openTime</td><td class="t">string</td><td>이용가능시간 (예: <code>24시</code>)</td></tr>
+    <tr><td class="f">alarmBell</td><td class="t">string</td><td>비상벨 설치 여부/위치 (예: <code>여자</code>)</td></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td>속한 코스-구간 (없으면 <code>null</code>)</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도</td></tr>
+  </table></div>
+  <h4 class="sec">주차장 객체 필드</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td>주차장명</td></tr>
+    <tr><td class="f">type</td><td class="t">string</td><td>유형 (<code>노상</code> | <code>노외</code>)</td></tr>
+    <tr><td class="f">roadAddress</td><td class="t">string</td><td>도로명주소</td></tr>
+    <tr><td class="f">jibunAddress</td><td class="t">string</td><td>지번주소</td></tr>
+    <tr><td class="f">capacity</td><td class="t">int</td><td>주차구획수</td></tr>
+    <tr><td class="f">sectionIds</td><td class="t">array(string)</td><td>출발/도착점 2km 이내로 매칭된 코스-구간들 (여러 구간에 걸칠 수 있음)</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도</td></tr>
+  </table></div>
+</section>
+
+<section class="ep" id="facilities-restrooms">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/facilities/restrooms</span><span class="chip pub">공개</span></div>
+  <p class="desc">갈맷길 주변 화장실 목록. <code>section</code>으로 구간 필터가 가능합니다.</p>
+  <h4 class="sec">요청 Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">section</td><td class="t">string</td><td class="req">–</td><td>코스-구간으로 필터 (예: <code>2-2</code>). 미지정 시 전체 반환</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 화장실 객체 배열</span></h4>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "name": "광안리해수욕장 생활문화센터(지하) 공중화장실", "type": "공중화장실",
+      "roadAddress": "부산광역시 수영구 광안해변로 219", "jibunAddress": "부산광역시 수영구 광안동 192-20",
+      "unisex": false, "tel": "051-610-4445", "openTime": "24시", "alarmBell": "여자",
+      "sectionId": "2-2", "lat": 35.15377436, "lng": 129.118533 }
+  ] }</pre>
+</section>
+
+<section class="ep" id="facilities-courses">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/facilities/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">특정 구간의 화장실+주차장을 <b>타입별로 묶어</b> 한 번에 반환합니다.</p>
+  <p class="note">화장실은 갈맷길 데이터의 공식 구간 매핑 그대로, 주차장은 부산 공영주차장을 구간 출발/도착점 2km 이내로 매칭합니다. 한 주차장이 여러 구간에 걸치면 각 구간에 중복 노출되며 <code>sectionIds</code>에 모두 담깁니다. 웰니스(회복 스팟)는 별도 API로 제공됩니다.</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">✓</td><td>코스-구간 식별자 (예: <code>2-2</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">restrooms</td><td class="t">array</td><td>해당 구간 화장실 목록 (<b>화장실 객체</b> 배열). 없으면 <code>[]</code></td></tr>
+    <tr><td class="f">parkings</td><td class="t">array</td><td>해당 구간 주차장 목록 (<b>주차장 객체</b> 배열). 없으면 <code>[]</code></td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "restrooms": [
+      { "name": "광안리해수욕장 ... 공중화장실", "type": "공중화장실", "sectionId": "2-2", "lat": 35.1537, "lng": 129.1185 }
+    ],
+    "parkings": [
+      { "name": "광안리해수욕장공영주차장", "type": "노외", "capacity": 54, "sectionIds": ["2-1", "2-2"], "lat": 35.155, "lng": 129.116 }
+    ] } }</pre>
+</section>
+
+<!-- ═══════════ 웰니스 ═══════════ -->
+<h2 class="domain" id="d-wellness">💆 웰니스 (Wellness)</h2>
+<p class="domain-note">한국관광공사 웰니스 관광정보를 <b>실시간 호출</b>합니다. "갈맷길 러닝 후 회복" 컨셉으로 온천·찜질방·스파·힐링 스팟을 안내합니다.</p>
+
+<section class="ep" id="wellness-courses">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/wellness/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">구간 <b>출발·종료 지점 양쪽 기준</b> 반경 내 웰니스 스팟을 더 가까운 쪽 거리순으로 반환합니다. 반경 내 없으면 빈 배열을 반환합니다.</p>
+  <h4 class="sec">요청 Path · Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>위치</th><th>타입</th><th>필수</th><th>기본값</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">path</td><td class="t">string</td><td class="req">✓</td><td>–</td><td>코스-구간 식별자 (예: <code>2-2</code>)</td></tr>
+    <tr><td class="f">radius</td><td class="t">query</td><td class="t">int</td><td class="req">–</td><td class="num">2000</td><td>검색 반경(m)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 배열, 항목 필드</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td>콘텐츠 ID (상세 조회 키)</td></tr>
+    <tr><td class="f">title</td><td class="t">string</td><td>이름</td></tr>
+    <tr><td class="f">address</td><td class="t">string</td><td>주소</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도</td></tr>
+    <tr><td class="f">distanceM</td><td class="t">int</td><td>출발/종료 지점 중 더 가까운 쪽까지의 거리(m)</td></tr>
+    <tr><td class="f">thumbImage</td><td class="t">string</td><td>썸네일 이미지 URL (없으면 <code>null</code>)</td></tr>
+    <tr><td class="f">theme</td><td class="t">string</td><td>웰니스 테마 코드 (예: <code>EX050100</code>)</td></tr>
+    <tr><td class="f">themeName</td><td class="t">string</td><td>테마 한글명 (예: <code>온천/사우나/스파</code>) — 종류 필터에 사용</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "contentId": "126108", "title": "해운대온천센터", "address": "부산광역시 해운대구 중동2로 16",
+      "lat": 35.1634406103, "lng": 129.1645768542, "distanceM": 728,
+      "thumbImage": "http://tong.visitkorea.or.kr/...", "theme": "EX050100", "themeName": "온천/사우나/스파" }
+  ] }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 구간 · <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<section class="ep" id="wellness-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/wellness/{contentId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">콘텐츠 ID로 개요·이용시간·주차·쉬는날 등 상세 정보를 반환합니다 (공통정보+소개정보 병합).</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td class="req">✓</td><td>목록 응답의 <code>contentId</code> (예: <code>126108</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td>콘텐츠 ID</td></tr>
+    <tr><td class="f">title</td><td class="t">string</td><td>이름</td></tr>
+    <tr><td class="f">theme / themeName</td><td class="t">string</td><td>웰니스 테마 코드 / 한글명</td></tr>
+    <tr><td class="f">address</td><td class="t">string</td><td>주소</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도</td></tr>
+    <tr><td class="f">overview</td><td class="t">string</td><td>개요</td></tr>
+    <tr><td class="f">homepage</td><td class="t">string</td><td>홈페이지 (HTML <code>&lt;a&gt;</code> 링크 형태)</td></tr>
+    <tr><td class="f">image</td><td class="t">string</td><td>이미지 URL</td></tr>
+    <tr><td class="f">infocenter</td><td class="t">string</td><td>문의/안내 전화</td></tr>
+    <tr><td class="f">parking</td><td class="t">string</td><td>주차 가능 여부 (예: <code>가능</code>)</td></tr>
+    <tr><td class="f">usetime</td><td class="t">string</td><td>이용시간</td></tr>
+    <tr><td class="f">restdate</td><td class="t">string</td><td>쉬는날</td></tr>
+  </table></div>
+  <p class="note">소개정보(<code>infocenter</code>/<code>parking</code>/<code>usetime</code>/<code>restdate</code>)는 원본에 없으면 <code>null</code>일 수 있습니다.</p>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "contentId": "126108", "title": "해운대온천센터", "theme": "EX050100", "themeName": "온천/사우나/스파",
+    "address": "부산광역시 해운대구 중동2로 16", "lat": 35.1634406103, "lng": 129.1645768542,
+    "overview": "해운대 온천센터는 ...", "homepage": "&lt;a href=\"http://www.haeundaespa.com/\"&gt;...&lt;/a&gt;",
+    "image": "http://tong.visitkorea.or.kr/...", "infocenter": "051-740-7000", "parking": "가능",
+    "usetime": "- 평일 04:00~23:59 ...", "restdate": "매주 수요일" } }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 콘텐츠 · <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<!-- ═══════════ 맛집 ═══════════ -->
+<h2 class="domain" id="d-restaurant">🍽 맛집 (Restaurant)</h2>
+<p class="domain-note">한국관광공사 국문 관광정보 서비스(음식점)를 <b>실시간 호출</b>합니다. "갈맷길 러닝 후 식사" 컨셉.</p>
+
+<section class="ep" id="restaurants-courses">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/restaurants/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">구간 <b>출발·종료 지점 양쪽 기준</b> 반경 내 음식점을 더 가까운 쪽 거리순으로 반환합니다. 반경 내 없으면 빈 배열을 반환합니다.</p>
+  <h4 class="sec">요청 Path · Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>위치</th><th>타입</th><th>필수</th><th>기본값</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">path</td><td class="t">string</td><td class="req">✓</td><td>–</td><td>코스-구간 식별자 (예: <code>2-2</code>)</td></tr>
+    <tr><td class="f">radius</td><td class="t">query</td><td class="t">int</td><td class="req">–</td><td class="num">2000</td><td>검색 반경(m)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 배열, 항목 필드</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td>콘텐츠 ID (상세 조회 키)</td></tr>
+    <tr><td class="f">title</td><td class="t">string</td><td>이름</td></tr>
+    <tr><td class="f">address</td><td class="t">string</td><td>주소</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도</td></tr>
+    <tr><td class="f">distanceM</td><td class="t">int</td><td>출발/종료 지점 중 더 가까운 쪽까지의 거리(m)</td></tr>
+    <tr><td class="f">thumbImage</td><td class="t">string</td><td>썸네일 이미지 URL (없으면 <code>null</code>)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "contentId": "3094599", "title": "동원집", "address": "부산광역시 수영구 ...",
+      "lat": 35.1533937314, "lng": 129.1183616044, "distanceM": 676,
+      "thumbImage": "http://tong.visitkorea.or.kr/cms/resource/97/3094597_image2_1.JPG" }
+  ] }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 구간 · <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<section class="ep" id="restaurants-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/restaurants/{contentId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">콘텐츠 ID로 개요·대표메뉴·영업시간·주차·쉬는날 등 상세 정보를 반환합니다 (공통정보+소개정보 병합).</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td class="req">✓</td><td>목록 응답의 <code>contentId</code> (예: <code>3094599</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td>콘텐츠 ID</td></tr>
+    <tr><td class="f">title</td><td class="t">string</td><td>이름</td></tr>
+    <tr><td class="f">address</td><td class="t">string</td><td>주소</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도</td></tr>
+    <tr><td class="f">overview</td><td class="t">string</td><td>개요</td></tr>
+    <tr><td class="f">homepage</td><td class="t">string</td><td>홈페이지 (HTML <code>&lt;a&gt;</code> 링크 형태)</td></tr>
+    <tr><td class="f">image</td><td class="t">string</td><td>이미지 URL</td></tr>
+    <tr><td class="f">firstMenu</td><td class="t">string</td><td>대표메뉴</td></tr>
+    <tr><td class="f">openTime</td><td class="t">string</td><td>영업시간</td></tr>
+    <tr><td class="f">restDate</td><td class="t">string</td><td>쉬는날</td></tr>
+    <tr><td class="f">parking</td><td class="t">string</td><td>주차 가능 여부</td></tr>
+  </table></div>
+  <p class="note">소개정보(<code>firstMenu</code>/<code>openTime</code>/<code>restDate</code>/<code>parking</code>)는 원본에 없으면 <code>null</code>일 수 있습니다.</p>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "contentId": "3094599", "title": "동원집", "address": "부산광역시 수영구 ...",
+    "lat": 35.1533937314, "lng": 129.1183616044,
+    "overview": "...", "homepage": "&lt;a href=\"...\"&gt;...&lt;/a&gt;",
+    "image": "http://tong.visitkorea.or.kr/cms/resource/97/3094597_image2_1.JPG",
+    "firstMenu": "설렁탕", "openTime": "09:00~21:00", "restDate": "연중무휴", "parking": "가능" } }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 콘텐츠 · <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<!-- ═══════════ 날씨 ═══════════ -->
+<h2 class="domain" id="d-weather">🌤 날씨 (Weather)</h2>
+<p class="domain-note">기상청 단기예보 + 에어코리아 미세먼지를 <b>시간당 배치로 DB에 적재</b>하고, 요청 시 DB만 조회합니다 (빠름·외부 장애에 강함). 기준점은 <b>구간 출발점</b>.</p>
+
+<section class="ep" id="weather-courses">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/weather/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">구간 출발점 기준 현재 날씨(격자)와 미세먼지(최근접 측정소)를 반환합니다.</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">✓</td><td>코스-구간 식별자 (예: <code>2-2</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data — weather 필드</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">temp</td><td class="t">double</td><td>기온(℃)</td></tr>
+    <tr><td class="f">sky</td><td class="t">string</td><td>하늘상태 (<code>맑음</code> | <code>구름많음</code> | <code>흐림</code>)</td></tr>
+    <tr><td class="f">precipitation</td><td class="t">string</td><td>강수형태 (<code>없음</code> | <code>비</code> | <code>비/눈</code> | <code>눈</code> | <code>소나기</code> | <code>빗방울</code> | <code>빗방울눈날림</code> | <code>눈날림</code>)</td></tr>
+    <tr><td class="f">humidity</td><td class="t">int</td><td>습도(%)</td></tr>
+    <tr><td class="f">windSpeed</td><td class="t">double</td><td>풍속(m/s)</td></tr>
+    <tr><td class="f">windBearing</td><td class="t">string</td><td>풍향 (16방위, 예: <code>ENE</code>)</td></tr>
+    <tr><td class="f">rain1h</td><td class="t">double</td><td>1시간 강수량(mm)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data — airQuality 필드</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">station</td><td class="t">string</td><td>최근접 측정소명 (예: <code>우동</code>)</td></tr>
+    <tr><td class="f">pm10</td><td class="t">int</td><td>미세먼지(PM10) 농도(㎍/㎥)</td></tr>
+    <tr><td class="f">pm10Grade</td><td class="t">string</td><td>PM10 등급 (<code>좋음</code> | <code>보통</code> | <code>나쁨</code> | <code>매우나쁨</code>)</td></tr>
+    <tr><td class="f">pm25</td><td class="t">int</td><td>초미세먼지(PM2.5) 농도(㎍/㎥)</td></tr>
+    <tr><td class="f">pm25Grade</td><td class="t">string</td><td>PM2.5 등급 (등급 체계 동일)</td></tr>
+    <tr><td class="f">khai</td><td class="t">int</td><td>통합대기환경지수</td></tr>
+    <tr><td class="f">khaiGrade</td><td class="t">string</td><td>통합대기 등급 (등급 체계 동일)</td></tr>
+    <tr><td class="f">measuredAt</td><td class="t">string</td><td>측정시각 (예: <code>2026-06-30 11:00</code>)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "weather": { "temp": 23.9, "sky": "구름많음", "precipitation": "없음",
+                 "humidity": 79, "windSpeed": 3.6, "windBearing": "ENE", "rain1h": 0.0 },
+    "airQuality": { "station": "우동", "pm10": 20, "pm10Grade": "좋음", "pm25": 10, "pm25Grade": "좋음",
+                    "khai": 61, "khaiGrade": "보통", "measuredAt": "2026-06-30 11:00" } } }</pre>
+  <p class="note">해당 격자/측정소 데이터가 없으면 <code>weather</code>/<code>airQuality</code>가 <code>null</code>일 수 있습니다.</p>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 구간</p>
+</section>
+
+<!-- ═══════════ 공통 ═══════════ -->
+<h2 class="domain" id="d-common">⚙️ 공통 (Common)</h2>
+
+<section class="ep" id="health">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/health</span><span class="chip pub">공개</span></div>
+  <p class="desc">서버 상태 체크. <code>data</code>는 항상 <code>null</code>입니다.</p>
+  <pre>{ "success": true, "message": "ok", "data": null }</pre>
+</section>
+
+<section class="ep" id="common-response">
+  <div class="ep-head"><span class="path" style="font-family:inherit;font-weight:700">공통 응답 형식 · 에러 코드</span></div>
+  <p class="desc">모든 API 응답은 아래 래퍼로 감싸져 옵니다. <code>success</code>로 성공/실패를 분기하고, 실패 시 <code>message</code>를 사용자 안내에 활용하세요.</p>
+  <pre>// 성공
+{ "success": true, "message": "ok", "data": { ... } }
+
+// 실패
+{ "success": false, "message": "에러 사유", "data": null }</pre>
+  <h4 class="sec">에러 코드</h4>
+  <div class="tblwrap"><table>
+    <tr><th>HTTP</th><th>message</th><th>발생 상황</th></tr>
+    <tr><td class="num">400</td><td>잘못된 입력입니다. / (필드 메시지)</td><td>유효성 검증 실패, 잘못된 본문</td></tr>
+    <tr><td class="num">401</td><td>인증이 필요합니다.</td><td>토큰 없음/만료/위조</td></tr>
+    <tr><td class="num">401</td><td>유효하지 않은 카카오 토큰입니다.</td><td>카카오 토큰 검증 실패</td></tr>
+    <tr><td class="num">403</td><td>권한이 없습니다.</td><td>권한 부족</td></tr>
+    <tr><td class="num">404</td><td>리소스를 찾을 수 없습니다.</td><td>대상 없음</td></tr>
+    <tr><td class="num">500</td><td>서버 오류가 발생했습니다.</td><td>내부 오류</td></tr>
+    <tr><td class="num">503</td><td>외부 데이터를 불러올 수 없습니다. 잠시 후 다시 시도해주세요.</td><td>공공 API 호출 실패/타임아웃</td></tr>
+  </table></div>
+  <h4 class="sec">필드 표 보는 법</h4>
+  <p class="note"><code>필수</code> 열: ✓=필수, –=선택. 타입은 JSON 기준(string/int/double/boolean/object/array). 좌표는 모두 위도(<code>lat</code>)·경도(<code>lng</code>) double입니다.</p>
+  <h4 class="sec">추가 예정 (Phase 5)</h4>
+  <div class="tblwrap"><table>
+    <tr><th>도메인</th><th>예정 API</th></tr>
+    <tr><td>🏃 러닝 (Running)</td><td>러닝 기록 저장/조회</td></tr>
+    <tr><td>🏅 스탬프·랭킹 (Stamp/Rank)</td><td>스탬프 획득, 순위</td></tr>
+    <tr><td>🗺️ 관광 (Tour)</td><td>명소·혼잡도</td></tr>
+  </table></div>
+</section>
+
+<footer class="doc-foot">
+  Boogi-Run 백엔드 API 명세 · 2026-07-13 기준 (원본: <code>docs/API_SPEC.md</code>) · 문의: 백엔드 김진성
+</footer>
+
+</div>
+</main>
+</div>
+
+<script>
+  // 사이드바 경로 필터
+  var filter = document.getElementById('filter');
+  var items = Array.prototype.slice.call(document.querySelectorAll('.nav-item'));
+  var groups = Array.prototype.slice.call(document.querySelectorAll('.nav-group'));
+  filter.addEventListener('input', function () {
+    var q = filter.value.trim().toLowerCase();
+    items.forEach(function (a) {
+      var hit = !q || a.textContent.toLowerCase().indexOf(q) !== -1;
+      a.style.display = hit ? '' : 'none';
+    });
+    groups.forEach(function (g) {
+      var visible = g.querySelectorAll('.nav-item:not([style*="none"])').length > 0;
+      g.style.display = visible ? '' : 'none';
+    });
+  });
+
+  // 스크롤 위치에 따라 현재 항목 하이라이트
+  var eps = Array.prototype.slice.call(document.querySelectorAll('section.ep[id]'));
+  var byId = {};
+  items.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting && byId[e.target.id]) {
+          items.forEach(function (a) { a.classList.remove('active'); });
+          byId[e.target.id].classList.add('active');
+        }
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    eps.forEach(function (s) { io.observe(s); });
+  }
+</script>
+</body>
+</html>
