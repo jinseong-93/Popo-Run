@@ -3,7 +3,6 @@ package com.boogirun.boogi_run.auth.service;
 import com.boogirun.boogi_run.auth.dto.KakaoLoginRequest;
 import com.boogirun.boogi_run.auth.dto.KakaoUserResponse;
 import com.boogirun.boogi_run.auth.dto.LoginResponse;
-import com.boogirun.boogi_run.auth.dto.TestLoginRequest;
 import com.boogirun.boogi_run.auth.jwt.JwtProvider;
 import com.boogirun.boogi_run.common.exception.BusinessException;
 import com.boogirun.boogi_run.common.exception.ErrorCode;
@@ -138,8 +137,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void 테스트_로그인_시크릿이_일치하면_테스트_계정으로_JWT가_발급된다() {
-        ReflectionTestUtils.setField(authService, "testLoginSecret", "test-secret");
+    void 테스트_로그인은_테스트_계정을_자동_생성하고_JWT를_발급한다() {
         when(userRepository.findByKakaoId(-1L)).thenReturn(Optional.empty());
         when(userRepository.save(any(User.class))).thenAnswer(inv -> {
             User saved = inv.getArgument(0);
@@ -148,7 +146,7 @@ class AuthServiceTest {
         });
         when(jwtProvider.createToken(99L)).thenReturn("test-jwt");
 
-        LoginResponse response = authService.testLogin(new TestLoginRequest("test-secret"));
+        LoginResponse response = authService.testLogin();
 
         assertTrue(response.isNewUser());
         assertEquals(99L, response.userId());
@@ -159,38 +157,16 @@ class AuthServiceTest {
 
     @Test
     void 테스트_로그인_기존_테스트_계정이_있으면_재사용하고_isNewUser가_false다() {
-        ReflectionTestUtils.setField(authService, "testLoginSecret", "test-secret");
         User testUser = User.builder().kakaoId(-1L).nickname("테스트러너").build();
         ReflectionTestUtils.setField(testUser, "id", 99L);
         when(userRepository.findByKakaoId(-1L)).thenReturn(Optional.of(testUser));
         when(jwtProvider.createToken(99L)).thenReturn("test-jwt");
 
-        LoginResponse response = authService.testLogin(new TestLoginRequest("test-secret"));
+        LoginResponse response = authService.testLogin();
 
         assertFalse(response.isNewUser());
         assertEquals(99L, response.userId());
         verify(userRepository, never()).save(any(User.class));
-    }
-
-    @Test
-    void 테스트_로그인_시크릿이_틀리면_401_예외가_발생한다() {
-        ReflectionTestUtils.setField(authService, "testLoginSecret", "test-secret");
-
-        BusinessException e = assertThrows(BusinessException.class,
-                () -> authService.testLogin(new TestLoginRequest("wrong-secret")));
-
-        assertEquals(ErrorCode.INVALID_TEST_LOGIN_SECRET, e.getErrorCode());
-        verify(userRepository, never()).save(any(User.class));
-    }
-
-    @Test
-    void 테스트_로그인_시크릿이_미설정이면_어떤_값으로도_로그인할_수_없다() {
-        ReflectionTestUtils.setField(authService, "testLoginSecret", "");
-
-        BusinessException e = assertThrows(BusinessException.class,
-                () -> authService.testLogin(new TestLoginRequest("")));
-
-        assertEquals(ErrorCode.INVALID_TEST_LOGIN_SECRET, e.getErrorCode());
     }
 
     @Test

@@ -16,7 +16,6 @@ public enum ErrorCode {
     UNAUTHORIZED(401, "인증이 필요합니다."),
     FORBIDDEN(403, "권한이 없습니다."),
     INVALID_KAKAO_TOKEN(401, "유효하지 않은 카카오 토큰입니다."),
-    INVALID_TEST_LOGIN_SECRET(401, "유효하지 않은 테스트 로그인 코드입니다."),
 
     // 외부 API
     EXTERNAL_API_ERROR(503, "외부 데이터를 불러올 수 없습니다. 잠시 후 다시 시도해주세요."),

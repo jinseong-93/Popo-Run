@@ -301,18 +301,14 @@
 <section class="ep" id="auth-test-login">
   <div class="ep-head"><span class="m post">POST</span><span class="path">/auth/test-login</span><span class="chip pub">공개</span></div>
   <p class="desc"><b>프론트 개발용</b> — 카카오 없이 고정 테스트 계정으로 JWT를 발급합니다. 응답 스키마는 <code>POST /auth/kakao</code>와 동일하므로 기존 로그인 처리 코드를 그대로 사용하면 됩니다.</p>
-  <h4 class="sec">요청 Body</h4>
-  <div class="tblwrap"><table>
-    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
-    <tr><td class="f">secret</td><td class="t">string</td><td class="req">✓</td><td>테스트 로그인 시크릿 코드 (백엔드에서 비공개 채널로 전달)</td></tr>
-  </table></div>
-  <pre>{ "secret": "전달받은 시크릿 코드" }</pre>
+  <h4 class="sec">요청</h4>
+  <p class="note">본문 없음.</p>
   <h4 class="sec">응답 data</h4>
   <p class="note"><code>POST /auth/kakao</code>와 동일 — <code>accessToken</code>·<code>userId</code>·<code>nickname</code>·<code>isNewUser</code>.</p>
   <pre>{ "success": true, "message": "ok",
   "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 99, "nickname": "테스트러너", "isNewUser": false } }</pre>
-  <p class="note">모든 호출이 <b>같은 테스트 계정 하나</b>로 로그인됩니다 (최초 호출 시 자동 생성). 발급된 JWT의 만료·사용법은 일반 로그인과 동일합니다. 개발 빌드에서만 노출하세요.</p>
-  <p class="errors"><b>에러</b> — <code>401</code> 시크릿 코드 불일치 · <code>400</code> secret 누락</p>
+  <p class="note">모든 호출이 <b>같은 테스트 계정 하나</b>로 로그인됩니다 (최초 호출 시 자동 생성). 발급된 JWT의 만료·사용법은 일반 로그인과 동일합니다.</p>
+  <div class="callout"><b>⚠️ 개발 단계 전용</b> — 운영(공모전 제출) 전 제거됩니다. 이 API에 의존하는 코드는 개발 빌드로 한정하세요.</div>
 </section>
 
 <!-- ═══════════ 회원 ═══════════ -->

@@ -3,17 +3,13 @@ package com.boogirun.boogi_run.auth.service;
 import com.boogirun.boogi_run.auth.dto.KakaoLoginRequest;
 import com.boogirun.boogi_run.auth.dto.KakaoUserResponse;
 import com.boogirun.boogi_run.auth.dto.LoginResponse;
-import com.boogirun.boogi_run.auth.dto.TestLoginRequest;
 import com.boogirun.boogi_run.auth.jwt.JwtProvider;
-import com.boogirun.boogi_run.common.exception.BusinessException;
-import com.boogirun.boogi_run.common.exception.ErrorCode;
 import com.boogirun.boogi_run.user.entity.Device;
 import com.boogirun.boogi_run.user.entity.DeviceOs;
 import com.boogirun.boogi_run.user.entity.User;
 import com.boogirun.boogi_run.user.repository.DeviceRepository;
 import com.boogirun.boogi_run.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,10 +30,6 @@ public class AuthService {
     private final UserRepository userRepository;
     private final DeviceRepository deviceRepository;
     private final JwtProvider jwtProvider;
-
-    // 미설정(빈 값)이면 테스트 로그인 비활성화
-    @Value("${test-login.secret:}")
-    private String testLoginSecret;
 
     @Transactional
     public LoginResponse kakaoLogin(KakaoLoginRequest request) {
@@ -65,13 +57,10 @@ public class AuthService {
         return new LoginResponse(jwt, user.getId(), user.getNickname(), isNewUser);
     }
 
-    // 카카오 없이 로그인하는 프론트 개발용 테스트 계정 — 시크릿 일치 시 고정 테스트 유저로 JWT 발급
+    // 카카오 없이 로그인하는 프론트 개발용 테스트 계정 — 고정 테스트 유저로 JWT 발급
+    // ⚠️ 개발 단계 전용: 운영(공모전 제출) 전 제거 (DEV_PLAN Phase 6 체크리스트)
     @Transactional
-    public LoginResponse testLogin(TestLoginRequest request) {
-        if (testLoginSecret.isBlank() || !testLoginSecret.equals(request.secret())) {
-            throw new BusinessException(ErrorCode.INVALID_TEST_LOGIN_SECRET);
-        }
-
+    public LoginResponse testLogin() {
         boolean isNewUser = userRepository.findByKakaoId(TEST_KAKAO_ID).isEmpty();
         User user;
         if (isNewUser) {
