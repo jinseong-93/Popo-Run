@@ -22,6 +22,10 @@ public class AuthService {
     // 카카오 프로필 동의 항목이 없으면 닉네임이 안 올 수 있음 → "부기러너"+4자리 난수로 구분
     private static final String DEFAULT_NICKNAME_PREFIX = "부기러너";
 
+    // 테스트 계정 전용 kakaoId — 실제 카카오 회원번호는 양수라 충돌 불가
+    private static final Long TEST_KAKAO_ID = -1L;
+    private static final String TEST_NICKNAME = "테스트러너";
+
     private final KakaoApiClient kakaoApiClient;
     private final UserRepository userRepository;
     private final DeviceRepository deviceRepository;
@@ -47,6 +51,26 @@ public class AuthService {
 
         if (request.deviceToken() != null && request.deviceOs() != null) {
             upsertDevice(user, request.deviceToken(), request.deviceOs());
+        }
+
+        String jwt = jwtProvider.createToken(user.getId());
+        return new LoginResponse(jwt, user.getId(), user.getNickname(), isNewUser);
+    }
+
+    // 카카오 없이 로그인하는 프론트 개발용 테스트 계정 — 고정 테스트 유저로 JWT 발급
+    // ⚠️ 개발 단계 전용: 운영(공모전 제출) 전 제거 (DEV_PLAN Phase 6 체크리스트)
+    @Transactional
+    public LoginResponse testLogin() {
+        boolean isNewUser = userRepository.findByKakaoId(TEST_KAKAO_ID).isEmpty();
+        User user;
+        if (isNewUser) {
+            user = userRepository.save(User.builder()
+                    .kakaoId(TEST_KAKAO_ID)
+                    .nickname(TEST_NICKNAME)
+                    .build());
+        } else {
+            user = userRepository.findByKakaoId(TEST_KAKAO_ID).get();
+            user.updateLastLogin();
         }
 
         String jwt = jwtProvider.createToken(user.getId());

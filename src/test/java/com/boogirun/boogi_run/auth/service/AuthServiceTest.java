@@ -137,6 +137,39 @@ class AuthServiceTest {
     }
 
     @Test
+    void 테스트_로그인은_테스트_계정을_자동_생성하고_JWT를_발급한다() {
+        when(userRepository.findByKakaoId(-1L)).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User saved = inv.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 99L);
+            return saved;
+        });
+        when(jwtProvider.createToken(99L)).thenReturn("test-jwt");
+
+        LoginResponse response = authService.testLogin();
+
+        assertTrue(response.isNewUser());
+        assertEquals(99L, response.userId());
+        assertEquals("테스트러너", response.nickname());
+        assertEquals("test-jwt", response.accessToken());
+        verify(userRepository).save(argThat(saved -> Long.valueOf(-1L).equals(saved.getKakaoId())));
+    }
+
+    @Test
+    void 테스트_로그인_기존_테스트_계정이_있으면_재사용하고_isNewUser가_false다() {
+        User testUser = User.builder().kakaoId(-1L).nickname("테스트러너").build();
+        ReflectionTestUtils.setField(testUser, "id", 99L);
+        when(userRepository.findByKakaoId(-1L)).thenReturn(Optional.of(testUser));
+        when(jwtProvider.createToken(99L)).thenReturn("test-jwt");
+
+        LoginResponse response = authService.testLogin();
+
+        assertFalse(response.isNewUser());
+        assertEquals(99L, response.userId());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
     void 카카오_토큰이_유효하지_않으면_예외가_전파된다() {
         when(kakaoApiClient.getUserInfo(anyString()))
                 .thenThrow(new BusinessException(ErrorCode.INVALID_KAKAO_TOKEN));

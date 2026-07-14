@@ -53,6 +53,7 @@
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
 | `POST /auth/kakao` | 카카오 로그인 (가입/로그인 통합) | 공개 |
+| `POST /auth/test-login` | 테스트 로그인 (개발용 — 운영 전 제거 예정) | 공개 |
 
 ### 👤 회원 (User)
 | 메서드 · 경로 | 설명 | 인증 |
@@ -164,6 +165,27 @@
 ```
 
 - 에러: `401`(유효하지 않은 카카오 토큰), `400`(accessToken 누락)
+
+### POST /auth/test-login
+
+| 항목 | 값 |
+|------|-----|
+| URL | `POST /auth/test-login` |
+| 인증 | 공개 |
+| 설명 | **프론트 개발용** — 카카오 없이 고정 테스트 계정으로 JWT를 발급. 응답 스키마는 `POST /auth/kakao`와 동일하므로 기존 로그인 처리 코드를 그대로 사용 |
+
+**요청**: 본문 없음
+
+**응답 (`data`)** — `POST /auth/kakao`와 동일 (`accessToken`·`userId`·`nickname`·`isNewUser`)
+
+```json
+{ "success": true, "message": "ok",
+  "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 99, "nickname": "테스트러너", "isNewUser": false } }
+```
+
+> 모든 호출이 **같은 테스트 계정 하나**로 로그인됩니다 (최초 호출 시 자동 생성). 발급된 JWT의 만료·사용법은 일반 로그인과 동일합니다. 개발 빌드에서만 노출하세요.
+>
+> ⚠️ **개발 단계 전용 — 운영(공모전 제출) 전 제거됩니다** (`DEV_PLAN.md` Phase 6 체크리스트). 이 API에 의존하는 코드는 개발 빌드로 한정하세요.
 
 ---
 
