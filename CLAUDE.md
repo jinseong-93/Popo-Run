@@ -99,6 +99,7 @@ docs: README 배포 방법 추가
 > 필요할 때 읽어서 사용. 매 세션마다 자동 로드되지 않음.
 
 - `docs/DEV_PLAN.md`    — 전체 개발 단계 계획 (Phase 1~5)
+- `docs/BACKLOG.md`     — 개선 백로그 (점검에서 나온 부족한 부분, 우선순위·해결안)
 - `docs/DEV_LOG.md`     — 개발 진행/이슈 기록 (포트폴리오용 개발 일지, 작업 후 갱신)
 - `docs/GIT_GUIDE.md`   — 브랜치 전략, 커밋 규칙, PR 플로우
 - `docs/DEPLOY_GUIDE.md`— EC2 초기 배포 절차 (최초 1회)
