@@ -8,8 +8,8 @@
 | 항목 | 값 |
 |------|-----|
 | EC2 퍼블릭 IP | `13.125.247.155` |
-| 키 페어 경로 (Windows) | `C:\key\boogi-run-key.pem` |
-| 키 페어 경로 (macOS) | `~/key/boogi-run-key.pem` |
+| 키 페어 경로 (Windows) | `C:\key\popo-run-key.pem` |
+| 키 페어 경로 (macOS) | `~/key/popo-run-key.pem` |
 | OS | Ubuntu 26.04 LTS |
 | 도메인 | `popo-run.ddns.net` (no-ip.com) |
 | 운영 URL | `https://popo-run.ddns.net` |
@@ -38,12 +38,12 @@
 
 **Windows (PowerShell)**
 ```powershell
-ssh -i "C:\key\boogi-run-key.pem" ubuntu@13.125.247.155
+ssh -i "C:\key\popo-run-key.pem" ubuntu@13.125.247.155
 ```
 
 **macOS / Linux**
 ```bash
-ssh -i ~/key/boogi-run-key.pem ubuntu@13.125.247.155
+ssh -i ~/key/popo-run-key.pem ubuntu@13.125.247.155
 ```
 
 > 처음 접속 시 "Are you sure you want to continue connecting?" → `yes` 입력
@@ -51,11 +51,11 @@ ssh -i ~/key/boogi-run-key.pem ubuntu@13.125.247.155
 > 키 파일 권한 오류 발생 시:
 > - Windows:
 >   ```powershell
->   icacls "C:\key\boogi-run-key.pem" /inheritance:r /grant:r "$($env:USERNAME):(R)"
+>   icacls "C:\key\popo-run-key.pem" /inheritance:r /grant:r "$($env:USERNAME):(R)"
 >   ```
 > - macOS / Linux:
 >   ```bash
->   chmod 400 ~/key/boogi-run-key.pem
+>   chmod 400 ~/key/popo-run-key.pem
 >   ```
 
 ---
@@ -94,13 +94,13 @@ sudo systemctl enable nginx
 **Windows (PowerShell)**
 ```powershell
 ./gradlew bootJar
-scp -i "C:\key\boogi-run-key.pem" "C:\Users\user\Desktop\김진성\Popo-Run\build\libs\popo-run.jar" ubuntu@13.125.247.155:~/
+scp -i "C:\key\popo-run-key.pem" "C:\Users\user\Desktop\김진성\Popo-Run\build\libs\popo-run.jar" ubuntu@13.125.247.155:~/
 ```
 
 **macOS / Linux**
 ```bash
 ./gradlew bootJar
-scp -i ~/key/boogi-run-key.pem build/libs/popo-run.jar ubuntu@13.125.247.155:~/
+scp -i ~/key/popo-run-key.pem build/libs/popo-run.jar ubuntu@13.125.247.155:~/
 ```
 
 ---

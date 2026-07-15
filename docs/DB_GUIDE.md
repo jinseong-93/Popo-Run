@@ -79,8 +79,8 @@ EXIT;
 | Port | `22` |
 | User Name | `ubuntu` |
 | Authentication Method | `Public Key` |
-| Private Key (Windows) | `C:\key\boogi-run-key.pem` |
-| Private Key (macOS) | `~/key/boogi-run-key.pem` |
+| Private Key (Windows) | `C:\key\popo-run-key.pem` |
+| Private Key (macOS) | `~/key/popo-run-key.pem` |
 
 ---
 

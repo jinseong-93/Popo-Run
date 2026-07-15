@@ -19,10 +19,10 @@ description: EC2 운영 서버 재배포 — jar 빌드 → scp 전송 → syste
 ./gradlew build
 
 # 2. jar 전송
-scp -i "C:\key\boogi-run-key.pem" "C:\Users\user\Desktop\김진성\Popo-Run\build\libs\popo-run.jar" ubuntu@13.125.247.155:~/
+scp -i "C:\key\popo-run-key.pem" "C:\Users\user\Desktop\김진성\Popo-Run\build\libs\popo-run.jar" ubuntu@13.125.247.155:~/
 
 # 3. 서비스 재시작 + 상태 확인
-ssh -i "C:\key\boogi-run-key.pem" ubuntu@13.125.247.155 "sudo systemctl restart popo-run && sleep 5 && sudo systemctl status popo-run --no-pager -l | head -20"
+ssh -i "C:\key\popo-run-key.pem" ubuntu@13.125.247.155 "sudo systemctl restart popo-run && sleep 5 && sudo systemctl status popo-run --no-pager -l | head -20"
 ```
 
 ## 배포 후 검증

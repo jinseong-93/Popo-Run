@@ -60,7 +60,7 @@
 ### 진행 / 해결
 - **코드**: Java 패키지 `com.boogirun.boogi_run` → `com.poporun.popo_run`(소스·테스트 125개 파일), `PopoRunApplication` 클래스명, gradle `group`·`rootProject.name`·jar명(`popo-run.jar`), Swagger 제목, 예시 닉네임(부기러너 → 포포러너) 변경.
 - **문서**: README·CLAUDE.md·docs 전체·`/docs/` 명세 페이지의 명칭·도메인(`popo-run.ddns.net`)·DB명(`poporun`) 갱신.
-- **제외**: EC2 키페어 파일명(`boogi-run-key.pem`)은 AWS 키페어 실체가 그대로라 유지. S3 버킷(`runimages`)은 중립 명칭이라 변경 불필요.
+- **제외**: EC2 키페어 파일명(`boogi-run-key.pem`)은 AWS 키페어 실체가 그대로라 유지. S3 버킷(`runimages`)은 중립 명칭이라 변경 불필요. *(후속: 2026-07-15 로컬 키 파일명만 `popo-run-key.pem`으로 변경 — 키 내용은 동일, AWS 콘솔 등록명은 `boogi-run-key` 유지)*
 
 ### 인프라 전환 (2026-07-15 완료)
 - **도메인**: no-ip 무료 플랜이 호스트네임 1개 제한이라 구 호스트네임 삭제 후 `popo-run.ddns.net` A 레코드 신규 생성 → certbot 인증서 발급(만료 2026-10-13, 자동 갱신) + Nginx 설정 교체.
