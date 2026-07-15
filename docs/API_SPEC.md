@@ -164,7 +164,7 @@
   "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "포포러너", "isNewUser": true } }
 ```
 
-- 에러: `401`(유효하지 않은 카카오 토큰), `400`(accessToken 누락)
+- 에러: `401`(유효하지 않은 카카오 토큰), `400`(accessToken 누락), `503`(카카오 API 장애·타임아웃)
 
 ### POST /auth/test-login
 
