@@ -1,16 +1,16 @@
-# 🏃 Boogi-Run (부기런) — Backend
+# 🏃 Popo-Run (포포런) — Backend
 
 > **2026 관광데이터 활용 공모전** 출품작 — 부산 갈맷길 러닝 가이드 앱의 백엔드 API 서버
 > 프론트: React Native 앱 (별도 리포지토리, 팀원 개발)
 
 ## 소개
 
-부기런은 부산 갈맷길(9개 코스 · 23개 구간)을 달리는 러너를 위한 가이드 앱입니다.
+포포런은 부산 갈맷길(9개 코스 · 23개 구간)을 달리는 러너를 위한 가이드 앱입니다.
 백엔드는 공공데이터(부산시 · 기상청 · 에어코리아 · 한국관광공사)를 수집·가공해
 프론트가 쓰기 좋은 형태의 단일 API로 제공합니다.
 
-- **운영 URL:** `https://boogi-run.ddns.net`
-- **API 문서:** `https://boogi-run.ddns.net/swagger-ui.html` (Swagger UI) · [docs/API_SPEC.md](docs/API_SPEC.md) (상세 명세)
+- **운영 URL:** `https://popo-run.ddns.net`
+- **API 문서:** `https://popo-run.ddns.net/swagger-ui.html` (Swagger UI) · [docs/API_SPEC.md](docs/API_SPEC.md) (상세 명세)
 
 ## 주요 기능
 

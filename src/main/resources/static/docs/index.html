@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Boogi-Run API 명세</title>
+<title>Popo-Run API 명세</title>
 <style>
   :root {
     --bg: #F5F8F8;
@@ -214,7 +214,7 @@
 
 <div class="wrap">
 <nav class="side" aria-label="API 목록">
-  <div class="brand"><b>Boogi-Run API</b><span class="sub">부산 갈맷길 러닝 앱 · 백엔드 명세</span></div>
+  <div class="brand"><b>Popo-Run API</b><span class="sub">부산 갈맷길 러닝 앱 · 백엔드 명세</span></div>
   <input class="filter" id="filter" type="search" placeholder="경로 검색 (예: courses)" aria-label="API 경로 검색">
   <div class="nav-group"><div class="gtitle">인증</div>
     <a class="nav-item" href="#auth-kakao"><span class="m post">POST</span><span class="p">/auth/kakao</span></a>
@@ -259,10 +259,10 @@
 <div class="content">
 
 <header class="top">
-  <h1>Boogi-Run API 명세</h1>
+  <h1>Popo-Run API 명세</h1>
   <p class="lede">부산 갈맷길 러닝 가이드 앱의 백엔드 API 레퍼런스입니다. 프론트(React Native)는 아래 우리 API만 호출합니다 — 공공데이터 API는 백엔드가 대신 호출합니다.</p>
   <div class="meta-grid">
-    <div class="meta-card"><div class="k">Base URL (운영)</div><div class="v"><code>https://boogi-run.ddns.net</code></div></div>
+    <div class="meta-card"><div class="k">Base URL (운영)</div><div class="v"><code>https://popo-run.ddns.net</code></div></div>
     <div class="meta-card"><div class="k">Base URL (로컬)</div><div class="v"><code>http://localhost:8080</code></div></div>
     <div class="meta-card"><div class="k">인증</div><div class="v"><code>Authorization: Bearer {JWT}</code></div></div>
     <div class="meta-card"><div class="k">호출 테스트 (Swagger)</div><div class="v"><code>{Base URL}/swagger-ui.html</code></div></div>
@@ -293,7 +293,7 @@
     <tr><td class="f">isNewUser</td><td class="t">boolean</td><td>신규 가입 여부 (<code>true</code>=이번 로그인에 신규 가입 — 온보딩 분기용)</td></tr>
   </table></div>
   <pre>{ "success": true, "message": "ok",
-  "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "부기러너", "isNewUser": true } }</pre>
+  "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "포포러너", "isNewUser": true } }</pre>
   <p class="note">신규 가입 시 카카오가 주는 닉네임·이메일(동의 시)을 초기값으로 저장합니다. 온보딩 초기값은 <code>GET /users/me</code>로 조회하고, 입력 결과는 <code>PATCH /users/me</code>로 저장하면 됩니다.</p>
   <p class="errors"><b>에러</b> — <code>401</code> 유효하지 않은 카카오 토큰 · <code>400</code> accessToken 누락</p>
 </section>
@@ -329,7 +329,7 @@
     <tr><td class="f">profileImage</td><td class="t">string</td><td>프로필 이미지 URL</td></tr>
   </table></div>
   <pre>{ "success": true, "message": "ok",
-  "data": { "userId": 1, "nickname": "부기러너", "name": "홍길동", "email": "runner@example.com",
+  "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
             "profileImage": "https://k.kakaocdn.net/.../profile.jpg" } }</pre>
   <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>404</code> 유저 없음</p>
 </section>
@@ -344,10 +344,10 @@
     <tr><td class="f">email</td><td class="t">string</td><td class="req">–</td><td>이메일 (형식 검증, 최대 100자)</td></tr>
     <tr><td class="f">nickname</td><td class="t">string</td><td class="req">–</td><td>닉네임 (최대 50자)</td></tr>
   </table></div>
-  <pre>{ "name": "홍길동", "email": "runner@example.com", "nickname": "부기러너" }</pre>
+  <pre>{ "name": "홍길동", "email": "runner@example.com", "nickname": "포포러너" }</pre>
   <h4 class="sec">응답 data <span class="light">— 수정 후의 내 정보 (GET /users/me와 동일 스키마)</span></h4>
   <pre>{ "success": true, "message": "ok",
-  "data": { "userId": 1, "nickname": "부기러너", "name": "홍길동", "email": "runner@example.com",
+  "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
             "profileImage": "https://k.kakaocdn.net/.../profile.jpg" } }</pre>
   <p class="errors"><b>에러</b> — <code>400</code> 이메일 형식·길이 검증 실패 · <code>401</code> 미인증 · <code>404</code> 유저 없음</p>
 </section>
@@ -363,7 +363,7 @@
   <p class="note">기존 이미지가 직접 업로드한 것(우리 S3 URL)이면 삭제 후 교체됩니다. 카카오 프로필 URL 등 외부 이미지는 그대로 두고 URL만 교체합니다.</p>
   <h4 class="sec">응답 data <span class="light">— 수정 후의 내 정보 (GET /users/me와 동일 스키마)</span></h4>
   <pre>{ "success": true, "message": "ok",
-  "data": { "userId": 1, "nickname": "부기러너", "name": "홍길동", "email": "runner@example.com",
+  "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
             "profileImage": "https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg" } }</pre>
   <p class="errors"><b>에러</b> — <code>400</code> 파일 누락·형식·크기 초과 · <code>401</code> 미인증 · <code>404</code> 유저 없음 · <code>503</code> S3 업로드 실패</p>
 </section>
@@ -777,7 +777,7 @@
 </section>
 
 <footer class="doc-foot">
-  Boogi-Run 백엔드 API 명세 · 2026-07-13 기준 (원본: <code>docs/API_SPEC.md</code>) · 문의: 백엔드 김진성
+  Popo-Run 백엔드 API 명세 · 2026-07-13 기준 (원본: <code>docs/API_SPEC.md</code>) · 문의: 백엔드 김진성
 </footer>
 
 </div>

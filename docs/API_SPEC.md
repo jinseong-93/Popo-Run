@@ -1,4 +1,4 @@
-# Boogi-Run API 명세서
+# Popo-Run API 명세서
 
 > 백엔드 API 명세. 기능 추가 시 해당 도메인 섹션에 함께 갱신합니다.
 > 도메인 구분은 코드 패키지(`auth`·`user`·`course`…)와 일치시킵니다.
@@ -7,7 +7,7 @@
 
 | 항목 | 값 |
 |------|-----|
-| Base URL (운영) | `https://boogi-run.ddns.net` |
+| Base URL (운영) | `https://popo-run.ddns.net` |
 | Base URL (로컬) | `http://localhost:8080` |
 | 응답 형식 | 공통 래퍼 `ApiResponse` (아래) |
 | 인증 | JWT (`Authorization: Bearer {token}`) — 카카오 로그인으로 발급 |
@@ -161,7 +161,7 @@
 
 ```json
 { "success": true, "message": "ok",
-  "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "부기러너", "isNewUser": true } }
+  "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "포포러너", "isNewUser": true } }
 ```
 
 - 에러: `401`(유효하지 않은 카카오 토큰), `400`(accessToken 누락)
@@ -213,7 +213,7 @@
 
 ```json
 { "success": true, "message": "ok",
-  "data": { "userId": 1, "nickname": "부기러너", "name": "홍길동", "email": "runner@example.com",
+  "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
             "profileImage": "https://k.kakaocdn.net/.../profile.jpg" } }
 ```
 
@@ -236,14 +236,14 @@
 | `nickname` | string | - | 닉네임 (최대 50자) |
 
 ```json
-{ "name": "홍길동", "email": "runner@example.com", "nickname": "부기러너" }
+{ "name": "홍길동", "email": "runner@example.com", "nickname": "포포러너" }
 ```
 
 **응답 (`data`)** — 수정 후의 내 정보 (`GET /users/me`와 동일 스키마)
 
 ```json
 { "success": true, "message": "ok",
-  "data": { "userId": 1, "nickname": "부기러너", "name": "홍길동", "email": "runner@example.com",
+  "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
             "profileImage": "https://k.kakaocdn.net/.../profile.jpg" } }
 ```
 
@@ -269,7 +269,7 @@
 
 ```json
 { "success": true, "message": "ok",
-  "data": { "userId": 1, "nickname": "부기러너", "name": "홍길동", "email": "runner@example.com",
+  "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
             "profileImage": "https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg" } }
 ```
 

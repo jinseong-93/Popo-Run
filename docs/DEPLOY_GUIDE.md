@@ -11,8 +11,8 @@
 | 키 페어 경로 (Windows) | `C:\key\boogi-run-key.pem` |
 | 키 페어 경로 (macOS) | `~/key/boogi-run-key.pem` |
 | OS | Ubuntu 26.04 LTS |
-| 도메인 | `boogi-run.ddns.net` (no-ip.com) |
-| 운영 URL | `https://boogi-run.ddns.net` |
+| 도메인 | `popo-run.ddns.net` (no-ip.com) |
+| 운영 URL | `https://popo-run.ddns.net` |
 
 ---
 
@@ -84,23 +84,23 @@ sudo systemctl enable nginx
 
 > ⚠️ 빌드 전 `src/main/resources/application-prod.yml`이 있어야 합니다 (gitignore라 새 환경에선 직접 생성). 빠지면 서버 기동 실패.
 > 필요 설정:
-> - `spring.datasource` — EC2 MariaDB (`localhost:3306/boogirun`, 계정 `boogirun`)
+> - `spring.datasource` — EC2 MariaDB (`localhost:3306/poporun`, 계정 `poporun`)
 > - `spring.jpa` — `ddl-auto: update`, `show-sql: false`
 > - `jwt.secret` (운영용 랜덤 32자 이상), `jwt.expiration`
 > - `galmaetgil.base-url`, `galmaetgil.service-key` (공공데이터 발급 인증키)
 
-빌드 결과물: `build/libs/boogi-run.jar`
+빌드 결과물: `build/libs/popo-run.jar`
 
 **Windows (PowerShell)**
 ```powershell
 ./gradlew bootJar
-scp -i "C:\key\boogi-run-key.pem" "C:\Users\user\Desktop\김진성\Boogi-Run\build\libs\boogi-run.jar" ubuntu@13.125.247.155:~/
+scp -i "C:\key\boogi-run-key.pem" "C:\Users\user\Desktop\김진성\Popo-Run\build\libs\popo-run.jar" ubuntu@13.125.247.155:~/
 ```
 
 **macOS / Linux**
 ```bash
 ./gradlew bootJar
-scp -i ~/key/boogi-run-key.pem build/libs/boogi-run.jar ubuntu@13.125.247.155:~/
+scp -i ~/key/boogi-run-key.pem build/libs/popo-run.jar ubuntu@13.125.247.155:~/
 ```
 
 ---
@@ -110,7 +110,7 @@ scp -i ~/key/boogi-run-key.pem build/libs/boogi-run.jar ubuntu@13.125.247.155:~/
 1. `https://www.noip.com` 접속 → 이메일로 회원가입
 2. 로그인 후 **Dynamic DNS** → **No-IP Hostnames** 클릭
 3. **Create Hostname** 클릭
-   - Hostname: `boogi-run`
+   - Hostname: `popo-run`
    - Domain: `ddns.net`
    - IP: `13.125.247.155`
 4. **Create Hostname** 클릭
@@ -134,7 +134,7 @@ sudo systemctl enable mariadb
 ## 7단계 — Nginx 설정 (EC2)
 
 ```bash
-sudo nano /etc/nginx/sites-available/boogi-run
+sudo nano /etc/nginx/sites-available/popo-run
 ```
 
 아래 내용 작성:
@@ -142,7 +142,7 @@ sudo nano /etc/nginx/sites-available/boogi-run
 ```nginx
 server {
     listen 80;
-    server_name boogi-run.ddns.net;
+    server_name popo-run.ddns.net;
 
     location / {
         proxy_pass http://localhost:8080;
@@ -157,7 +157,7 @@ server {
 
 ```bash
 sudo rm /etc/nginx/sites-enabled/default
-sudo ln -s /etc/nginx/sites-available/boogi-run /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/popo-run /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl restart nginx
 ```
@@ -168,18 +168,18 @@ sudo systemctl restart nginx
 
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d boogi-run.ddns.net
+sudo certbot --nginx -d popo-run.ddns.net
 ```
 
 이메일 입력 → 약관 동의(Y) → 자동 설정 완료
 
-확인: `https://boogi-run.ddns.net/health`
+확인: `https://popo-run.ddns.net/health`
 
 > 인증서 만료일: 2026-09-07 (certbot이 자동 갱신)
 >
-> certbot 자동 적용 실패 시: Nginx 설정의 `server_name`을 `boogi-run.ddns.net`으로 수정 후 재실행
+> certbot 자동 적용 실패 시: Nginx 설정의 `server_name`을 `popo-run.ddns.net`으로 수정 후 재실행
 > ```bash
-> sudo certbot --nginx -d boogi-run.ddns.net
+> sudo certbot --nginx -d popo-run.ddns.net
 > # 1: Attempt to reinstall this existing certificate 선택
 > ```
 
@@ -190,19 +190,19 @@ sudo certbot --nginx -d boogi-run.ddns.net
 SSH 종료 후에도 서버가 계속 실행되도록 systemd 서비스로 등록
 
 ```bash
-sudo nano /etc/systemd/system/boogi-run.service
+sudo nano /etc/systemd/system/popo-run.service
 ```
 
 아래 내용 작성:
 
 ```ini
 [Unit]
-Description=Boogi Run Spring Boot App
+Description=Popo Run Spring Boot App
 After=network.target
 
 [Service]
 User=ubuntu
-ExecStart=/usr/bin/java -jar -Dspring.profiles.active=prod /home/ubuntu/boogi-run.jar
+ExecStart=/usr/bin/java -jar -Dspring.profiles.active=prod /home/ubuntu/popo-run.jar
 Restart=always
 
 [Install]
@@ -213,9 +213,9 @@ WantedBy=multi-user.target
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl start boogi-run
-sudo systemctl enable boogi-run
-sudo systemctl status boogi-run
+sudo systemctl start popo-run
+sudo systemctl enable popo-run
+sudo systemctl status popo-run
 # Active: active (running) 확인
 ```
 
@@ -243,7 +243,7 @@ sudo systemctl status boogi-run
 ```
 
 ### 10-2. IAM 사용자 (최소 권한)
-1. IAM → 사용자 생성 (예: `boogi-run-s3`) → 액세스 키 발급
+1. IAM → 사용자 생성 (예: `popo-run-s3`) → 액세스 키 발급
 2. 인라인 정책으로 해당 버킷의 쓰기/삭제만 허용:
 
 ```json
@@ -260,7 +260,7 @@ sudo systemctl status boogi-run
 ### 10-3. EC2에 자격증명 주입 (systemd 환경변수 파일)
 
 ```bash
-sudo nano /etc/boogi-run.env
+sudo nano /etc/popo-run.env
 ```
 
 ```ini
@@ -269,18 +269,18 @@ AWS_SECRET_ACCESS_KEY=발급받은_시크릿_키
 ```
 
 ```bash
-sudo chmod 600 /etc/boogi-run.env   # 소유자만 읽기 (키 노출 방지)
+sudo chmod 600 /etc/popo-run.env   # 소유자만 읽기 (키 노출 방지)
 ```
 
-`boogi-run.service`의 `[Service]` 섹션에 한 줄 추가:
+`popo-run.service`의 `[Service]` 섹션에 한 줄 추가:
 
 ```ini
-EnvironmentFile=/etc/boogi-run.env
+EnvironmentFile=/etc/popo-run.env
 ```
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl restart boogi-run
+sudo systemctl restart popo-run
 ```
 
 > ⚠️ AWS 액세스 키는 절대 Git에 올리지 않는다 (yml 하드코딩 금지). 로컬에서 업로드를 테스트하려면 같은 환경변수를 로컬에도 설정.
@@ -292,6 +292,6 @@ sudo systemctl restart boogi-run
 | 증상 | 원인 | 해결 |
 |------|------|------|
 | SSH 접속 시 `bad permissions` | 키 파일 권한 과다 | `icacls` 로 권한 제한 |
-| `502 Bad Gateway` | Spring Boot 미실행 | `sudo systemctl start boogi-run` |
-| certbot 자동 적용 실패 | `server_name _` 로 설정됨 | `server_name boogi-run.ddns.net` 으로 수정 후 재발급 |
+| `502 Bad Gateway` | Spring Boot 미실행 | `sudo systemctl start popo-run` |
+| certbot 자동 적용 실패 | `server_name _` 로 설정됨 | `server_name popo-run.ddns.net` 으로 수정 후 재발급 |
 | 8080 포트 직접 접속 불가 | EC2 보안 그룹 미설정 | AWS 콘솔 → 보안 그룹 → 인바운드 8080 추가 |

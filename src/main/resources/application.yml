@@ -1,6 +1,6 @@
 spring:
   application:
-    name: boogi-run
+    name: popo-run
   profiles:
     active: local
   servlet:

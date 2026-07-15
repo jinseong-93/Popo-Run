@@ -77,9 +77,9 @@ setx AWS_SECRET_ACCESS_KEY "비밀키"
 ```yaml
 spring:
   datasource:
-    url: jdbc:mariadb://localhost:3306/boogirun?characterEncoding=UTF-8&serverTimezone=Asia/Seoul
-    username: boogirun
-    password: boogi
+    url: jdbc:mariadb://localhost:3306/poporun?characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+    username: poporun
+    password: popo
     driver-class-name: org.mariadb.jdbc.Driver
   jpa:
     hibernate:

@@ -5,7 +5,7 @@
 ---
 
 ## 📁 프로젝트 개요
-Boogi-Run 백엔드 API — 2026 관광데이터 활용 공모전 출품작
+Popo-Run 백엔드 API — 2026 관광데이터 활용 공모전 출품작
 부산 갈맷길 러닝 가이드 앱(React Native)의 백엔드 서버
 
 ## 🛠️ 기술 스택
@@ -27,8 +27,8 @@ Boogi-Run 백엔드 API — 2026 관광데이터 활용 공모전 출품작
 ## 📂 디렉토리 구조
 
 ```
-src/main/java/com/boogirun/boogi_run/
-├── BoogiRunApplication.java
+src/main/java/com/poporun/popo_run/
+├── PopoRunApplication.java
 ├── common/
 │   ├── exception/   # ErrorCode, BusinessException, GlobalExceptionHandler
 │   └── response/    # ApiResponse (공통 응답 래퍼)

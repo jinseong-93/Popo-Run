@@ -9,8 +9,8 @@
 | 종류 | MariaDB 11.x |
 | Host | EC2 localhost (외부 직접 접속 불가) |
 | Port | `3306` |
-| Database | `boogirun` |
-| Username | `boogirun` |
+| Database | `poporun` |
+| Username | `poporun` |
 
 ---
 
@@ -46,9 +46,9 @@ sudo mariadb -u root -p
 ```
 
 ```sql
-CREATE DATABASE boogirun CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'boogirun'@'localhost' IDENTIFIED BY '비밀번호';
-GRANT ALL PRIVILEGES ON boogirun.* TO 'boogirun'@'localhost';
+CREATE DATABASE poporun CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'poporun'@'localhost' IDENTIFIED BY '비밀번호';
+GRANT ALL PRIVILEGES ON poporun.* TO 'poporun'@'localhost';
 FLUSH PRIVILEGES;
 EXIT;
 ```
@@ -65,9 +65,9 @@ EXIT;
 |------|-----|
 | Server Host | `localhost` |
 | Port | `3306` |
-| Database | `boogirun` |
-| Username | `boogirun` |
-| Password | `boogi` |
+| Database | `poporun` |
+| Username | `poporun` |
+| Password | `popo` |
 
 ### SSH 탭
 
@@ -91,9 +91,9 @@ EXIT;
 ```yaml
 spring:
   datasource:
-    url: jdbc:mariadb://localhost:3306/boogirun?characterEncoding=UTF-8&serverTimezone=Asia/Seoul
-    username: boogirun
-    password: boogi
+    url: jdbc:mariadb://localhost:3306/poporun?characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+    username: poporun
+    password: popo
     driver-class-name: org.mariadb.jdbc.Driver
   jpa:
     hibernate:
