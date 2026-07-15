@@ -51,8 +51,8 @@
 
 ## 2026-07-15 — 서비스명 부기런(Boogi-Run) → 포포런(Popo-Run) 전면 리네이밍
 
-**유형:** 리팩토링 | 상태: 🔄 진행 중 (코드 완료, 인프라 전환 남음)
-**관련:** `feature/rename-popo-run`, 전체 소스·문서
+**유형:** 리팩토링 | 상태: ✅ 완료 (코드 + 인프라 전환)
+**관련:** PR #34, 전체 소스·문서, EC2 인프라
 
 ### 배경 / 문제
 앱 마스코트로 쓰던 '부기'가 부산시 캐릭터라 사용 허가가 필요한 상황 → 자체 캐릭터 '포포'를 만들고 서비스명을 **포포런(Popo-Run)** 으로 변경하기로 결정. 백엔드도 심사 시 노출되는 저장소·Swagger·명세 페이지까지 일관되게 전면 리네이밍.
@@ -62,11 +62,15 @@
 - **문서**: README·CLAUDE.md·docs 전체·`/docs/` 명세 페이지의 명칭·도메인(`popo-run.ddns.net`)·DB명(`poporun`) 갱신.
 - **제외**: EC2 키페어 파일명(`boogi-run-key.pem`)은 AWS 키페어 실체가 그대로라 유지. S3 버킷(`runimages`)은 중립 명칭이라 변경 불필요.
 
-### 남은 인프라 전환 (별도 진행)
-no-ip 새 호스트네임(`popo-run.ddns.net`) 생성 + certbot 재발급 + Nginx 수정 → MariaDB `boogirun` → `poporun` 이관 → systemd `popo-run.service` 전환 → GitHub 저장소 rename. **프론트 Base URL 변경 필요 — 팀 공유 필수.**
+### 인프라 전환 (2026-07-15 완료)
+- **도메인**: no-ip 무료 플랜이 호스트네임 1개 제한이라 구 호스트네임 삭제 후 `popo-run.ddns.net` A 레코드 신규 생성 → certbot 인증서 발급(만료 2026-10-13, 자동 갱신) + Nginx 설정 교체.
+- **이슈**: 전환 직후 새 도메인에서 Tomcat 400 → 원인은 Nginx 설정 생성 시 이스케이프 오류로 `proxy_set_header Host \$host`처럼 백슬래시가 파일에 박혀 잘못된 Host 헤더가 전달된 것. 설정 파일 재작성으로 해결.
+- **DB**: `poporun` DB·계정 신설 후 구 서비스 **중지 상태에서 최종 덤프/복원**(전 테이블 행 수 검증) — 데이터 유실 0. 구 DB(`boogirun`)는 백업 대용으로 당분간 보존.
+- **systemd**: `popo-run.service` + `/etc/popo-run.env` 전환, 부팅 자동시작 등록. 구 jar·Nginx 설정·유닛·인증서 정리.
+- **GitHub**: 저장소 `jinseong-93/Popo-Run`으로 rename (구 URL 자동 리다이렉트).
 
 ### 결과
-`./gradlew test` 61건 중 55건 통과 — 실패 6건은 기존과 동일한 로컬 DB 의존 테스트(BACKLOG 기록)로 리네이밍과 무관. 컴파일·단위 테스트 전체 정상.
+`./gradlew test` 61건 중 55건 통과 — 실패 6건은 기존과 동일한 로컬 DB 의존 테스트(BACKLOG 기록)로 리네이밍과 무관. 운영 전환 후 `https://popo-run.ddns.net`에서 health·Swagger·`/docs/`·DB 조회 API 전부 정상 확인. **프론트 Base URL 변경 공유 필요.**
 
 ## 2026-07-14 — 프론트 개발용 테스트 로그인 API (카카오 없이 JWT 발급)
 

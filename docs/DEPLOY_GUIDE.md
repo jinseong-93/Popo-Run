@@ -175,7 +175,7 @@ sudo certbot --nginx -d popo-run.ddns.net
 
 확인: `https://popo-run.ddns.net/health`
 
-> 인증서 만료일: 2026-09-07 (certbot이 자동 갱신)
+> 인증서 만료일: 2026-10-13 (certbot이 자동 갱신)
 >
 > certbot 자동 적용 실패 시: Nginx 설정의 `server_name`을 `popo-run.ddns.net`으로 수정 후 재실행
 > ```bash
