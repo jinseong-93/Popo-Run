@@ -24,23 +24,23 @@ ssh -i ~/key/boogi-run-key.pem ubuntu@13.125.247.155
 **Windows (PowerShell)**
 ```powershell
 ./gradlew bootJar
-scp -i "C:\key\boogi-run-key.pem" "C:\Users\user\Desktop\김진성\Boogi-Run\build\libs\boogi-run.jar" ubuntu@13.125.247.155:~/
+scp -i "C:\key\boogi-run-key.pem" "C:\Users\user\Desktop\김진성\Popo-Run\build\libs\popo-run.jar" ubuntu@13.125.247.155:~/
 ```
 
 **macOS / Linux**
 ```bash
 ./gradlew bootJar
-scp -i ~/key/boogi-run-key.pem build/libs/boogi-run.jar ubuntu@13.125.247.155:~/
+scp -i ~/key/boogi-run-key.pem build/libs/popo-run.jar ubuntu@13.125.247.155:~/
 ```
 
 ### 2. EC2에서
 
 ```bash
 # 서비스 재시작
-sudo systemctl restart boogi-run
+sudo systemctl restart popo-run
 
 # 상태 확인
-sudo systemctl status boogi-run
+sudo systemctl status popo-run
 ```
 
 ---
@@ -49,19 +49,19 @@ sudo systemctl status boogi-run
 
 ```bash
 # 앱 실행 상태
-sudo systemctl status boogi-run
+sudo systemctl status popo-run
 
 # 앱 로그 실시간
-sudo journalctl -u boogi-run -f
+sudo journalctl -u popo-run -f
 
 # 최근 로그 100줄
-sudo journalctl -u boogi-run -n 100
+sudo journalctl -u popo-run -n 100
 
 # 8080 포트 프로세스 확인
 lsof -i:8080
 
 # 배포된 jar 파일 확인
-ls -lh ~/boogi-run.jar
+ls -lh ~/popo-run.jar
 ```
 
 ---
@@ -69,9 +69,9 @@ ls -lh ~/boogi-run.jar
 ## 서비스 제어
 
 ```bash
-sudo systemctl start boogi-run    # 시작
-sudo systemctl stop boogi-run     # 중지
-sudo systemctl restart boogi-run  # 재시작
+sudo systemctl start popo-run    # 시작
+sudo systemctl stop popo-run     # 중지
+sudo systemctl restart popo-run  # 재시작
 ```
 
 ---
@@ -80,10 +80,10 @@ sudo systemctl restart boogi-run  # 재시작
 
 | 경로 | 내용 |
 |------|------|
-| `/etc/systemd/system/boogi-run.service` | systemd 유닛 (jar 실행, `EnvironmentFile` 포함) |
-| `/etc/boogi-run.env` | AWS 자격증명 환경변수 (S3 프로필 이미지 업로드용, chmod 600) |
+| `/etc/systemd/system/popo-run.service` | systemd 유닛 (jar 실행, `EnvironmentFile` 포함) |
+| `/etc/popo-run.env` | AWS 자격증명 환경변수 (S3 프로필 이미지 업로드용, chmod 600) |
 
-> 유닛 파일이나 env 파일을 수정한 뒤에는 `sudo systemctl daemon-reload && sudo systemctl restart boogi-run` 필요.
+> 유닛 파일이나 env 파일을 수정한 뒤에는 `sudo systemctl daemon-reload && sudo systemctl restart popo-run` 필요.
 > env 파일 생성 절차는 `DEPLOY_GUIDE.md` 10단계 참고.
 
 ---

@@ -1,0 +1,81 @@
+package com.poporun.popo_run.user.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "users")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class User {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true)
+    private Long kakaoId;
+
+    @Column(nullable = false)
+    private String nickname;
+
+    // 온보딩(기본정보 입력) 전에는 비어 있을 수 있음
+    private String name;
+
+    // 카카오 이메일 동의 시 가입 때 초기값으로 저장, 이후 사용자가 수정 가능
+    private String email;
+
+    private String profileImage;
+
+    @Column(nullable = false)
+    private LocalDateTime lastLoginAt;
+
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Builder
+    public User(Long kakaoId, String nickname, String email, String profileImage) {
+        this.kakaoId = kakaoId;
+        this.nickname = nickname;
+        this.email = email;
+        this.profileImage = profileImage;
+    }
+
+    @PrePersist
+    void onCreate() {
+        this.createdAt = LocalDateTime.now();
+        this.lastLoginAt = this.createdAt;
+    }
+
+    public void updateLastLogin() {
+        this.lastLoginAt = LocalDateTime.now();
+    }
+
+    public void updateProfileImage(String profileImage) {
+        this.profileImage = profileImage;
+    }
+
+    // 보낸 필드만 갱신 (null·빈 문자열은 무시)
+    public void updateProfile(String name, String email, String nickname) {
+        if (name != null && !name.isBlank()) {
+            this.name = name;
+        }
+        if (email != null && !email.isBlank()) {
+            this.email = email;
+        }
+        if (nickname != null && !nickname.isBlank()) {
+            this.nickname = nickname;
+        }
+    }
+}

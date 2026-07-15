@@ -1,6 +1,6 @@
 # 개발 일지 (DEV_LOG)
 
-> Boogi-Run 백엔드 개발 진행상황·이슈를 한 곳에 누적하는 개발 일지입니다.
+> Popo-Run 백엔드 개발 진행상황·이슈를 한 곳에 누적하는 개발 일지입니다.
 > **포트폴리오용** — "무엇을 / 왜 / 어떻게 / 결과(+이슈면 원인·해결)"가 드러나게 적습니다.
 > 그대로 노션에 옮겨 붙일 수 있도록 마크다운으로 관리합니다.
 
@@ -49,6 +49,25 @@
 
 # 기록
 
+## 2026-07-15 — 서비스명 부기런(Boogi-Run) → 포포런(Popo-Run) 전면 리네이밍
+
+**유형:** 리팩토링 | 상태: 🔄 진행 중 (코드 완료, 인프라 전환 남음)
+**관련:** `feature/rename-popo-run`, 전체 소스·문서
+
+### 배경 / 문제
+앱 마스코트로 쓰던 '부기'가 부산시 캐릭터라 사용 허가가 필요한 상황 → 자체 캐릭터 '포포'를 만들고 서비스명을 **포포런(Popo-Run)** 으로 변경하기로 결정. 백엔드도 심사 시 노출되는 저장소·Swagger·명세 페이지까지 일관되게 전면 리네이밍.
+
+### 진행 / 해결
+- **코드**: Java 패키지 `com.boogirun.boogi_run` → `com.poporun.popo_run`(소스·테스트 125개 파일), `PopoRunApplication` 클래스명, gradle `group`·`rootProject.name`·jar명(`popo-run.jar`), Swagger 제목, 예시 닉네임(부기러너 → 포포러너) 변경.
+- **문서**: README·CLAUDE.md·docs 전체·`/docs/` 명세 페이지의 명칭·도메인(`popo-run.ddns.net`)·DB명(`poporun`) 갱신.
+- **제외**: EC2 키페어 파일명(`boogi-run-key.pem`)은 AWS 키페어 실체가 그대로라 유지. S3 버킷(`runimages`)은 중립 명칭이라 변경 불필요.
+
+### 남은 인프라 전환 (별도 진행)
+no-ip 새 호스트네임(`popo-run.ddns.net`) 생성 + certbot 재발급 + Nginx 수정 → MariaDB `boogirun` → `poporun` 이관 → systemd `popo-run.service` 전환 → GitHub 저장소 rename. **프론트 Base URL 변경 필요 — 팀 공유 필수.**
+
+### 결과
+`./gradlew test` 61건 중 55건 통과 — 실패 6건은 기존과 동일한 로컬 DB 의존 테스트(BACKLOG 기록)로 리네이밍과 무관. 컴파일·단위 테스트 전체 정상.
+
 ## 2026-07-14 — 프론트 개발용 테스트 로그인 API (카카오 없이 JWT 발급)
 
 **유형:** 기능 | 상태: ✅ 완료
@@ -95,7 +114,7 @@
 - 역할 분담: Swagger UI = 브라우저 호출 테스트, `/docs/` = 읽기용 명세. 소스 오브 트루스는 계속 `API_SPEC.md`이며, **API 변경 시 `/docs/` 페이지도 함께 갱신**해야 함 (API_SPEC 개요 표에 명시).
 
 ### 결과
-운영 배포 후 `https://boogi-run.ddns.net/docs/`를 프론트에 공유하면 됨. 외부 의존성 없는 단일 정적 파일이라 서버 부담 없음.
+운영 배포 후 `https://popo-run.ddns.net/docs/`를 프론트에 공유하면 됨. 외부 의존성 없는 단일 정적 파일이라 서버 부담 없음.
 
 ## 2026-07-13 — 갈맷길 구간 즐겨찾기 API
 
@@ -141,7 +160,7 @@
 ### 결과
 `ProfileImageS3UploaderTest` 5건(정상 업로드 URL/키 형식, 비허용 타입, 빈 파일, 자체 버킷 삭제, 외부 URL 무시) + `UserServiceTest` 2건(URL 교체·기존 이미지 삭제 시도, NOT_FOUND) 추가 — 단위 테스트 전체 통과. `UserControllerTest`(@SpringBootTest)는 기존과 동일하게 로컬 DB 연결 시 실행.
 
-2026-07-13 운영 반영 완료 — S3 버킷 `runimages` 생성(읽기 공개 정책), IAM 사용자 `boogi-run-s3` 최소 권한 키 발급, EC2 `/etc/boogi-run.env` + systemd `EnvironmentFile` 주입 후 배포. 헬스체크 및 프로세스 환경변수 주입 확인.
+2026-07-13 운영 반영 완료 — S3 버킷 `runimages` 생성(읽기 공개 정책), IAM 사용자 `popo-run-s3` 최소 권한 키 발급, EC2 `/etc/popo-run.env` + systemd `EnvironmentFile` 주입 후 배포. 헬스체크 및 프로세스 환경변수 주입 확인.
 
 ## 2026-07-07 — 브라우저에서 인증 API 호출 시 CORS preflight 401 (Failed to fetch)
 

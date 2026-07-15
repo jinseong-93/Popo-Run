@@ -1,4 +1,4 @@
-# Boogi-Run 백엔드 개발 순서
+# Popo-Run 백엔드 개발 순서
 
 ## 전체 흐름
 
@@ -52,7 +52,7 @@ Phase 6    배포 / 마무리 (통합 테스트 → 운영 배포 → 제출)
 
 ### 2-3. 도메인 + HTTPS
 6. 도메인 발급
-   - **무료:** [no-ip](https://www.noip.com) — 서브도메인 무료 제공 (실제 적용: `boogi-run.ddns.net`)
+   - **무료:** [no-ip](https://www.noip.com) — 서브도메인 무료 제공 (실제 적용: `popo-run.ddns.net`)
      - ⚠️ 무료 플랜은 30일마다 갱신 필요 → 공모전 심사 전 갱신 확인
    - **유료:** 가비아 등에서 `.site` 도메인 1년 약 1,000원 수준 (30일 갱신 부담 없음)
 7. Let's Encrypt로 무료 SSL 인증서 발급 (Certbot 사용)
