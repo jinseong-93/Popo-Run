@@ -65,5 +65,4 @@
 | [docs/OPS_GUIDE.md](docs/OPS_GUIDE.md) | 운영 (재배포 · 로그 · 서비스 제어) |
 | [docs/DB_GUIDE.md](docs/DB_GUIDE.md) | MariaDB 설정 · DBeaver 접속 |
 | [docs/KAKAO_AUTH.md](docs/KAKAO_AUTH.md) | 카카오 로그인 흐름 · DB 설계 |
-| [docs/WEATHER_IMPLEMENTATION.md](docs/WEATHER_IMPLEMENTATION.md) | 날씨/미세먼지 적재·조합 구현 |
 | docs/reference/ | 공모전 공고문 · 제안서 (PDF) |
