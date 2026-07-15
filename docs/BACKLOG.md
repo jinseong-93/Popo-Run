@@ -5,12 +5,12 @@
 
 ## 우선순위 1 — 코드 결함 (몇 줄 수정, 즉시 가능)
 
-- [ ] **KakaoApiClient 타임아웃 + 네트워크 예외 처리**
+- [x] **KakaoApiClient 타임아웃 + 네트워크 예외 처리** — ✅ 2026-07-15 완료 (커밋 9d94bcd)
   - 문제: 외부 API 클라이언트 중 유일하게 타임아웃이 없음 (`auth/service/KakaoApiClient.java`). 카카오 장애 시 로그인 요청이 무한 대기.
   - 문제 2: `RestClientResponseException`만 잡아서 네트워크 장애(`ResourceAccessException`)는 500으로 노출.
   - 해결: 다른 클라이언트와 동일하게 연결 3초/읽기 5초 타임아웃 + 네트워크 예외를 `EXTERNAL_API_ERROR`(503)로 변환.
 
-- [ ] **500 에러 서버 로그 기록**
+- [x] **500 에러 서버 로그 기록** — ✅ 2026-07-15 완료 (커밋 851aa4f)
   - 문제: `GlobalExceptionHandler`의 catch-all이 스택트레이스를 로그에 안 남김 → 운영 500 원인 추적 불가.
   - 해결: `log.error("unhandled exception", e)` 추가 (응답은 지금처럼 일반 메시지 유지).
 

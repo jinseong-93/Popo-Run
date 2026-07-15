@@ -49,6 +49,24 @@
 
 # 기록
 
+## 2026-07-15 — 백로그 우선순위 1: 카카오 API 타임아웃 + 500 에러 로그 기록
+
+**유형:** 이슈 | 상태: ✅ 완료
+**관련:** 커밋 9d94bcd·851aa4f, `docs/BACKLOG.md` 우선순위 1, `auth/service/KakaoApiClient.java`, `common/exception/GlobalExceptionHandler.java`
+
+### 배경 / 문제
+2026-07-14 프로젝트 점검(BACKLOG)에서 나온 코드 결함 2건:
+1. **KakaoApiClient만 타임아웃이 없음** — 카카오 장애 시 로그인 요청이 무한 대기. 또한 `RestClientResponseException`만 잡고 있어 네트워크 장애(연결 실패·타임아웃)는 잡히지 않고 500으로 노출.
+2. **catch-all 500 응답이 스택트레이스를 로그에 안 남김** — 운영에서 500이 나도 원인 추적 불가.
+
+### 진행 / 해결
+- `KakaoApiClient`에 다른 외부 API 클라이언트(웰니스·맛집 등)와 동일한 기준으로 **연결 3초/읽기 5초 타임아웃** 적용. HTTP 에러 응답(`RestClientResponseException`)은 기존대로 `INVALID_KAKAO_TOKEN`(401), 그 외 네트워크 예외(`RestClientException`)는 `EXTERNAL_API_ERROR`(503)로 변환 — 카카오 장애가 우리 500으로 보이지 않게 함.
+- `GlobalExceptionHandler` catch-all에 `log.error` 추가 — 응답은 기존처럼 일반 메시지(`서버 오류가 발생했습니다`)만 유지하고 스택트레이스는 서버 로그(journalctl)에서 확인 가능.
+- 명세 갱신: `API_SPEC.md`·`/docs/` 페이지의 `POST /auth/kakao` 에러 목록에 503 추가.
+
+### 결과
+`./gradlew test` — 실패 6건은 기존과 동일한 로컬 DB 의존 테스트(BACKLOG 우선순위 4)로 무관, 단위 테스트 전체 통과. API 클라이언트 8종 전부 타임아웃·에러 변환 일관성 확보.
+
 ## 2026-07-15 — 서비스명 부기런(Boogi-Run) → 포포런(Popo-Run) 전면 리네이밍
 
 **유형:** 리팩토링 | 상태: ✅ 완료 (코드 + 인프라 전환)
