@@ -1,0 +1,119 @@
+package com.poporun.popo_run.run.service;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.poporun.popo_run.common.exception.BusinessException;
+import com.poporun.popo_run.common.exception.ErrorCode;
+import com.poporun.popo_run.course.entity.Course;
+import com.poporun.popo_run.course.repository.CourseRepository;
+import com.poporun.popo_run.run.dto.RunCreateRequest;
+import com.poporun.popo_run.run.dto.RunDetailResponse;
+import com.poporun.popo_run.run.dto.RunResponse;
+import com.poporun.popo_run.run.dto.TrackPoint;
+import com.poporun.popo_run.run.entity.RunningRecord;
+import com.poporun.popo_run.run.repository.RunningRecordRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class RunService {
+
+    private final RunningRecordRepository runningRecordRepository;
+    private final CourseRepository courseRepository;
+    private final ObjectMapper objectMapper;
+
+    // 기록 저장 — sectionId가 있으면 구간 존재 검증(없으면 404), 없으면 자유 러닝
+    @Transactional
+    public RunResponse createRun(Long userId, RunCreateRequest request) {
+        Course course = findCourse(request.sectionId());
+        List<TrackPoint> track = request.track();
+        RunningRecord record = runningRecordRepository.save(RunningRecord.builder()
+                .userId(userId)
+                .sectionId(course == null ? null : course.getSectionId())
+                .startedAt(request.startedAt())
+                .endedAt(request.endedAt())
+                .distanceMeters(request.distanceMeters())
+                .durationSeconds(request.durationSeconds())
+                .pointCount(track == null ? 0 : track.size())
+                .trackJson(toJson(track))
+                .build());
+        return RunResponse.of(record, course);
+    }
+
+    // 내 기록 목록 (최신 시작 시각순, 경로 좌표 제외)
+    @Transactional(readOnly = true)
+    public List<RunResponse> getRuns(Long userId) {
+        List<RunningRecord> records = runningRecordRepository.findByUserIdOrderByStartedAtDesc(userId);
+        List<String> sectionIds = records.stream()
+                .map(RunningRecord::getSectionId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<String, Course> courses = courseRepository.findAllById(sectionIds).stream()
+                .collect(Collectors.toMap(Course::getSectionId, Function.identity()));
+        return records.stream()
+                .map(record -> RunResponse.of(record,
+                        record.getSectionId() == null ? null : courses.get(record.getSectionId())))
+                .toList();
+    }
+
+    // 기록 상세 (경로 좌표 포함) — 내 기록이 아니면 404 (존재 여부 노출 방지)
+    @Transactional(readOnly = true)
+    public RunDetailResponse getRun(Long userId, Long runId) {
+        RunningRecord record = findMyRecord(userId, runId);
+        Course course = record.getSectionId() == null
+                ? null
+                : courseRepository.findById(record.getSectionId()).orElse(null);
+        return RunDetailResponse.of(record, course, fromJson(record.getTrackJson()));
+    }
+
+    // 기록 삭제 — 내 기록이 아니거나 없으면 404
+    @Transactional
+    public void deleteRun(Long userId, Long runId) {
+        runningRecordRepository.delete(findMyRecord(userId, runId));
+    }
+
+    private RunningRecord findMyRecord(Long userId, Long runId) {
+        return runningRecordRepository.findByIdAndUserId(runId, userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    }
+
+    private Course findCourse(String sectionId) {
+        if (sectionId == null || sectionId.isBlank()) {
+            return null;
+        }
+        return courseRepository.findById(sectionId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    }
+
+    private String toJson(List<TrackPoint> track) {
+        if (track == null || track.isEmpty()) {
+            return null;
+        }
+        try {
+            return objectMapper.writeValueAsString(track);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("경로 좌표 직렬화 실패", e);
+        }
+    }
+
+    private List<TrackPoint> fromJson(String trackJson) {
+        if (trackJson == null) {
+            return List.of();
+        }
+        try {
+            return objectMapper.readValue(trackJson, new TypeReference<List<TrackPoint>>() {});
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("경로 좌표 역직렬화 실패", e);
+        }
+    }
+}

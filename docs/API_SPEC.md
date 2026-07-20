@@ -75,6 +75,14 @@
 | `POST /favorites/{sectionId}` | 구간 즐겨찾기 등록 (멱등) | JWT |
 | `DELETE /favorites/{sectionId}` | 구간 즐겨찾기 해제 (멱등) | JWT |
 
+### 🏃 러닝 기록 (Run)
+| 메서드 · 경로 | 설명 | 인증 |
+|---------------|------|------|
+| `POST /runs` | 러닝 기록 저장 (구간 러닝 또는 자유 러닝, GPS 경로 선택) | JWT |
+| `GET /runs` | 내 러닝 기록 목록 (최신순, 경로 좌표 제외) | JWT |
+| `GET /runs/{runId}` | 러닝 기록 상세 (경로 좌표 포함) | JWT |
+| `DELETE /runs/{runId}` | 러닝 기록 삭제 | JWT |
+
 ### 🚻 편의시설 (Facility)
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
@@ -107,7 +115,6 @@
 | 도메인 | 예정 API |
 |--------|----------|
 | 🗺️ 관광 (Tour) | 명소·혼잡도 |
-| 🏃 러닝 (Running) | 러닝 기록 저장/조회 |
 | 🏅 스탬프·랭킹 (Stamp/Rank) | 스탬프 획득, 순위 |
 
 ## 데이터 소스 / 갱신
@@ -121,6 +128,7 @@
 | 맛집 | 한국관광공사 국문 관광정보 서비스(음식점) | 실시간 호출 (DB 미저장) |
 | 날씨 | 기상청 단기예보 | DB 적재 · **시간당** 배치 갱신 (출발점 격자) |
 | 미세먼지 | 에어코리아 대기오염정보/측정소정보 | DB 적재 · **시간당** 배치 갱신 (출발점 최근접 측정소) |
+| 러닝 기록 | 자체 (앱 GPS 데이터) | DB 저장 |
 
 > 공공데이터는 백엔드가 호출하고 프론트는 우리 API만 호출합니다. 데이터 소스 원칙은 `docs/DEV_PLAN.md` 참고.
 
@@ -434,6 +442,145 @@
 ```
 
 - 에러: `401`(미인증)
+
+---
+
+## 🏃 러닝 기록 (Run)
+
+> 러닝 종료 시 앱이 결과(요약 + 실제 달린 GPS 경로)를 저장하고, 마이페이지에서 조회합니다.
+> `sectionId`를 보내면 **갈맷길 구간 러닝**, 생략하면 **자유 러닝**으로 저장됩니다.
+> 모든 API는 JWT 필요 — **본인 기록만** 조회/삭제할 수 있으며, 남의 기록은 404로 응답합니다.
+
+### POST /runs
+
+| 항목 | 값 |
+|------|-----|
+| URL | `POST /runs` |
+| 인증 | JWT (`Authorization: Bearer {JWT}`) |
+| 설명 | 러닝 종료 시 결과 저장. 평균 페이스(초/km)는 서버가 계산해 응답에 포함 |
+
+**요청 (Body)**
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `sectionId` | string | - | 달린 갈맷길 구간 (예: `2-2`). **생략하면 자유 러닝**. 없는 구간이면 404 |
+| `startedAt` | string | ✓ | 러닝 시작 시각 (ISO-8601, 예: `2026-07-20T07:30:00`) |
+| `endedAt` | string | ✓ | 러닝 종료 시각 — `startedAt` 이후여야 함 |
+| `distanceMeters` | int | ✓ | 총 거리(m), 0 이상 |
+| `durationSeconds` | int | ✓ | 운동 시간(초), 1 이상 — 일시정지 제외 값이라 종료-시작 시각과 다를 수 있음 |
+| `track` | array | - | 실제 달린 GPS 경로 `[{lat, lng}, ...]` (최대 50,000개). 생략 가능 |
+
+```json
+{ "sectionId": "2-2",
+  "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
+  "distanceMeters": 5200, "durationSeconds": 2130,
+  "track": [ { "lat": 35.1537, "lng": 129.1185 }, { "lat": 35.1540, "lng": 129.1190 } ] }
+```
+
+**응답 (`data`)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `runId` | long | 기록 ID |
+| `course` | object | 달린 구간의 코스 정보 — **자유 러닝이면 null** |
+| `course.sectionId` | string | 코스-구간 식별자 (예: `2-2`) |
+| `course.courseName` | string | 코스명 (예: `2코스`) |
+| `course.sectionName` | string | 구간명 (예: `2-2 구간`) |
+| `startedAt` / `endedAt` | string | 러닝 시작/종료 시각 |
+| `distanceMeters` | int | 총 거리(m) |
+| `durationSeconds` | int | 운동 시간(초) |
+| `paceSecondsPerKm` | int | 평균 페이스(초/km, 서버 계산) — **거리가 0이면 null** |
+| `pointCount` | int | 저장된 경로 좌표 개수 (경로 미전송 시 0) |
+| `createdAt` | string | 기록 저장 시각 |
+
+```json
+{ "success": true, "message": "ok",
+  "data": { "runId": 1,
+    "course": { "sectionId": "2-2", "courseName": "2코스", "sectionName": "2-2 구간" },
+    "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
+    "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410,
+    "pointCount": 2, "createdAt": "2026-07-20T08:10:05" } }
+```
+
+- 에러: `400`(필수값 누락·음수·종료가 시작보다 이르면·좌표 5만 개 초과), `401`(미인증), `404`(없는 구간)
+
+### GET /runs
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /runs` |
+| 인증 | JWT (`Authorization: Bearer {JWT}`) |
+| 설명 | 내 러닝 기록 목록을 **최신 시작 시각순**으로 반환. 목록은 가볍게 **경로 좌표 제외** (경로는 상세에서) |
+
+**요청**: 파라미터 없음 (헤더의 JWT로 사용자 식별)
+
+**응답 (`data` = 배열)** — 항목 필드는 `POST /runs` 응답과 동일 (`track` 없음)
+
+```json
+{ "success": true, "message": "ok",
+  "data": [
+    { "runId": 2, "course": null,
+      "startedAt": "2026-07-21T07:00:00", "endedAt": "2026-07-21T07:35:00",
+      "distanceMeters": 4100, "durationSeconds": 2050, "paceSecondsPerKm": 500,
+      "pointCount": 980, "createdAt": "2026-07-21T07:35:03" },
+    { "runId": 1,
+      "course": { "sectionId": "2-2", "courseName": "2코스", "sectionName": "2-2 구간" },
+      "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
+      "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410,
+      "pointCount": 1240, "createdAt": "2026-07-20T08:10:05" } ] }
+```
+
+- 에러: `401`(미인증)
+
+### GET /runs/{runId}
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /runs/{runId}` |
+| 인증 | JWT (`Authorization: Bearer {JWT}`) |
+| 설명 | 기록 상세 — 목록과 동일한 요약 + **실제 달린 경로 좌표(`track`)** 포함. "내가 달린 경로" 지도 표시용 |
+
+**요청 (Path)**
+
+| 파라미터 | 타입 | 필수 | 설명 |
+|----------|------|------|------|
+| `runId` | long | ✓ | 기록 ID |
+
+**응답 (`data`)** — `POST /runs` 응답 필드 + `track`
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `track` | array | 실제 달린 GPS 경로 `[{lat, lng}, ...]` — 저장하지 않았으면 빈 배열 |
+
+```json
+{ "success": true, "message": "ok",
+  "data": { "runId": 1,
+    "course": { "sectionId": "2-2", "courseName": "2코스", "sectionName": "2-2 구간" },
+    "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
+    "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410,
+    "pointCount": 2, "track": [ { "lat": 35.1537, "lng": 129.1185 }, { "lat": 35.1540, "lng": 129.1190 } ],
+    "createdAt": "2026-07-20T08:10:05" } }
+```
+
+- 에러: `401`(미인증), `404`(없는 기록이거나 남의 기록)
+
+### DELETE /runs/{runId}
+
+| 항목 | 값 |
+|------|-----|
+| URL | `DELETE /runs/{runId}` |
+| 인증 | JWT (`Authorization: Bearer {JWT}`) |
+| 설명 | 기록 삭제 (오입력 정리용) |
+
+**요청 (Path)**: `GET /runs/{runId}`와 동일
+
+**응답**: `data` 없음
+
+```json
+{ "success": true, "message": "ok", "data": null }
+```
+
+- 에러: `401`(미인증), `404`(없는 기록이거나 남의 기록)
 
 ---
 
@@ -826,3 +973,4 @@
 | 2026-07 | 프로필 이미지 업로드 API(`POST /users/me/profile-image`) 추가 — S3 저장, jpg·png·webp 5MB 제한, 기존 자체 업로드 이미지는 교체 시 삭제 |
 | 2026-07 | 즐겨찾기(Favorite) API 추가 — 구간 단위 등록/해제/목록, 등록·해제 멱등 처리, `course_favorite` 테이블 신설. `GET /courses`에 `favorite` 필드 추가 (JWT 선택 — 있으면 즐겨찾기 반영, 없으면 false) |
 | 2026-07 | 읽기용 명세 페이지 신설 — 이 문서를 웹 페이지로 정리해 `{Base URL}/docs/`에서 서빙 (`static/docs/index.html`, 프론트 공유용) |
+| 2026-07 | 러닝 기록(Run) API 추가 — 저장/목록/상세/삭제, `running_record` 테이블 신설. 구간 러닝(sectionId)과 자유 러닝 모두 지원, GPS 경로는 선택 저장(목록은 요약만·상세에서 경로 반환), 평균 페이스 서버 계산 |
