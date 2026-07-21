@@ -6,6 +6,7 @@ import com.poporun.popo_run.common.exception.ErrorCode;
 import com.poporun.popo_run.course.entity.Course;
 import com.poporun.popo_run.course.repository.CourseRepository;
 import com.poporun.popo_run.run.dto.RunCreateRequest;
+import com.poporun.popo_run.run.dto.RunCreateResponse;
 import com.poporun.popo_run.run.dto.RunDetailResponse;
 import com.poporun.popo_run.run.dto.RunResponse;
 import com.poporun.popo_run.run.dto.TrackPoint;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -75,27 +77,39 @@ class RunServiceTest {
                 .build();
     }
 
-    @Test
-    void 구간_러닝_기록을_저장하면_코스_정보와_페이스가_응답에_포함된다() {
-        when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
-        when(runningRecordRepository.save(any(RunningRecord.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        RunResponse response = runService.createRun(1L, request("2-2", null));
-
-        assertEquals("2-2", response.course().sectionId());
-        assertEquals("2코스", response.course().courseName());
-        // 2130초 / 5.2km = 409.6... → 반올림 410초/km
-        assertEquals(410, response.paceSecondsPerKm());
-        assertEquals(0, response.pointCount());
+    // save가 DB에서 id를 채워 반환하는 상황을 재현 (기록 엔티티의 id는 생성 전략이라 리플렉션으로 주입)
+    private void stubSaveReturnsId(long id) {
+        when(runningRecordRepository.save(any(RunningRecord.class))).thenAnswer(inv -> {
+            RunningRecord saved = inv.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", id);
+            return saved;
+        });
     }
 
     @Test
-    void 자유_러닝은_구간_없이_저장되고_코스는_null이다() {
-        when(runningRecordRepository.save(any(RunningRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+    void 구간_러닝_기록을_저장하고_runId를_반환한다() {
+        when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
+        stubSaveReturnsId(42L);
 
-        RunResponse response = runService.createRun(1L, request(null, null));
+        RunCreateResponse response = runService.createRun(1L, request("2-2", null));
 
-        assertNull(response.course());
+        assertEquals(42L, response.runId());
+        ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
+        verify(runningRecordRepository).save(captor.capture());
+        RunningRecord saved = captor.getValue();
+        assertEquals(1L, saved.getUserId());
+        assertEquals("2-2", saved.getSectionId());
+        assertEquals(5200, saved.getDistanceMeters());
+        assertEquals(0, saved.getPointCount());
+    }
+
+    @Test
+    void 자유_러닝은_구간_없이_저장된다() {
+        stubSaveReturnsId(7L);
+
+        RunCreateResponse response = runService.createRun(1L, request(null, null));
+
+        assertEquals(7L, response.runId());
         verify(courseRepository, never()).findById(any());
         ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
         verify(runningRecordRepository).save(captor.capture());
@@ -116,38 +130,34 @@ class RunServiceTest {
     @Test
     void 경로를_보내면_JSON으로_저장되고_pointCount가_설정된다() {
         when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
-        when(runningRecordRepository.save(any(RunningRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+        stubSaveReturnsId(1L);
         List<TrackPoint> track = List.of(new TrackPoint(35.1537, 129.1185), new TrackPoint(35.1540, 129.1190));
 
-        RunResponse response = runService.createRun(1L, request("2-2", track));
+        runService.createRun(1L, request("2-2", track));
 
-        assertEquals(2, response.pointCount());
         ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
         verify(runningRecordRepository).save(captor.capture());
+        assertEquals(2, captor.getValue().getPointCount());
         assertTrue(captor.getValue().getTrackJson().contains("35.1537"));
     }
 
     @Test
-    void 거리가_0이면_페이스는_null이다() {
-        when(runningRecordRepository.save(any(RunningRecord.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        RunResponse response = runService.createRun(1L,
-                new RunCreateRequest(null, STARTED, ENDED, 0, 600, null));
-
-        assertNull(response.paceSecondsPerKm());
-    }
-
-    @Test
-    void 내_기록_목록을_코스_정보와_함께_최신순으로_반환한다() {
+    void 내_기록_목록을_코스_정보와_페이스와_함께_최신순으로_반환한다() {
+        RunningRecord zeroDistance = RunningRecord.builder()
+                .userId(1L).startedAt(STARTED).endedAt(ENDED)
+                .distanceMeters(0).durationSeconds(600).pointCount(0).build();
         when(runningRecordRepository.findByUserIdOrderByStartedAtDesc(1L))
-                .thenReturn(List.of(record(1L, "2-2", null), record(1L, null, null)));
+                .thenReturn(List.of(record(1L, "2-2", null), zeroDistance));
         when(courseRepository.findAllById(List.of("2-2"))).thenReturn(List.of(course("2-2")));
 
         List<RunResponse> responses = runService.getRuns(1L);
 
         assertEquals(2, responses.size());
         assertEquals("2-2", responses.get(0).course().sectionId());
+        // 2130초 / 5.2km = 409.6... → 반올림 410초/km
+        assertEquals(410, responses.get(0).paceSecondsPerKm());
         assertNull(responses.get(1).course());
+        assertNull(responses.get(1).paceSecondsPerKm());  // 거리 0이면 페이스 계산 불가
     }
 
     @Test

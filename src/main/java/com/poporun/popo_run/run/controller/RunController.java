@@ -2,6 +2,7 @@ package com.poporun.popo_run.run.controller;
 
 import com.poporun.popo_run.common.response.ApiResponse;
 import com.poporun.popo_run.run.dto.RunCreateRequest;
+import com.poporun.popo_run.run.dto.RunCreateResponse;
 import com.poporun.popo_run.run.dto.RunDetailResponse;
 import com.poporun.popo_run.run.dto.RunResponse;
 import com.poporun.popo_run.run.service.RunService;
@@ -31,10 +32,10 @@ public class RunController {
     @Operation(summary = "러닝 기록 저장",
             description = "러닝 종료 시 결과를 저장합니다. sectionId가 있으면 갈맷길 구간 러닝(없는 구간이면 404), "
                     + "없으면 자유 러닝으로 저장됩니다. track(실제 달린 GPS 경로)은 선택입니다. "
-                    + "평균 페이스(초/km)는 서버가 계산해 응답에 포함합니다.")
+                    + "요약 화면은 앱이 가진 값으로 그리므로 응답은 생성된 기록의 runId만 반환합니다.")
     @PostMapping
-    public ApiResponse<RunResponse> createRun(@AuthenticationPrincipal Long userId,
-                                              @Valid @RequestBody RunCreateRequest request) {
+    public ApiResponse<RunCreateResponse> createRun(@AuthenticationPrincipal Long userId,
+                                                    @Valid @RequestBody RunCreateRequest request) {
         return ApiResponse.ok(runService.createRun(userId, request));
     }
 
