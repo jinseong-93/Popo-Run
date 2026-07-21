@@ -31,12 +31,13 @@ public class RunService {
     private final CourseRepository courseRepository;
     private final ObjectMapper objectMapper;
 
-    // 기록 저장 — sectionId가 있으면 구간 존재 검증(없으면 404), 없으면 자유 러닝
+    // 기록 저장 — sectionId가 있으면 구간 존재 검증(없으면 404), 없으면 자유 러닝.
+    // 요약 화면은 앱이 가진 값으로 그리므로 저장 결과를 응답으로 돌려주지 않는다.
     @Transactional
-    public RunResponse createRun(Long userId, RunCreateRequest request) {
+    public void createRun(Long userId, RunCreateRequest request) {
         Course course = findCourse(request.sectionId());
         List<TrackPoint> track = request.track();
-        RunningRecord record = runningRecordRepository.save(RunningRecord.builder()
+        runningRecordRepository.save(RunningRecord.builder()
                 .userId(userId)
                 .sectionId(course == null ? null : course.getSectionId())
                 .startedAt(request.startedAt())
@@ -46,7 +47,6 @@ public class RunService {
                 .pointCount(track == null ? 0 : track.size())
                 .trackJson(toJson(track))
                 .build());
-        return RunResponse.of(record, course);
     }
 
     // 내 기록 목록 (최신 시작 시각순, 경로 좌표 제외)

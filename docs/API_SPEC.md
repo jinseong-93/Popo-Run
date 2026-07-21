@@ -457,7 +457,7 @@
 |------|-----|
 | URL | `POST /runs` |
 | 인증 | JWT (`Authorization: Bearer {JWT}`) |
-| 설명 | 러닝 종료 시 결과 저장. 평균 페이스(초/km)는 서버가 계산해 응답에 포함 |
+| 설명 | 러닝 종료 시 결과 저장. **응답은 성공 여부만** — 요약 화면은 앱이 러닝 중 가지고 있던 값으로 그리므로 저장 결과를 되돌려주지 않음 |
 
 **요청 (Body)**
 
@@ -477,29 +477,10 @@
   "track": [ { "lat": 35.1537, "lng": 129.1185 }, { "lat": 35.1540, "lng": 129.1190 } ] }
 ```
 
-**응답 (`data`)**
-
-| 필드 | 타입 | 설명 |
-|------|------|------|
-| `runId` | long | 기록 ID |
-| `course` | object | 달린 구간의 코스 정보 — **자유 러닝이면 null** |
-| `course.sectionId` | string | 코스-구간 식별자 (예: `2-2`) |
-| `course.courseName` | string | 코스명 (예: `2코스`) |
-| `course.sectionName` | string | 구간명 (예: `2-2 구간`) |
-| `startedAt` / `endedAt` | string | 러닝 시작/종료 시각 |
-| `distanceMeters` | int | 총 거리(m) |
-| `durationSeconds` | int | 운동 시간(초) |
-| `paceSecondsPerKm` | int | 평균 페이스(초/km, 서버 계산) — **거리가 0이면 null** |
-| `pointCount` | int | 저장된 경로 좌표 개수 (경로 미전송 시 0) |
-| `createdAt` | string | 기록 저장 시각 |
+**응답**: `data` 없음
 
 ```json
-{ "success": true, "message": "ok",
-  "data": { "runId": 1,
-    "course": { "sectionId": "2-2", "courseName": "2코스", "sectionName": "2-2 구간" },
-    "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
-    "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410,
-    "pointCount": 2, "createdAt": "2026-07-20T08:10:05" } }
+{ "success": true, "message": "ok", "data": null }
 ```
 
 - 에러: `400`(필수값 누락·음수·종료가 시작보다 이르면·좌표 5만 개 초과), `401`(미인증), `404`(없는 구간)
@@ -514,7 +495,21 @@
 
 **요청**: 파라미터 없음 (헤더의 JWT로 사용자 식별)
 
-**응답 (`data` = 배열)** — 항목 필드는 `POST /runs` 응답과 동일 (`track` 없음)
+**응답 (`data` = 배열, 항목 필드)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `runId` | long | 기록 ID (상세·삭제에 사용) |
+| `course` | object | 달린 구간의 코스 정보 — **자유 러닝이면 null** |
+| `course.sectionId` | string | 코스-구간 식별자 (예: `2-2`) |
+| `course.courseName` | string | 코스명 (예: `2코스`) |
+| `course.sectionName` | string | 구간명 (예: `2-2 구간`) |
+| `startedAt` / `endedAt` | string | 러닝 시작/종료 시각 |
+| `distanceMeters` | int | 총 거리(m) |
+| `durationSeconds` | int | 운동 시간(초) |
+| `paceSecondsPerKm` | int | 평균 페이스(초/km, 서버 계산) — **거리가 0이면 null** |
+| `pointCount` | int | 저장된 경로 좌표 개수 (경로 미전송 시 0) |
+| `createdAt` | string | 기록 저장 시각 |
 
 ```json
 { "success": true, "message": "ok",
@@ -546,7 +541,7 @@
 |----------|------|------|------|
 | `runId` | long | ✓ | 기록 ID |
 
-**응답 (`data`)** — `POST /runs` 응답 필드 + `track`
+**응답 (`data`)** — `GET /runs` 항목 필드 + `track`
 
 | 필드 | 타입 | 설명 |
 |------|------|------|
@@ -974,3 +969,4 @@
 | 2026-07 | 즐겨찾기(Favorite) API 추가 — 구간 단위 등록/해제/목록, 등록·해제 멱등 처리, `course_favorite` 테이블 신설. `GET /courses`에 `favorite` 필드 추가 (JWT 선택 — 있으면 즐겨찾기 반영, 없으면 false) |
 | 2026-07 | 읽기용 명세 페이지 신설 — 이 문서를 웹 페이지로 정리해 `{Base URL}/docs/`에서 서빙 (`static/docs/index.html`, 프론트 공유용) |
 | 2026-07 | 러닝 기록(Run) API 추가 — 저장/목록/상세/삭제, `running_record` 테이블 신설. 구간 러닝(sectionId)과 자유 러닝 모두 지원, GPS 경로는 선택 저장(목록은 요약만·상세에서 경로 반환), 평균 페이스 서버 계산 |
+| 2026-07 | 러닝 기록 저장(`POST /runs`) 응답을 성공 여부만(`data: null`)으로 축소 — 요약 화면은 앱이 가진 값으로 그린다는 프론트 협의 반영. 목록·상세 응답은 그대로 |

@@ -76,26 +76,24 @@ class RunServiceTest {
     }
 
     @Test
-    void 구간_러닝_기록을_저장하면_코스_정보와_페이스가_응답에_포함된다() {
+    void 구간_러닝_기록을_저장한다() {
         when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
-        when(runningRecordRepository.save(any(RunningRecord.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        RunResponse response = runService.createRun(1L, request("2-2", null));
+        runService.createRun(1L, request("2-2", null));
 
-        assertEquals("2-2", response.course().sectionId());
-        assertEquals("2코스", response.course().courseName());
-        // 2130초 / 5.2km = 409.6... → 반올림 410초/km
-        assertEquals(410, response.paceSecondsPerKm());
-        assertEquals(0, response.pointCount());
+        ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
+        verify(runningRecordRepository).save(captor.capture());
+        RunningRecord saved = captor.getValue();
+        assertEquals(1L, saved.getUserId());
+        assertEquals("2-2", saved.getSectionId());
+        assertEquals(5200, saved.getDistanceMeters());
+        assertEquals(0, saved.getPointCount());
     }
 
     @Test
-    void 자유_러닝은_구간_없이_저장되고_코스는_null이다() {
-        when(runningRecordRepository.save(any(RunningRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+    void 자유_러닝은_구간_없이_저장된다() {
+        runService.createRun(1L, request(null, null));
 
-        RunResponse response = runService.createRun(1L, request(null, null));
-
-        assertNull(response.course());
         verify(courseRepository, never()).findById(any());
         ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
         verify(runningRecordRepository).save(captor.capture());
@@ -116,38 +114,33 @@ class RunServiceTest {
     @Test
     void 경로를_보내면_JSON으로_저장되고_pointCount가_설정된다() {
         when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
-        when(runningRecordRepository.save(any(RunningRecord.class))).thenAnswer(inv -> inv.getArgument(0));
         List<TrackPoint> track = List.of(new TrackPoint(35.1537, 129.1185), new TrackPoint(35.1540, 129.1190));
 
-        RunResponse response = runService.createRun(1L, request("2-2", track));
+        runService.createRun(1L, request("2-2", track));
 
-        assertEquals(2, response.pointCount());
         ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
         verify(runningRecordRepository).save(captor.capture());
+        assertEquals(2, captor.getValue().getPointCount());
         assertTrue(captor.getValue().getTrackJson().contains("35.1537"));
     }
 
     @Test
-    void 거리가_0이면_페이스는_null이다() {
-        when(runningRecordRepository.save(any(RunningRecord.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        RunResponse response = runService.createRun(1L,
-                new RunCreateRequest(null, STARTED, ENDED, 0, 600, null));
-
-        assertNull(response.paceSecondsPerKm());
-    }
-
-    @Test
-    void 내_기록_목록을_코스_정보와_함께_최신순으로_반환한다() {
+    void 내_기록_목록을_코스_정보와_페이스와_함께_최신순으로_반환한다() {
+        RunningRecord zeroDistance = RunningRecord.builder()
+                .userId(1L).startedAt(STARTED).endedAt(ENDED)
+                .distanceMeters(0).durationSeconds(600).pointCount(0).build();
         when(runningRecordRepository.findByUserIdOrderByStartedAtDesc(1L))
-                .thenReturn(List.of(record(1L, "2-2", null), record(1L, null, null)));
+                .thenReturn(List.of(record(1L, "2-2", null), zeroDistance));
         when(courseRepository.findAllById(List.of("2-2"))).thenReturn(List.of(course("2-2")));
 
         List<RunResponse> responses = runService.getRuns(1L);
 
         assertEquals(2, responses.size());
         assertEquals("2-2", responses.get(0).course().sectionId());
+        // 2130초 / 5.2km = 409.6... → 반올림 410초/km
+        assertEquals(410, responses.get(0).paceSecondsPerKm());
         assertNull(responses.get(1).course());
+        assertNull(responses.get(1).paceSecondsPerKm());  // 거리 0이면 페이스 계산 불가
     }
 
     @Test
