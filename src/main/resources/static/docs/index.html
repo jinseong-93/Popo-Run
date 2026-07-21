@@ -494,7 +494,7 @@
 
 <section class="ep" id="runs-create">
   <div class="ep-head"><span class="m post">POST</span><span class="path">/runs</span><span class="chip jwt">JWT</span></div>
-  <p class="desc">러닝 종료 시 결과를 저장합니다. <b>응답은 성공 여부만</b> — 요약 화면은 앱이 러닝 중 가지고 있던 값으로 그리므로 저장 결과를 되돌려주지 않습니다.</p>
+  <p class="desc">러닝 종료 시 결과를 저장합니다. 응답은 <b>생성된 기록의 <code>runId</code>만</b> 반환 — 요약 화면은 앱이 러닝 중 가지고 있던 값으로 그리므로 저장 결과 전체를 되돌려주지 않습니다.</p>
   <h4 class="sec">요청 Body</h4>
   <div class="tblwrap"><table>
     <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
@@ -509,8 +509,12 @@
   "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
   "distanceMeters": 5200, "durationSeconds": 2130,
   "track": [ { "lat": 35.1537, "lng": 129.1185 }, { "lat": 35.1540, "lng": 129.1190 } ] }</pre>
-  <h4 class="sec">응답 <span class="light">— data 없음</span></h4>
-  <pre>{ "success": true, "message": "ok", "data": null }</pre>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">runId</td><td class="t">long</td><td>저장된 기록 ID (상세 조회·삭제에 사용)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok", "data": { "runId": 1 } }</pre>
   <p class="errors"><b>에러</b> — <code>400</code> 필수값 누락·음수·종료가 시작보다 이름·좌표 5만 개 초과 · <code>401</code> 미인증 · <code>404</code> 없는 구간</p>
 </section>
 

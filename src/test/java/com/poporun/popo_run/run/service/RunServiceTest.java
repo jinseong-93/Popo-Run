@@ -6,6 +6,7 @@ import com.poporun.popo_run.common.exception.ErrorCode;
 import com.poporun.popo_run.course.entity.Course;
 import com.poporun.popo_run.course.repository.CourseRepository;
 import com.poporun.popo_run.run.dto.RunCreateRequest;
+import com.poporun.popo_run.run.dto.RunCreateResponse;
 import com.poporun.popo_run.run.dto.RunDetailResponse;
 import com.poporun.popo_run.run.dto.RunResponse;
 import com.poporun.popo_run.run.dto.TrackPoint;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -75,12 +77,23 @@ class RunServiceTest {
                 .build();
     }
 
+    // save가 DB에서 id를 채워 반환하는 상황을 재현 (기록 엔티티의 id는 생성 전략이라 리플렉션으로 주입)
+    private void stubSaveReturnsId(long id) {
+        when(runningRecordRepository.save(any(RunningRecord.class))).thenAnswer(inv -> {
+            RunningRecord saved = inv.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", id);
+            return saved;
+        });
+    }
+
     @Test
-    void 구간_러닝_기록을_저장한다() {
+    void 구간_러닝_기록을_저장하고_runId를_반환한다() {
         when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
+        stubSaveReturnsId(42L);
 
-        runService.createRun(1L, request("2-2", null));
+        RunCreateResponse response = runService.createRun(1L, request("2-2", null));
 
+        assertEquals(42L, response.runId());
         ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
         verify(runningRecordRepository).save(captor.capture());
         RunningRecord saved = captor.getValue();
@@ -92,8 +105,11 @@ class RunServiceTest {
 
     @Test
     void 자유_러닝은_구간_없이_저장된다() {
-        runService.createRun(1L, request(null, null));
+        stubSaveReturnsId(7L);
 
+        RunCreateResponse response = runService.createRun(1L, request(null, null));
+
+        assertEquals(7L, response.runId());
         verify(courseRepository, never()).findById(any());
         ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
         verify(runningRecordRepository).save(captor.capture());
@@ -114,6 +130,7 @@ class RunServiceTest {
     @Test
     void 경로를_보내면_JSON으로_저장되고_pointCount가_설정된다() {
         when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
+        stubSaveReturnsId(1L);
         List<TrackPoint> track = List.of(new TrackPoint(35.1537, 129.1185), new TrackPoint(35.1540, 129.1190));
 
         runService.createRun(1L, request("2-2", track));
