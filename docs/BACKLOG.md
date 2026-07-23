@@ -29,9 +29,9 @@
   - 해결: `scripts/db-backup.sh` — mysqldump→gzip→**비공개** S3 버킷(`poporun-db-backup`) 일일 업로드(root 크론 04:00), 보관 7일(라이프사이클). 절차는 `docs/OPS_GUIDE.md` "DB 백업 / 복원".
   - ⚠️ 기존 `runimages` 버킷은 읽기 공개라 회원정보 노출 위험 → 별도 비공개 버킷으로 확정.
 
-- [ ] **외부 헬스체크 모니터링**
+- [x] **외부 헬스체크 모니터링** — ✅ 2026-07-23 완료 (Down/Up 알림 실검증)
   - 문제: 서버가 죽어도 알림이 없음 (심사 기간 무중단 필요).
-  - 해결안: UptimeRobot 등 무료 모니터로 `/health` 5분 간격 호출 + 이메일 알림. 비용 0원.
+  - 해결: UptimeRobot 무료 플랜 Keyword 모니터로 `/health`(키워드 `success`)를 5분 간격 감시 → Down/Up 이메일 알림. 설정·검증 이력은 `docs/OPS_GUIDE.md` "외부 헬스체크 모니터링".
 
 ## 우선순위 4 — 개발 환경 (여유 있을 때)
 

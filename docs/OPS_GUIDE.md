@@ -202,6 +202,34 @@ gunzip < /tmp/poporun_YYYYMMDD_HHMM.sql.gz | sudo mariadb poporun
 
 ---
 
+## 외부 헬스체크 모니터링 (UptimeRobot)
+
+> 서버가 죽어도 알아챌 방법이 없던 문제(심사 기간 무중단 필요)를 무료 외부 모니터로 해결. `GET /health`를 5분마다 감시하고, 장애/복구 시 이메일로 알린다. 감시 서버가 우리 인프라 밖(외부)에 있어 EC2가 통째로 죽어도 알림이 온다.
+
+| 항목 | 값 |
+|------|-----|
+| 서비스 | UptimeRobot (무료 플랜, 비용 0) |
+| 모니터 종류 | Keyword monitoring |
+| 감시 URL | `https://popo-run.ddns.net/health` |
+| 키워드 | `success` (정상 응답 `{"success":true,...}`에 항상 존재) |
+| 알림 조건 | **키워드가 없을 때**(keyword doesn't exist) 장애로 간주 |
+| 감시 주기 | 5분 (무료 플랜 최소 간격) |
+| 알림 채널 | 이메일 (`rlawlstjd910@gmail.com`) — Down / Up 양쪽 |
+
+### 동작 원리
+
+- 정상: `/health`가 `200` + 본문에 `success` → 키워드 존재 → Up(초록)
+- 장애: 앱이 죽으면 Nginx가 `502`를 반환(본문에 `success` 없음) → 키워드 없음 → Down 알림
+- HTTP 상태코드가 아니라 **본문 키워드**로 판정하므로, 200이지만 엉뚱한 페이지가 뜨는 경우까지 걸러낸다.
+
+### 검증 이력 (2026-07-23)
+
+`sudo systemctl stop popo-run`으로 앱을 내려 실제 장애를 재현 → **5분 5초 만에 Down 감지 + 이메일 도착**, `start` 후 다음 체크에서 Up 복구 + 복구 이메일 도착. 양방향 알림 정상 확인.
+
+> 알림이 안 오는 것 같으면: UptimeRobot 대시보드에서 모니터가 초록인지, 키워드 조건이 "doesn't exist"인지, 이메일 알림 채널이 체크됐는지 확인. (조건이 "exists"면 정상일 때 알림이 오고 장애 때 조용해지므로 정반대로 동작한다.)
+
+---
+
 ## EC2 리소스 확인
 
 ```bash
