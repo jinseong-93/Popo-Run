@@ -24,9 +24,9 @@
 
 ## 우선순위 3 — 인프라/운영 (반나절 내외)
 
-- [ ] **DB 백업** — 🔄 진행 중 (스크립트·문서 완료, 서버/AWS 반영 대기)
+- [x] **DB 백업** — ✅ 2026-07-23 완료 (PR #37, 운영 반영·검증 완료)
   - 문제: 백업이 전무. EC2 한 대에 앱+DB → 인스턴스 장애 시 회원·즐겨찾기·러닝 기록 전부 유실.
-  - 해결: `scripts/db-backup.sh` — mysqldump→gzip→**비공개** S3 버킷(`poporun-db-backup`) 일일 업로드, 보관 7일(라이프사이클). 절차는 `docs/OPS_GUIDE.md` "DB 백업 / 복원".
+  - 해결: `scripts/db-backup.sh` — mysqldump→gzip→**비공개** S3 버킷(`poporun-db-backup`) 일일 업로드(root 크론 04:00), 보관 7일(라이프사이클). 절차는 `docs/OPS_GUIDE.md` "DB 백업 / 복원".
   - ⚠️ 기존 `runimages` 버킷은 읽기 공개라 회원정보 노출 위험 → 별도 비공개 버킷으로 확정.
 
 - [ ] **외부 헬스체크 모니터링**
