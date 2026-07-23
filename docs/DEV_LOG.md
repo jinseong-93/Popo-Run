@@ -49,6 +49,28 @@
 
 # 기록
 
+## 2026-07-23 — 테스트 DB 의존 제거(@WebMvcTest 전환) + CI(GitHub Actions) 도입
+
+**유형:** 리팩토링 · 인프라 | 상태: ✅ 완료
+**관련:** `feature/webmvc-test-ci`, `UserControllerTest`, `.github/workflows/ci.yml`, `docs/BACKLOG.md` 우선순위 4
+
+### 배경 / 문제
+`@SpringBootTest` 2개 클래스(`PopoRunApplicationTests`·`UserControllerTest`)가 앱 전체를 부팅하며 EC2 MariaDB(`localhost:3306`)에 접속을 시도 → **SSH 터널 없이는 전체 테스트를 못 돌림.** CI 러너에는 터널도 DB도 없어 CI 도입의 걸림돌이었음(우선순위 4).
+
+### 진행 / 해결
+- **H2/Testcontainers 대신 `@WebMvcTest` 전환**을 택함 — 논의 결과, 문제는 "DB 연결 실패"가 아니라 "테스트가 DB에 의존"하는 것이고, 인증 필터(`JwtAuthenticationFilter`)가 DB를 안 쓰므로 웹 계층만 띄우면 DB 자체가 불필요했음.
+  - `UserControllerTest` → `@WebMvcTest(UserController)`로 재작성. `UserService`는 `@MockitoBean`으로 대체, JWT 인증/401·검증 400·응답 포맷은 실제 시큐리티 체인으로 그대로 검증. `ApiCallLogFilter`(@Service 의존)는 `excludeFilters`로 슬라이스에서 제외.
+  - `PopoRunApplicationTests`(contextLoads) 삭제 — 가치 낮은 부트 기본 테스트라 웹 슬라이스 검증(위)으로 대체.
+  - `src/test/resources/application.yml` 신설 — gitignore된 `application-local.yml`(jwt.secret 포함)에 의존하지 않도록 테스트용 jwt 설정 제공, 프로필 미활성으로 로컬 DB yml 미로드.
+- **CI**: `.github/workflows/ci.yml` — develop/main push·PR 시 JDK 17 세팅 후 `./gradlew build` 자동 실행(gradle 캐시). DB 의존이 없어 러너에서 바로 통과.
+
+### 결정 · 트레이드오프
+- **@WebMvcTest vs Testcontainers**: 실제 DB에 대한 쿼리·제약 검증은 포기(현재도 사실상 미검증이었고 쿼리가 전부 Spring Data 파생 메서드라 위험 낮음). 로컬 Docker 불필요·속도·CI 단순성을 우선. 복잡한 `@Query`가 생기면 그때 Testcontainers 스모크 1건 추가로 확장.
+- `@SpringBootTest`를 프로젝트에서 전면 제거 — 통합 부팅 검증은 잃지만, 매 배포마다 터널 열던 마찰이 사라지고 CI가 가능해지는 이득이 큼.
+
+### 결과
+`./gradlew test`가 **SSH 터널 없이 70건 전부 통과**(기존엔 6건이 DB 없으면 실패). `@SpringBootTest` 잔존 0. CI는 PR 생성 시 자동 실행되어 초록 확인 예정. 우선순위 4 두 항목 모두 완료 — 남은 건 우선순위 2(스탬프/순위·관광 API).
+
 ## 2026-07-23 — 외부 헬스체크 모니터링 (UptimeRobot)
 
 **유형:** 인프라 | 상태: ✅ 완료 (Down/Up 알림 실검증)

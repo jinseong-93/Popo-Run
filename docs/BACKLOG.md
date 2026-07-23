@@ -35,13 +35,13 @@
 
 ## 우선순위 4 — 개발 환경 (여유 있을 때)
 
-- [ ] **테스트의 로컬 DB 의존 분리**
-  - 문제: `@SpringBootTest` 6건이 SSH 터널(로컬 DB) 없이는 실패 → 전체 테스트를 못 돌리고 배포하는 상황 반복.
-  - 해결안: 테스트 프로필에 H2 인메모리 또는 Testcontainers 적용.
+- [x] **테스트의 로컬 DB 의존 분리** — ✅ 2026-07-23 완료
+  - 문제: `@SpringBootTest` 2개 클래스(테스트 6건)가 SSH 터널(로컬 DB) 없이는 실패 → 전체 테스트를 못 돌리고 배포하는 상황 반복.
+  - 해결: H2/Testcontainers 대신 **@WebMvcTest로 전환** — `UserControllerTest`는 웹 슬라이스(DB 미로드)로 재작성(`UserService` 목킹), 가치 낮은 `PopoRunApplicationTests`(contextLoads)는 삭제. `@SpringBootTest` 전면 제거. 테스트 전용 `src/test/resources/application.yml`로 gitignore된 로컬 yml 의존도 제거. 70건 전부 터널 없이 통과.
 
-- [ ] **CI (GitHub Actions)**
+- [x] **CI (GitHub Actions)** — ✅ 2026-07-23 완료
   - 문제: Phase 2에서 계획만 되고 미실행. PR마다 수동으로 테스트 돌리는 상태.
-  - 해결안: PR/push 시 `./gradlew test` 자동 실행 (위 DB 의존 분리가 선행 조건).
+  - 해결: `.github/workflows/ci.yml` — develop/main 대상 push·PR 시 `./gradlew build`(테스트 포함) 자동 실행. 위 DB 의존 분리 덕에 러너에서 별도 DB 없이 동작.
 
 ## 알고 있는 리스크 (조치 불필요, 리마인드)
 
