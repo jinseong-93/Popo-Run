@@ -2,9 +2,12 @@ package com.poporun.popo_run.user.service;
 
 import com.poporun.popo_run.common.exception.BusinessException;
 import com.poporun.popo_run.common.exception.ErrorCode;
+import com.poporun.popo_run.favorite.repository.CourseFavoriteRepository;
+import com.poporun.popo_run.run.repository.RunningRecordRepository;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
 import com.poporun.popo_run.user.entity.User;
+import com.poporun.popo_run.user.repository.DeviceRepository;
 import com.poporun.popo_run.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,6 +23,8 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -31,6 +36,15 @@ class UserServiceTest {
 
     @Mock
     private ProfileImageS3Uploader profileImageS3Uploader;
+
+    @Mock
+    private DeviceRepository deviceRepository;
+
+    @Mock
+    private CourseFavoriteRepository courseFavoriteRepository;
+
+    @Mock
+    private RunningRecordRepository runningRecordRepository;
 
     @InjectMocks
     private UserService userService;
@@ -120,5 +134,32 @@ class UserServiceTest {
                 () -> userService.updateProfileImage(99L, image));
 
         assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+    }
+
+    @Test
+    void 회원_탈퇴시_자식데이터와_프로필이미지_계정을_모두_삭제한다() {
+        User user = user();
+        user.updateProfileImage("https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        userService.deleteMe(1L);
+
+        verify(deviceRepository).deleteByUserId(1L);
+        verify(courseFavoriteRepository).deleteByUserId(1L);
+        verify(runningRecordRepository).deleteByUserId(1L);
+        verify(profileImageS3Uploader).deleteIfOwned("https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg");
+        verify(userRepository).delete(user);
+    }
+
+    @Test
+    void 탈퇴_시_없는_유저면_NOT_FOUND_예외가_발생하고_아무것도_삭제하지_않는다() {
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+
+        BusinessException e = assertThrows(BusinessException.class,
+                () -> userService.deleteMe(99L));
+
+        assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+        verify(deviceRepository, never()).deleteByUserId(any());
+        verify(userRepository, never()).delete(any());
     }
 }

@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -51,5 +52,14 @@ public class UserController {
     public ApiResponse<UserMeResponse> updateProfileImage(@AuthenticationPrincipal Long userId,
                                                           @RequestPart("image") MultipartFile image) {
         return ApiResponse.ok(userService.updateProfileImage(userId, image));
+    }
+
+    @Operation(summary = "회원 탈퇴",
+            description = "계정과 관련 데이터(디바이스·즐겨찾기·러닝 기록·프로필 이미지)를 모두 삭제합니다. "
+                    + "복구 불가. 탈퇴 후 같은 카카오로 다시 로그인하면 신규 회원으로 가입됩니다.")
+    @DeleteMapping("/me")
+    public ApiResponse<Void> deleteMe(@AuthenticationPrincipal Long userId) {
+        userService.deleteMe(userId);
+        return ApiResponse.ok();
     }
 }

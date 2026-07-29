@@ -8,4 +8,6 @@ import java.util.Optional;
 public interface DeviceRepository extends JpaRepository<Device, Long> {
 
     Optional<Device> findByUserId(Long userId);
+
+    void deleteByUserId(Long userId);
 }

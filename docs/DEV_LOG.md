@@ -49,6 +49,28 @@
 
 # 기록
 
+## 2026-07-29 — 회원 탈퇴 API (완전 삭제)
+
+**유형:** 기능 | 상태: ✅ 완료 (로컬 실검증)
+**관련:** `feature/user-withdrawal`, `user/`(UserController·UserService), `docs/API_SPEC.md`, `/docs/`
+
+### 배경 / 문제
+프론트 요청으로 회원 탈퇴 API가 필요. 앱스토어 정책·개인정보보호법상 탈퇴(개인정보 파기) 기능은 필수. 소프트 삭제(컬럼 표시) vs 완전 삭제를 검토.
+
+### 결정 · 트레이드오프
+- **완전 삭제(hard delete) 채택.** 탈퇴는 개인정보 파기가 원칙이고, 우리는 법정 보존 의무 데이터가 없음. 소프트 삭제는 (a)PII를 남기면 취지에 어긋나고 (b)`kakao_id` 유니크 제약 때문에 재가입 시 충돌 처리가 필요하며 (c)모든 조회에 `deleted_at IS NULL` 필터가 붙어 실수 여지가 큼. 공모전 규모에선 복구·통계·재가입방지 니즈도 없어 완전 삭제가 단순하고 정확.
+- 카카오 unlink는 이번 범위에서 제외(선택) — 탈퇴 시점 카카오 토큰/어드민키가 필요하고, 우리 데이터 삭제만으로 기능상 충분(재로그인 시 신규 가입).
+
+### 진행 / 해결
+- `DELETE /users/me`(JWT) 신설. `UserService.deleteMe`가 한 트랜잭션에서 **자식 데이터 먼저** 삭제 후 계정 삭제: devices → course_favorite → running_record → (S3 프로필 이미지) → users.
+- **삭제 순서 주의**: `devices`는 `@ManyToOne`+`@JoinColumn(user_id)`이라 users에 대한 실제 FK 제약이 있어 유저보다 먼저 지워야 함. 즐겨찾기·러닝 기록은 plain userId 컬럼이라 FK는 없지만 동일하게 먼저 정리.
+- 프로필 이미지는 기존 `deleteIfOwned`(우리 S3 버킷 URL만 삭제, 외부/카카오 URL 무시) 재사용. 각 리포지토리에 `deleteByUserId` 파생 메서드 추가.
+
+### 결과
+- 단위 테스트: `UserServiceTest`(삭제 대상 전부 호출·없는 유저 404) + `UserControllerTest`(@WebMvcTest — 탈퇴 200, 미인증 401) 추가. 전체 70+건 터널 없이 통과.
+- **로컬 실검증**(SSH 터널 + 로컬 서버): 테스트 계정(userId 11)에 device 1행을 심고 즐겨찾기·러닝 기록 추가 → `DELETE /users/me` → **FK 에러 없이 성공**, DB 직접 확인 결과 devices·favorites·runs·users 전부 0. 탈퇴 후 같은 토큰 조회는 404, 재로그인은 신규 가입(userId 21, isNewUser: true)으로 정상.
+- 명세는 `docs/API_SPEC.md` 회원 섹션 + `/docs/` 갱신.
+
 ## 2026-07-23 — 테스트 DB 의존 제거(@WebMvcTest 전환) + CI(GitHub Actions) 도입
 
 **유형:** 리팩토링 · 인프라 | 상태: ✅ 완료

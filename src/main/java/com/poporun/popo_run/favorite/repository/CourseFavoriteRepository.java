@@ -11,5 +11,7 @@ public interface CourseFavoriteRepository extends JpaRepository<CourseFavorite, 
 
     void deleteByUserIdAndSectionId(Long userId, String sectionId);
 
+    void deleteByUserId(Long userId);
+
     List<CourseFavorite> findByUserIdOrderByCreatedAtDesc(Long userId);
 }
