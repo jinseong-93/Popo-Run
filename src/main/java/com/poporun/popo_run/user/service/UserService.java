@@ -2,9 +2,12 @@ package com.poporun.popo_run.user.service;
 
 import com.poporun.popo_run.common.exception.BusinessException;
 import com.poporun.popo_run.common.exception.ErrorCode;
+import com.poporun.popo_run.favorite.repository.CourseFavoriteRepository;
+import com.poporun.popo_run.run.repository.RunningRecordRepository;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
 import com.poporun.popo_run.user.entity.User;
+import com.poporun.popo_run.user.repository.DeviceRepository;
 import com.poporun.popo_run.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,6 +20,9 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final ProfileImageS3Uploader profileImageS3Uploader;
+    private final DeviceRepository deviceRepository;
+    private final CourseFavoriteRepository courseFavoriteRepository;
+    private final RunningRecordRepository runningRecordRepository;
 
     @Transactional(readOnly = true)
     public UserMeResponse getMe(Long userId) {
@@ -43,5 +49,19 @@ public class UserService {
         // 교체된 기존 이미지는 S3에서 정리 (우리 버킷 URL일 때만, 실패해도 무시)
         profileImageS3Uploader.deleteIfOwned(oldImageUrl);
         return UserMeResponse.from(user);
+    }
+
+    // 회원 탈퇴 — 개인정보 파기 원칙에 따라 완전 삭제. 자식 데이터를 먼저 지운 뒤 계정 삭제.
+    @Transactional
+    public void deleteMe(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        // devices는 user_id FK 제약이 있어 유저보다 먼저 삭제해야 함. 즐겨찾기·러닝 기록도 함께 정리.
+        deviceRepository.deleteByUserId(userId);
+        courseFavoriteRepository.deleteByUserId(userId);
+        runningRecordRepository.deleteByUserId(userId);
+        // 프로필 이미지가 우리 S3에 있으면 정리 (카카오 등 외부 URL은 무시, 실패해도 탈퇴는 진행)
+        profileImageS3Uploader.deleteIfOwned(user.getProfileImage());
+        userRepository.delete(user);
     }
 }

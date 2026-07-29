@@ -11,4 +11,6 @@ public interface RunningRecordRepository extends JpaRepository<RunningRecord, Lo
     List<RunningRecord> findByUserIdOrderByStartedAtDesc(Long userId);
 
     Optional<RunningRecord> findByIdAndUserId(Long id, Long userId);
+
+    void deleteByUserId(Long userId);
 }

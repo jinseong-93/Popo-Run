@@ -23,6 +23,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -103,5 +104,24 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.success").value(false));
         // 검증 실패는 컨트롤러 바인딩 단계라 서비스까지 도달하지 않는다
         verify(userService, never()).updateMe(any(), any());
+    }
+
+    @Test
+    void 회원_탈퇴를_호출하면_서비스를_호출하고_성공을_반환한다() throws Exception {
+        long userId = 1L;
+        String token = jwtProvider.createToken(userId);
+
+        mockMvc.perform(delete("/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+        verify(userService).deleteMe(userId);
+    }
+
+    @Test
+    void 토큰_없이_회원_탈퇴를_호출하면_401() throws Exception {
+        mockMvc.perform(delete("/users/me"))
+                .andExpect(status().isUnauthorized());
+        verify(userService, never()).deleteMe(any());
     }
 }
