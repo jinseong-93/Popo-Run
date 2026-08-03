@@ -22,7 +22,8 @@ public class AuthController {
     private final AuthService authService;
 
     @Operation(summary = "카카오 로그인",
-            description = "카카오 액세스 토큰을 검증해 JWT를 발급합니다. 신규면 가입, 기존이면 로그인.")
+            description = "카카오 액세스 토큰을 검증해 JWT를 발급합니다. 신규면 가입, 기존이면 로그인. "
+                    + "신규 가입에는 약관 동의(consents)가 필수이며, 없으면 400을 반환하므로 동의 화면을 띄우고 재요청하면 됩니다.")
     @PostMapping("/kakao")
     public ApiResponse<LoginResponse> kakaoLogin(@Valid @RequestBody KakaoLoginRequest request) {
         return ApiResponse.ok(authService.kakaoLogin(request));

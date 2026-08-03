@@ -36,6 +36,7 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         user.updateProfile(request.name(), request.email(), request.nickname());
+        user.updateMarketingConsent(request.marketingAgreed());
         return UserMeResponse.from(user);
     }
 

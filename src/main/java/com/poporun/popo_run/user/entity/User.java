@@ -38,6 +38,15 @@ public class User {
 
     private String profileImage;
 
+    // 약관 동의 시각 — 필수 3종은 가입 시 함께 기록, 마케팅(선택)은 미동의면 null
+    private LocalDateTime termsAgreedAt;
+
+    private LocalDateTime privacyAgreedAt;
+
+    private LocalDateTime locationAgreedAt;
+
+    private LocalDateTime marketingAgreedAt;
+
     @Column(nullable = false)
     private LocalDateTime lastLoginAt;
 
@@ -64,6 +73,23 @@ public class User {
 
     public void updateProfileImage(String profileImage) {
         this.profileImage = profileImage;
+    }
+
+    // 가입 시 약관 동의 기록 — 필수 3종은 동의해야만 가입되므로 함께 기록, 마케팅은 동의한 경우만
+    public void agreeConsents(boolean marketing) {
+        LocalDateTime now = LocalDateTime.now();
+        this.termsAgreedAt = now;
+        this.privacyAgreedAt = now;
+        this.locationAgreedAt = now;
+        this.marketingAgreedAt = marketing ? now : null;
+    }
+
+    // 마케팅 수신 동의는 가입 후에도 철회·재동의 가능 (미전송이면 변경 없음)
+    public void updateMarketingConsent(Boolean agreed) {
+        if (agreed == null) {
+            return;
+        }
+        this.marketingAgreedAt = agreed ? LocalDateTime.now() : null;
     }
 
     // 보낸 필드만 갱신 (null·빈 문자열은 무시)

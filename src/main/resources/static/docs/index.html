@@ -287,10 +287,22 @@
   <div class="tblwrap"><table>
     <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
     <tr><td class="f">accessToken</td><td class="t">string</td><td class="req">✓</td><td>카카오에서 발급받은 액세스 토큰</td></tr>
+    <tr><td class="f">consents</td><td class="t">object</td><td class="req">△</td><td>약관 동의. <b>신규 가입 시 필수</b>, 기존 회원이면 무시</td></tr>
     <tr><td class="f">deviceToken</td><td class="t">string</td><td class="req">–</td><td>푸시 알림용 디바이스 토큰(FCM/APNs). 없으면 디바이스 저장 생략</td></tr>
     <tr><td class="f">deviceOs</td><td class="t">string</td><td class="req">–</td><td>디바이스 OS (<code>ANDROID</code> | <code>IOS</code>)</td></tr>
   </table></div>
-  <pre>{ "accessToken": "카카오 액세스 토큰", "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }</pre>
+  <h4 class="sec">consents 객체</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">terms</td><td class="t">boolean</td><td class="req">✓</td><td>서비스 이용약관 동의 (<code>true</code>가 아니면 400)</td></tr>
+    <tr><td class="f">privacy</td><td class="t">boolean</td><td class="req">✓</td><td>개인정보 수집·이용 동의 (<code>true</code>가 아니면 400)</td></tr>
+    <tr><td class="f">location</td><td class="t">boolean</td><td class="req">✓</td><td>위치기반서비스 이용약관 동의 (<code>true</code>가 아니면 400)</td></tr>
+    <tr><td class="f">marketing</td><td class="t">boolean</td><td class="req">–</td><td>마케팅 정보 수신 동의 (선택). 가입 후 <code>PATCH /users/me</code>로 변경 가능</td></tr>
+  </table></div>
+  <pre>{ "accessToken": "카카오 액세스 토큰",
+  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false },
+  "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }</pre>
+  <div class="callout"><b>동의 흐름</b> — 둘 중 편한 쪽을 쓰세요. ① 로그인 전에 동의 화면을 띄우고 <code>consents</code>를 함께 전송(권장 — 왕복 1회). ② <code>consents</code> 없이 호출 → 신규 가입이면 <code>400</code>(<code>필수 약관에 동의해야 가입할 수 있습니다.</code>) → 동의 화면을 띄우고 <code>consents</code>를 담아 재요청. <b>기존 회원은 <code>consents</code> 없이 호출해도 정상 로그인</b>됩니다.</div>
   <h4 class="sec">응답 data</h4>
   <div class="tblwrap"><table>
     <tr><th>필드</th><th>타입</th><th>설명</th></tr>
@@ -302,7 +314,7 @@
   <pre>{ "success": true, "message": "ok",
   "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "포포러너", "isNewUser": true } }</pre>
   <p class="note">신규 가입 시 카카오가 주는 닉네임·이메일(동의 시)을 초기값으로 저장합니다. 온보딩 초기값은 <code>GET /users/me</code>로 조회하고, 입력 결과는 <code>PATCH /users/me</code>로 저장하면 됩니다.</p>
-  <p class="errors"><b>에러</b> — <code>401</code> 유효하지 않은 카카오 토큰 · <code>400</code> accessToken 누락 · <code>503</code> 카카오 API 장애·타임아웃</p>
+  <p class="errors"><b>에러</b> — <code>401</code> 유효하지 않은 카카오 토큰 · <code>400</code> accessToken 누락 · 신규 가입인데 <code>consents</code> 누락 · 필수 약관 미동의 · <code>503</code> 카카오 API 장애·타임아웃</p>
 </section>
 
 <section class="ep" id="auth-test-login">
@@ -334,28 +346,31 @@
     <tr><td class="f">name</td><td class="t">string</td><td>이름 (온보딩 입력 전이면 <code>null</code>)</td></tr>
     <tr><td class="f">email</td><td class="t">string</td><td>이메일 (카카오 동의 시 가입 때 초기값, 미입력이면 <code>null</code>)</td></tr>
     <tr><td class="f">profileImage</td><td class="t">string</td><td>프로필 이미지 URL</td></tr>
+    <tr><td class="f">marketingAgreed</td><td class="t">boolean</td><td>마케팅 정보 수신 동의 여부 (선택 약관, 마이페이지 토글용)</td></tr>
   </table></div>
   <pre>{ "success": true, "message": "ok",
   "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
-            "profileImage": "https://k.kakaocdn.net/.../profile.jpg" } }</pre>
+            "profileImage": "https://k.kakaocdn.net/.../profile.jpg", "marketingAgreed": false } }</pre>
   <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>404</code> 유저 없음</p>
 </section>
 
 <section class="ep" id="users-me-patch">
   <div class="ep-head"><span class="m patch">PATCH</span><span class="path">/users/me</span><span class="chip jwt">JWT</span></div>
-  <p class="desc">이름·이메일·닉네임 중 <b>보낸 필드만 갱신</b>합니다 (null·빈 문자열은 무시). 온보딩 기본정보 입력과 마이페이지 수정 모두 이 API를 사용합니다.</p>
+  <p class="desc">이름·이메일·닉네임·마케팅 동의 중 <b>보낸 필드만 갱신</b>합니다 (null·빈 문자열은 무시). 온보딩 기본정보 입력과 마이페이지 수정 모두 이 API를 사용합니다.</p>
   <h4 class="sec">요청 Body <span class="light">— 모든 필드 선택</span></h4>
   <div class="tblwrap"><table>
     <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
     <tr><td class="f">name</td><td class="t">string</td><td class="req">–</td><td>이름 (최대 50자)</td></tr>
     <tr><td class="f">email</td><td class="t">string</td><td class="req">–</td><td>이메일 (형식 검증, 최대 100자)</td></tr>
     <tr><td class="f">nickname</td><td class="t">string</td><td class="req">–</td><td>닉네임 (최대 50자)</td></tr>
+    <tr><td class="f">marketingAgreed</td><td class="t">boolean</td><td class="req">–</td><td>마케팅 정보 수신 동의/철회. 보내지 않으면 기존 상태 유지</td></tr>
   </table></div>
-  <pre>{ "name": "홍길동", "email": "runner@example.com", "nickname": "포포러너" }</pre>
+  <pre>{ "name": "홍길동", "email": "runner@example.com", "nickname": "포포러너", "marketingAgreed": true }</pre>
+  <p class="note">필수 약관(이용약관·개인정보·위치기반)은 가입 시점에 확정되며 이 API로 철회할 수 없습니다. 철회를 원하면 회원 탈퇴(<code>DELETE /users/me</code>)를 안내하세요.</p>
   <h4 class="sec">응답 data <span class="light">— 수정 후의 내 정보 (GET /users/me와 동일 스키마)</span></h4>
   <pre>{ "success": true, "message": "ok",
   "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
-            "profileImage": "https://k.kakaocdn.net/.../profile.jpg" } }</pre>
+            "profileImage": "https://k.kakaocdn.net/.../profile.jpg", "marketingAgreed": true } }</pre>
   <p class="errors"><b>에러</b> — <code>400</code> 이메일 형식·길이 검증 실패 · <code>401</code> 미인증 · <code>404</code> 유저 없음</p>
 </section>
 

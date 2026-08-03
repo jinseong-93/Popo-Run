@@ -36,7 +36,7 @@ public class UserController {
     }
 
     @Operation(summary = "내 정보 수정",
-            description = "이름·이메일·닉네임 중 보낸 필드만 갱신합니다 (null·빈 문자열은 무시). "
+            description = "이름·이메일·닉네임·마케팅 수신 동의 중 보낸 필드만 갱신합니다 (null·빈 문자열은 무시). "
                     + "온보딩(기본정보 입력)과 마이페이지 수정 모두 이 API를 사용합니다.")
     @PatchMapping("/me")
     public ApiResponse<UserMeResponse> updateMe(@AuthenticationPrincipal Long userId,
