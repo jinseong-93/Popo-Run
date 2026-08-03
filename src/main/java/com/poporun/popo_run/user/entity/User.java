@@ -2,6 +2,8 @@ package com.poporun.popo_run.user.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -38,6 +40,10 @@ public class User {
 
     private String profileImage;
 
+    // 백오피스 권한 — 기존 회원(컬럼 추가 이전 가입)은 null이라 getRole()에서 USER로 취급
+    @Enumerated(EnumType.STRING)
+    private UserRole role;
+
     // 약관 동의 시각 — 필수 3종은 가입 시 함께 기록, 마케팅(선택)은 미동의면 null
     private LocalDateTime termsAgreedAt;
 
@@ -65,6 +71,11 @@ public class User {
     void onCreate() {
         this.createdAt = LocalDateTime.now();
         this.lastLoginAt = this.createdAt;
+    }
+
+    // 컬럼 추가 이전에 가입한 회원은 role이 null → 일반 사용자로 취급
+    public UserRole getRole() {
+        return role == null ? UserRole.USER : role;
     }
 
     public void updateLastLogin() {

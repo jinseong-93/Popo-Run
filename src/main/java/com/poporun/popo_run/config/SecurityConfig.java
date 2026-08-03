@@ -4,9 +4,12 @@ import com.poporun.popo_run.auth.jwt.JwtAuthenticationFilter;
 import com.poporun.popo_run.common.exception.ErrorCode;
 import com.poporun.popo_run.common.response.ApiResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
 import lombok.RequiredArgsConstructor;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -36,18 +39,27 @@ public class SecurityConfig {
                         .requestMatchers("/wellness", "/wellness/**").permitAll()
                         .requestMatchers("/restaurants", "/restaurants/**").permitAll()
                         .requestMatchers("/weather", "/weather/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/notices", "/notices/**").permitAll()
+                        // 백오피스 — ADMIN 권한(JWT role 클레임)만 접근
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         // 프론트용 정적 API 명세 페이지 (static/docs/index.html)
                         .requestMatchers("/docs", "/docs/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-                // 미인증 요청도 공통 응답 형식(ApiResponse)으로 401 반환
-                .exceptionHandling(handler -> handler.authenticationEntryPoint((request, response, e) -> {
-                    response.setStatus(ErrorCode.UNAUTHORIZED.getStatus());
-                    response.setContentType("application/json;charset=UTF-8");
-                    response.getWriter().write(objectMapper.writeValueAsString(
-                            ApiResponse.error(ErrorCode.UNAUTHORIZED.getMessage())));
-                }));
+                // 미인증(401)·권한부족(403)도 공통 응답 형식(ApiResponse)으로 반환
+                .exceptionHandling(handler -> handler
+                        .authenticationEntryPoint((request, response, e) ->
+                                writeError(response, ErrorCode.UNAUTHORIZED))
+                        .accessDeniedHandler((request, response, e) ->
+                                writeError(response, ErrorCode.FORBIDDEN)));
         return http.build();
+    }
+
+    private void writeError(HttpServletResponse response, ErrorCode errorCode) throws IOException {
+        response.setStatus(errorCode.getStatus());
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write(objectMapper.writeValueAsString(
+                ApiResponse.error(errorCode.getMessage())));
     }
 }

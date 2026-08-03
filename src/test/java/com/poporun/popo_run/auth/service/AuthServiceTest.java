@@ -10,6 +10,7 @@ import com.poporun.popo_run.common.exception.ErrorCode;
 import com.poporun.popo_run.user.entity.Device;
 import com.poporun.popo_run.user.entity.DeviceOs;
 import com.poporun.popo_run.user.entity.User;
+import com.poporun.popo_run.user.entity.UserRole;
 import com.poporun.popo_run.user.repository.DeviceRepository;
 import com.poporun.popo_run.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -79,7 +80,7 @@ class AuthServiceTest {
             ReflectionTestUtils.setField(saved, "id", 1L);
             return saved;
         });
-        when(jwtProvider.createToken(1L)).thenReturn("our-jwt");
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
         LoginResponse response = authService.kakaoLogin(
                 new KakaoLoginRequest("kakao-token", consents(false), null, null));
@@ -103,7 +104,7 @@ class AuthServiceTest {
             ReflectionTestUtils.setField(saved, "id", 1L);
             return saved;
         });
-        when(jwtProvider.createToken(1L)).thenReturn("our-jwt");
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
         LoginResponse response = authService.kakaoLogin(
                 new KakaoLoginRequest("kakao-token", consents(false), null, null));
@@ -115,7 +116,7 @@ class AuthServiceTest {
     void 기존_유저는_재로그인_처리되고_isNewUser가_false다() {
         when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
         when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.of(existingUser()));
-        when(jwtProvider.createToken(1L)).thenReturn("our-jwt");
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
         LoginResponse response = authService.kakaoLogin(
                 new KakaoLoginRequest("kakao-token", consents(false), null, null));
@@ -132,7 +133,7 @@ class AuthServiceTest {
         when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
         when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.of(user));
         when(deviceRepository.findByUserId(1L)).thenReturn(Optional.of(device));
-        when(jwtProvider.createToken(1L)).thenReturn("our-jwt");
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
         authService.kakaoLogin(new KakaoLoginRequest("kakao-token", consents(false), "new-token", DeviceOs.IOS));
 
@@ -149,7 +150,7 @@ class AuthServiceTest {
             ReflectionTestUtils.setField(saved, "id", 99L);
             return saved;
         });
-        when(jwtProvider.createToken(99L)).thenReturn("test-jwt");
+        when(jwtProvider.createToken(99L, UserRole.USER)).thenReturn("test-jwt");
 
         LoginResponse response = authService.testLogin();
 
@@ -165,7 +166,7 @@ class AuthServiceTest {
         User testUser = User.builder().kakaoId(-1L).nickname("테스트러너").build();
         ReflectionTestUtils.setField(testUser, "id", 99L);
         when(userRepository.findByKakaoId(-1L)).thenReturn(Optional.of(testUser));
-        when(jwtProvider.createToken(99L)).thenReturn("test-jwt");
+        when(jwtProvider.createToken(99L, UserRole.USER)).thenReturn("test-jwt");
 
         LoginResponse response = authService.testLogin();
 
@@ -183,7 +184,7 @@ class AuthServiceTest {
             ReflectionTestUtils.setField(saved, "id", 1L);
             return saved;
         });
-        when(jwtProvider.createToken(1L)).thenReturn("our-jwt");
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
         authService.kakaoLogin(new KakaoLoginRequest("kakao-token", consents(false), null, null));
 
@@ -203,7 +204,7 @@ class AuthServiceTest {
             ReflectionTestUtils.setField(saved, "id", 1L);
             return saved;
         });
-        when(jwtProvider.createToken(1L)).thenReturn("our-jwt");
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
         authService.kakaoLogin(new KakaoLoginRequest("kakao-token", consents(true), null, null));
 
@@ -226,7 +227,7 @@ class AuthServiceTest {
     void 기존_회원은_동의_정보가_없어도_로그인된다() {
         when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
         when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.of(existingUser()));
-        when(jwtProvider.createToken(1L)).thenReturn("our-jwt");
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
         LoginResponse response = authService.kakaoLogin(
                 new KakaoLoginRequest("kakao-token", null, null, null));

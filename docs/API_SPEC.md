@@ -108,6 +108,21 @@
 |---------------|------|------|
 | `GET /weather/courses/{sectionId}` | 구간 출발점 기준 현재 날씨 + 미세먼지 | 공개 |
 
+### 📢 공지·이벤트 (Notice)
+| 메서드 · 경로 | 설명 | 인증 |
+|---------------|------|------|
+| `GET /notices` | 게시된 공지·이벤트 목록 (최신순, 본문 제외) | 공개 |
+| `GET /notices/{noticeId}` | 공지·이벤트 상세 (본문 포함) | 공개 |
+
+### 🛠 백오피스 (Admin)
+| 메서드 · 경로 | 설명 | 인증 |
+|---------------|------|------|
+| `GET /admin/notices` | 공지·이벤트 목록 (초안 포함) | ADMIN |
+| `GET /admin/notices/{noticeId}` | 공지·이벤트 상세 (초안 포함) | ADMIN |
+| `POST /admin/notices` | 공지·이벤트 등록 | ADMIN |
+| `PATCH /admin/notices/{noticeId}` | 공지·이벤트 수정 (보낸 필드만) | ADMIN |
+| `DELETE /admin/notices/{noticeId}` | 공지·이벤트 삭제 | ADMIN |
+
 ### ⚙️ 공통 (Common)
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
@@ -118,6 +133,17 @@
 |--------|----------|
 | 🗺️ 관광 (Tour) | 명소·혼잡도 |
 | 🏅 스탬프·랭킹 (Stamp/Rank) | 스탬프 획득, 순위 |
+
+## 인증 등급
+
+| 등급 | 의미 |
+|------|------|
+| 공개 | 토큰 불필요 |
+| JWT | 로그인한 회원 (`Authorization: Bearer {JWT}`) |
+| ADMIN | 관리자 권한을 가진 회원. JWT의 `role` 클레임이 `ADMIN`이어야 하며, 아니면 `403` |
+
+> 관리자 지정은 별도 가입 절차 없이 **DB에서 직접 부여**합니다 — `UPDATE users SET role = 'ADMIN' WHERE id = {회원ID};`
+> 권한은 로그인 시점에 JWT에 담기므로, 권한을 바꾼 뒤에는 **재로그인해야** 반영됩니다.
 
 ## 데이터 소스 / 갱신
 
@@ -978,6 +1004,168 @@
 
 ---
 
+## 📢 공지·이벤트 (Notice)
+
+> 공지사항과 이벤트는 **하나의 게시물 테이블**을 `type`으로 구분합니다. 필드가 거의 같아 앱에서도 같은 목록/상세 화면을 재사용할 수 있습니다.
+> 이벤트만 기간(`startAt`·`endAt`)과 대표 이미지(`imageUrl`)를 갖고, 공지는 보통 `null`입니다.
+
+**게시물 요약 객체** (목록 응답)
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `noticeId` | long | 게시물 ID |
+| `type` | string | 분류 (`NOTICE` \| `EVENT`) |
+| `title` | string | 제목 |
+| `imageUrl` | string | 대표 이미지 URL (없으면 `null`) |
+| `startAt` | datetime | 이벤트 시작 일시 (공지면 `null`) |
+| `endAt` | datetime | 이벤트 종료 일시 (공지면 `null`) |
+| `published` | boolean | 게시 여부 (앱 조회 결과는 항상 `true`) |
+| `createdAt` | datetime | 등록 일시 |
+
+**게시물 상세 객체** — 위 요약 객체 + `content`(string, 본문)
+
+---
+
+### GET /notices
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /notices` |
+| 인증 | 공개 |
+| 설명 | 게시된 공지·이벤트를 최신순으로 반환. 본문은 제외 |
+
+**요청 (Query)**
+
+| 파라미터 | 타입 | 필수 | 설명 |
+|----------|------|------|------|
+| `type` | string | - | `NOTICE` \| `EVENT`. 미지정 시 둘 다 반환 |
+
+**응답**: `data`는 **게시물 요약 객체** 배열 (없으면 `[]`)
+
+```json
+{ "success": true, "message": "ok",
+  "data": [
+    { "noticeId": 2, "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
+      "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
+      "startAt": "2026-08-01T00:00:00", "endAt": "2026-08-31T23:59:59",
+      "published": true, "createdAt": "2026-08-03T10:00:00" },
+    { "noticeId": 1, "type": "NOTICE", "title": "포포런 v1.1 업데이트 안내",
+      "imageUrl": null, "startAt": null, "endAt": null,
+      "published": true, "createdAt": "2026-08-01T09:00:00" }
+  ] }
+```
+
+### GET /notices/{noticeId}
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /notices/{noticeId}` |
+| 인증 | 공개 |
+| 설명 | 본문을 포함한 게시물 상세 |
+
+**응답**: `data`는 **게시물 상세 객체**
+
+```json
+{ "success": true, "message": "ok",
+  "data": { "noticeId": 2, "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
+            "content": "8월 한 달간 갈맷길 3구간을 완주하면...",
+            "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
+            "startAt": "2026-08-01T00:00:00", "endAt": "2026-08-31T23:59:59",
+            "published": true, "createdAt": "2026-08-03T10:00:00" } }
+```
+
+- 에러: `404`(없는 게시물 **또는 게시되지 않은 초안** — 초안은 존재를 숨기고 404)
+
+---
+
+## 🛠 백오피스 (Admin)
+
+> 모든 백오피스 API는 **ADMIN 권한**이 필요합니다. 일반 회원 토큰이면 `403`, 토큰이 없으면 `401`입니다.
+> 관리자 지정 방법은 위 "인증 등급" 참고.
+
+### GET /admin/notices
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /admin/notices` |
+| 인증 | ADMIN |
+| 설명 | **초안(미게시) 포함** 전체 목록을 최신순으로 반환. `type` 필터는 `GET /notices`와 동일 |
+
+**응답**: `data`는 **게시물 요약 객체** 배열 (`published: false`인 초안 포함)
+
+### GET /admin/notices/{noticeId}
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /admin/notices/{noticeId}` |
+| 인증 | ADMIN |
+| 설명 | 초안 포함 상세 조회 (수정 화면 초기값용) |
+
+- 에러: `401`(미인증), `403`(권한 없음), `404`(없는 게시물)
+
+### POST /admin/notices
+
+| 항목 | 값 |
+|------|-----|
+| URL | `POST /admin/notices` |
+| 인증 | ADMIN |
+| 설명 | 공지·이벤트 등록 |
+
+**요청 (Body)**
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `type` | string | ✓ | `NOTICE` \| `EVENT` |
+| `title` | string | ✓ | 제목 (최대 200자) |
+| `content` | string | ✓ | 본문 |
+| `imageUrl` | string | - | 대표 이미지 URL (주로 이벤트용) |
+| `startAt` | datetime | - | 이벤트 시작 일시 |
+| `endAt` | datetime | - | 이벤트 종료 일시 |
+| `published` | boolean | - | 게시 여부. `false`(기본)면 **초안**으로 저장되어 앱에 노출되지 않음 |
+
+```json
+{ "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
+  "content": "8월 한 달간 갈맷길 3구간을 완주하면...",
+  "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
+  "startAt": "2026-08-01T00:00:00", "endAt": "2026-08-31T23:59:59", "published": true }
+```
+
+**응답**: `data`는 등록된 **게시물 상세 객체**
+
+- 에러: `400`(필수값 누락·제목 길이 초과), `401`(미인증), `403`(권한 없음)
+
+### PATCH /admin/notices/{noticeId}
+
+| 항목 | 값 |
+|------|-----|
+| URL | `PATCH /admin/notices/{noticeId}` |
+| 인증 | ADMIN |
+| 설명 | **보낸 필드만 갱신** (null·빈 문자열은 무시). `published`로 초안↔게시를 전환 |
+
+**요청 (Body)** — 모든 필드 선택. 필드 의미는 `POST /admin/notices`와 동일
+
+```json
+{ "title": "여름 갈맷길 스탬프 이벤트 (연장)", "endAt": "2026-09-15T23:59:59", "published": true }
+```
+
+**응답**: `data`는 수정 후 **게시물 상세 객체**
+
+- 에러: `400`(제목 길이 초과), `401`(미인증), `403`(권한 없음), `404`(없는 게시물)
+
+### DELETE /admin/notices/{noticeId}
+
+| 항목 | 값 |
+|------|-----|
+| URL | `DELETE /admin/notices/{noticeId}` |
+| 인증 | ADMIN |
+| 설명 | 게시물 완전 삭제 (복구 불가). 앱에서 감추기만 하려면 `PATCH`로 `published: false` 권장 |
+
+**응답**: `data`는 `null`
+
+- 에러: `401`(미인증), `403`(권한 없음), `404`(없는 게시물)
+
+---
+
 ## ⚙️ 공통 (Common)
 
 ### GET /health
@@ -1020,3 +1208,4 @@
 | 2026-07 | 러닝 기록 저장(`POST /runs`) 응답을 축소 — 요청값 에코를 빼고 생성된 기록의 `runId`만 반환(요약 화면은 앱이 가진 값으로 그린다는 프론트 협의). 목록·상세 응답은 그대로 |
 | 2026-07 | 회원 탈퇴 API(`DELETE /users/me`) 추가 — 계정·디바이스·즐겨찾기·러닝 기록·프로필 이미지를 완전 삭제(개인정보 파기 원칙, 소프트 삭제 아님). 재로그인 시 신규 가입 |
 | 2026-08 | 약관 동의 이력 저장 — `POST /auth/kakao` 요청에 `consents`(이용약관·개인정보·위치기반 필수, 마케팅 선택) 추가. 신규 가입 시 필수(누락하면 400), 기존 회원은 무시. `GET/PATCH /users/me`에 `marketingAgreed` 추가(가입 후 동의·철회 가능) |
+| 2026-08 | 공지·이벤트(Notice) API + 백오피스 추가 — 공지와 이벤트를 `type`으로 구분한 단일 게시물 테이블(`notice`). 앱은 게시된 것만 조회(`GET /notices`·`/notices/{id}`), 관리자는 초안 포함 CRUD(`/admin/notices`). `users.role`(USER/ADMIN) 신설, JWT `role` 클레임으로 `/admin/**` 접근 제어(권한 부족 시 403) |

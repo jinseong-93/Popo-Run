@@ -158,6 +158,7 @@
   .chip.jwt { background: var(--chip-jwt-bg); color: var(--chip-jwt-ink); }
   .chip.pub { background: var(--chip-pub-bg); color: var(--chip-pub-ink); }
   .chip.opt { background: var(--chip-pub-bg); color: var(--chip-jwt-ink); border: 1px dashed var(--accent); }
+  .chip.admin { background: #7A2E2E; color: #FFE8E8; }
   .ep .desc { color: var(--ink); font-size: 14px; margin: 0 0 4px; max-width: 68ch; }
   .ep .note { color: var(--muted); font-size: 13px; margin: 6px 0 0; max-width: 68ch; }
   .ep .note code, .ep .desc code { font-size: 12.5px; }
@@ -256,6 +257,17 @@
   <div class="nav-group"><div class="gtitle">날씨</div>
     <a class="nav-item" href="#weather-courses"><span class="m get">GET</span><span class="p">/weather/courses/{sectionId}</span></a>
   </div>
+  <div class="nav-group"><div class="gtitle">공지·이벤트</div>
+    <a class="nav-item" href="#notices-list"><span class="m get">GET</span><span class="p">/notices</span></a>
+    <a class="nav-item" href="#notices-detail"><span class="m get">GET</span><span class="p">/notices/{noticeId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">백오피스</div>
+    <a class="nav-item" href="#admin-notices-list"><span class="m get">GET</span><span class="p">/admin/notices</span></a>
+    <a class="nav-item" href="#admin-notices-detail"><span class="m get">GET</span><span class="p">/admin/notices/{noticeId}</span></a>
+    <a class="nav-item" href="#admin-notices-create"><span class="m post">POST</span><span class="p">/admin/notices</span></a>
+    <a class="nav-item" href="#admin-notices-update"><span class="m patch">PATCH</span><span class="p">/admin/notices/{noticeId}</span></a>
+    <a class="nav-item" href="#admin-notices-delete"><span class="m del">DEL</span><span class="p">/admin/notices/{noticeId}</span></a>
+  </div>
   <div class="nav-group"><div class="gtitle">공통</div>
     <a class="nav-item" href="#health"><span class="m get">GET</span><span class="p">/health</span></a>
     <a class="nav-item" href="#common-response"><span class="m" style="background:var(--chip-pub-bg);color:var(--chip-pub-ink)">규칙</span><span class="p">공통 응답 · 에러</span></a>
@@ -274,7 +286,8 @@
     <div class="meta-card"><div class="k">인증</div><div class="v"><code>Authorization: Bearer {JWT}</code></div></div>
     <div class="meta-card"><div class="k">호출 테스트 (Swagger)</div><div class="v"><code>{Base URL}/swagger-ui.html</code></div></div>
   </div>
-  <div class="callout"><b>인증 흐름 3단계</b> — ① <code>POST /auth/kakao</code>로 로그인하고 응답의 <code>accessToken</code>(JWT)을 저장 → ② 인증 필요 API 호출 시 <code>Authorization: Bearer {JWT}</code> 헤더 첨부 → ③ 토큰 없음·만료·위조 시 <code>401</code> 응답. 각 API의 인증 칩(<span class="chip jwt">JWT</span> <span class="chip pub">공개</span> <span class="chip opt">JWT 선택</span>)을 확인하세요.</div>
+  <div class="callout"><b>인증 흐름 3단계</b> — ① <code>POST /auth/kakao</code>로 로그인하고 응답의 <code>accessToken</code>(JWT)을 저장 → ② 인증 필요 API 호출 시 <code>Authorization: Bearer {JWT}</code> 헤더 첨부 → ③ 토큰 없음·만료·위조 시 <code>401</code> 응답. 각 API의 인증 칩(<span class="chip jwt">JWT</span> <span class="chip pub">공개</span> <span class="chip opt">JWT 선택</span> <span class="chip admin">ADMIN</span>)을 확인하세요.</div>
+  <div class="callout"><b>ADMIN 권한</b> — 백오피스 API(<code>/admin/**</code>)는 관리자만 호출할 수 있습니다. 권한은 로그인 시 JWT의 <code>role</code> 클레임에 담기며, 일반 회원 토큰으로 호출하면 <code>403</code>입니다. 관리자 지정은 DB에서 직접 부여하고(<code>UPDATE users SET role = 'ADMIN' WHERE id = {회원ID};</code>), 변경 후에는 <b>재로그인해야</b> 반영됩니다.</div>
 </header>
 
 <!-- ═══════════ 인증 ═══════════ -->
@@ -870,6 +883,116 @@
   <p class="errors"><b>에러</b> — <code>404</code> 없는 구간</p>
 </section>
 
+<!-- ═══════════ 공지·이벤트 ═══════════ -->
+<h2 class="domain" id="d-notice">📢 공지·이벤트 (Notice)</h2>
+
+<div class="callout"><b>하나의 게시물 테이블을 <code>type</code>으로 구분</b>합니다 — 공지(<code>NOTICE</code>)와 이벤트(<code>EVENT</code>)는 필드가 거의 같아 앱에서도 같은 목록/상세 화면을 재사용할 수 있습니다. 이벤트만 기간(<code>startAt</code>·<code>endAt</code>)과 대표 이미지(<code>imageUrl</code>)를 갖고, 공지는 보통 <code>null</code>입니다.</div>
+
+<h4 class="sec">게시물 요약 객체 <span class="light">— 목록 응답</span></h4>
+<div class="tblwrap"><table>
+  <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+  <tr><td class="f">noticeId</td><td class="t">long</td><td>게시물 ID</td></tr>
+  <tr><td class="f">type</td><td class="t">string</td><td>분류 (<code>NOTICE</code> | <code>EVENT</code>)</td></tr>
+  <tr><td class="f">title</td><td class="t">string</td><td>제목</td></tr>
+  <tr><td class="f">imageUrl</td><td class="t">string</td><td>대표 이미지 URL (없으면 <code>null</code>)</td></tr>
+  <tr><td class="f">startAt</td><td class="t">datetime</td><td>이벤트 시작 일시 (공지면 <code>null</code>)</td></tr>
+  <tr><td class="f">endAt</td><td class="t">datetime</td><td>이벤트 종료 일시 (공지면 <code>null</code>)</td></tr>
+  <tr><td class="f">published</td><td class="t">boolean</td><td>게시 여부 (앱 조회 결과는 항상 <code>true</code>)</td></tr>
+  <tr><td class="f">createdAt</td><td class="t">datetime</td><td>등록 일시</td></tr>
+</table></div>
+<p class="note"><b>게시물 상세 객체</b> — 위 요약 객체 + <code>content</code>(string, 본문).</p>
+
+<section class="ep" id="notices-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/notices</span><span class="chip pub">공개</span></div>
+  <p class="desc">게시된 공지·이벤트를 최신순으로 반환합니다 (본문 제외).</p>
+  <h4 class="sec">요청 Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">type</td><td class="t">string</td><td class="req">–</td><td><code>NOTICE</code> | <code>EVENT</code>. 미지정 시 둘 다 반환</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 게시물 요약 객체 배열 (없으면 [])</span></h4>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "noticeId": 2, "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
+      "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
+      "startAt": "2026-08-01T00:00:00", "endAt": "2026-08-31T23:59:59",
+      "published": true, "createdAt": "2026-08-03T10:00:00" },
+    { "noticeId": 1, "type": "NOTICE", "title": "포포런 v1.1 업데이트 안내",
+      "imageUrl": null, "startAt": null, "endAt": null,
+      "published": true, "createdAt": "2026-08-01T09:00:00" }
+  ] }</pre>
+</section>
+
+<section class="ep" id="notices-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/notices/{noticeId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">본문을 포함한 게시물 상세를 반환합니다.</p>
+  <h4 class="sec">응답 data <span class="light">— 게시물 상세 객체</span></h4>
+  <pre>{ "success": true, "message": "ok",
+  "data": { "noticeId": 2, "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
+            "content": "8월 한 달간 갈맷길 3구간을 완주하면...",
+            "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
+            "startAt": "2026-08-01T00:00:00", "endAt": "2026-08-31T23:59:59",
+            "published": true, "createdAt": "2026-08-03T10:00:00" } }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 게시물 <b>또는 게시되지 않은 초안</b> (초안은 존재를 숨기고 404)</p>
+</section>
+
+<!-- ═══════════ 백오피스 ═══════════ -->
+<h2 class="domain" id="d-admin">🛠 백오피스 (Admin)</h2>
+
+<div class="callout"><b>모든 백오피스 API는 ADMIN 권한이 필요합니다.</b> 일반 회원 토큰이면 <code>403</code>, 토큰이 없으면 <code>401</code>입니다. 관리자 지정 방법은 위 상단 "ADMIN 권한" 안내를 참고하세요.</div>
+
+<section class="ep" id="admin-notices-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/admin/notices</span><span class="chip admin">ADMIN</span></div>
+  <p class="desc"><b>초안(미게시) 포함</b> 전체 목록을 최신순으로 반환합니다. <code>type</code> 필터는 <code>GET /notices</code>와 동일합니다.</p>
+  <h4 class="sec">응답 data <span class="light">— 게시물 요약 객체 배열 (published: false인 초안 포함)</span></h4>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>403</code> 권한 없음</p>
+</section>
+
+<section class="ep" id="admin-notices-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/admin/notices/{noticeId}</span><span class="chip admin">ADMIN</span></div>
+  <p class="desc">초안 포함 상세를 반환합니다 (수정 화면의 초기값 조회용).</p>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>403</code> 권한 없음 · <code>404</code> 없는 게시물</p>
+</section>
+
+<section class="ep" id="admin-notices-create">
+  <div class="ep-head"><span class="m post">POST</span><span class="path">/admin/notices</span><span class="chip admin">ADMIN</span></div>
+  <p class="desc">공지·이벤트를 등록합니다.</p>
+  <h4 class="sec">요청 Body</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">type</td><td class="t">string</td><td class="req">✓</td><td><code>NOTICE</code> | <code>EVENT</code></td></tr>
+    <tr><td class="f">title</td><td class="t">string</td><td class="req">✓</td><td>제목 (최대 200자)</td></tr>
+    <tr><td class="f">content</td><td class="t">string</td><td class="req">✓</td><td>본문</td></tr>
+    <tr><td class="f">imageUrl</td><td class="t">string</td><td class="req">–</td><td>대표 이미지 URL (주로 이벤트용)</td></tr>
+    <tr><td class="f">startAt</td><td class="t">datetime</td><td class="req">–</td><td>이벤트 시작 일시</td></tr>
+    <tr><td class="f">endAt</td><td class="t">datetime</td><td class="req">–</td><td>이벤트 종료 일시</td></tr>
+    <tr><td class="f">published</td><td class="t">boolean</td><td class="req">–</td><td>게시 여부. <code>false</code>(기본)면 <b>초안</b>으로 저장되어 앱에 노출되지 않음</td></tr>
+  </table></div>
+  <pre>{ "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
+  "content": "8월 한 달간 갈맷길 3구간을 완주하면...",
+  "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
+  "startAt": "2026-08-01T00:00:00", "endAt": "2026-08-31T23:59:59", "published": true }</pre>
+  <h4 class="sec">응답 data <span class="light">— 등록된 게시물 상세 객체</span></h4>
+  <p class="errors"><b>에러</b> — <code>400</code> 필수값 누락·제목 길이 초과 · <code>401</code> 미인증 · <code>403</code> 권한 없음</p>
+</section>
+
+<section class="ep" id="admin-notices-update">
+  <div class="ep-head"><span class="m patch">PATCH</span><span class="path">/admin/notices/{noticeId}</span><span class="chip admin">ADMIN</span></div>
+  <p class="desc"><b>보낸 필드만 갱신</b>합니다 (null·빈 문자열은 무시). <code>published</code>로 초안↔게시를 전환합니다.</p>
+  <h4 class="sec">요청 Body <span class="light">— 모든 필드 선택, 의미는 POST와 동일</span></h4>
+  <pre>{ "title": "여름 갈맷길 스탬프 이벤트 (연장)", "endAt": "2026-09-15T23:59:59", "published": true }</pre>
+  <h4 class="sec">응답 data <span class="light">— 수정 후 게시물 상세 객체</span></h4>
+  <p class="errors"><b>에러</b> — <code>400</code> 제목 길이 초과 · <code>401</code> 미인증 · <code>403</code> 권한 없음 · <code>404</code> 없는 게시물</p>
+</section>
+
+<section class="ep" id="admin-notices-delete">
+  <div class="ep-head"><span class="m del">DELETE</span><span class="path">/admin/notices/{noticeId}</span><span class="chip admin">ADMIN</span></div>
+  <p class="desc">게시물을 완전히 삭제합니다 (복구 불가). 앱에서 감추기만 하려면 <code>PATCH</code>로 <code>published: false</code>를 권장합니다.</p>
+  <h4 class="sec">응답 data</h4>
+  <p class="note"><code>null</code> — 성공 여부만 반환합니다.</p>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>403</code> 권한 없음 · <code>404</code> 없는 게시물</p>
+</section>
+
 <!-- ═══════════ 공통 ═══════════ -->
 <h2 class="domain" id="d-common">⚙️ 공통 (Common)</h2>
 
@@ -893,7 +1016,8 @@
     <tr><td class="num">400</td><td>잘못된 입력입니다. / (필드 메시지)</td><td>유효성 검증 실패, 잘못된 본문</td></tr>
     <tr><td class="num">401</td><td>인증이 필요합니다.</td><td>토큰 없음/만료/위조</td></tr>
     <tr><td class="num">401</td><td>유효하지 않은 카카오 토큰입니다.</td><td>카카오 토큰 검증 실패</td></tr>
-    <tr><td class="num">403</td><td>권한이 없습니다.</td><td>권한 부족</td></tr>
+    <tr><td class="num">400</td><td>필수 약관에 동의해야 가입할 수 있습니다.</td><td>신규 가입인데 <code>consents</code> 누락</td></tr>
+    <tr><td class="num">403</td><td>권한이 없습니다.</td><td>권한 부족 (ADMIN 전용 API를 일반 회원이 호출)</td></tr>
     <tr><td class="num">404</td><td>리소스를 찾을 수 없습니다.</td><td>대상 없음</td></tr>
     <tr><td class="num">500</td><td>서버 오류가 발생했습니다.</td><td>내부 오류</td></tr>
     <tr><td class="num">503</td><td>외부 데이터를 불러올 수 없습니다. 잠시 후 다시 시도해주세요.</td><td>공공 API 호출 실패/타임아웃</td></tr>
