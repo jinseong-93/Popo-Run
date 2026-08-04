@@ -148,22 +148,11 @@
   <!-- ── 로그인 ── -->
   <div class="card" id="login">
     <h2>관리자 로그인</h2>
-    <p style="margin:0 0 14px; font-size:14px">카카오 계정으로 로그인합니다. <b>관리자 권한(ADMIN)이 부여된 계정</b>만 이용할 수 있습니다.</p>
-
-    <div id="consent-box" style="border:1px solid var(--line); border-radius:8px; padding:13px 15px; margin-bottom:14px">
-      <div class="check" style="padding-bottom:9px; border-bottom:1px solid var(--line); margin-bottom:9px">
-        <input type="checkbox" id="c-all">
-        <label for="c-all"><b>약관 전체 동의</b></label>
-      </div>
-      <div class="check"><input type="checkbox" class="c-req" id="c-terms"><label for="c-terms">[필수] 서비스 이용약관</label></div>
-      <div class="check"><input type="checkbox" class="c-req" id="c-privacy"><label for="c-privacy">[필수] 개인정보 수집·이용</label></div>
-      <div class="check"><input type="checkbox" class="c-req" id="c-location"><label for="c-location">[필수] 위치기반서비스 이용약관</label></div>
-      <div class="check"><input type="checkbox" id="c-marketing"><label for="c-marketing">[선택] 마케팅 정보 수신</label></div>
-      <p class="hint" style="margin-top:9px">처음 로그인하는 계정만 동의가 필요합니다. 이미 가입된 계정이면 무시됩니다.</p>
-    </div>
+    <p style="margin:0 0 14px; font-size:14px">앱에 가입된 계정 중 <b>관리자 권한(ADMIN)이 부여된 계정</b>만 진입할 수 있습니다.</p>
 
     <button class="kakao" id="btn-login">카카오로 로그인</button>
-    <p class="hint">권한 부여는 <code>UPDATE users SET role = 'ADMIN' WHERE id = {회원ID};</code> 후 <b>다시 로그인</b>해야 반영됩니다. (docs/OPS_GUIDE.md)</p>
+    <p class="hint">백오피스에서는 가입할 수 없습니다. 앱에서 가입한 뒤
+      <code>UPDATE users SET role = 'ADMIN' WHERE id = {회원ID};</code>로 권한을 주고 <b>다시 로그인</b>하세요. (docs/OPS_GUIDE.md)</p>
     <div class="msg" id="login-msg"></div>
 
     <!-- ⚠️ 개발 단계 전용 — POST /auth/test-login과 함께 운영 제출 전 제거 (DEV_PLAN Phase 6) -->
@@ -307,19 +296,35 @@
   }
 
   // ── 로그인 / 로그아웃 ────────────────────────────────────
-  // 필수 3종을 모두 체크했을 때만 consents를 담아 보낸다.
-  // 기존 회원이면 서버가 무시하므로, 신규 가입일 때만 실제로 쓰인다.
-  function consents() {
-    var required = ["c-terms", "c-privacy", "c-location"];
-    var allChecked = required.every(function (id) { return $(id).checked; });
-    if (!allChecked) { return null; }
-    return { terms: true, privacy: true, location: true, marketing: $("c-marketing").checked };
+  // 백오피스는 가입 창구가 아니다. 로그인 후 관리자 목록 조회가 성공해야만 화면에 진입시킨다:
+  //   미가입(400) · 권한 없음(403) 모두 여기서 걸러져 로그인 화면에 머문다.
+  //   토큰은 ADMIN 확인 전까지 저장하지 않으므로, 튕겨나가면 아무것도 남지 않는다.
+  function enterIfAdmin(data) {
+    token = data.accessToken;
+    return fetchList()
+      .then(function (list) {
+        localStorage.setItem(TOKEN_KEY, token);
+        enterAdmin(data.nickname, list);
+      })
+      .catch(function (e) {
+        token = null;
+        if (e.status === 403) {
+          bounce("관리자 권한이 없는 계정입니다. 권한을 부여받은 뒤 다시 로그인해주세요.");
+        } else if (e.status === 401) {
+          bounce("로그인이 만료되었습니다. 다시 로그인해주세요.");
+        } else {
+          bounce(e.message);
+        }
+      });
   }
 
-  function onLoggedIn(data) {
-    token = data.accessToken;
-    localStorage.setItem(TOKEN_KEY, token);
-    enterAdmin(data.nickname);
+  // 진입 거부 — 카카오 세션까지 끊어 다른 계정으로 다시 시도할 수 있게 한다
+  function bounce(reason) {
+    token = null;
+    localStorage.removeItem(TOKEN_KEY);
+    kakaoLogout();
+    showLoginOnly();
+    msg($("login-msg"), reason, "err");
   }
 
   function login() {
@@ -327,20 +332,13 @@
     Kakao.Auth.login({
       scope: "profile_nickname",
       success: function (authObj) {
-        var body = { accessToken: authObj.access_token };
-        var agreed = consents();
-        if (agreed) { body.consents = agreed; }
-
-        api("POST", "/auth/kakao", body)
-          .then(onLoggedIn)
+        api("POST", "/auth/kakao", { accessToken: authObj.access_token })
+          .then(enterIfAdmin)
           .catch(function (e) {
-            // 신규 가입인데 필수 약관 미동의 — 위 체크박스를 안내
-            if (e.status === 400) {
-              msg($("login-msg"), "처음 로그인하는 계정입니다. 위의 필수 약관에 모두 동의한 뒤 다시 로그인해주세요.", "err");
-              $("consent-box").scrollIntoView({ behavior: "smooth", block: "center" });
-            } else {
-              msg($("login-msg"), e.message, "err");
-            }
+            // 400 = 가입되지 않은 계정(약관 동의가 필요한 신규) — 백오피스에서는 가입시키지 않는다
+            bounce(e.status === 400
+              ? "앱에 가입된 계정이 아닙니다. 앱에서 먼저 가입한 뒤 이용해주세요."
+              : e.message);
           });
       },
       fail: function (err) {
@@ -349,39 +347,48 @@
     });
   }
 
-  // ⚠️ 개발 단계 전용 — /auth/test-login과 함께 운영 제출 전 제거
+  // ⚠️ 개발 단계 전용 — /auth/test-login과 함께 운영 제출 전 제거.
+  // 테스트 계정도 ADMIN이 아니면 똑같이 튕겨난다.
   function testLogin() {
     clearMsg($("login-msg"));
     api("POST", "/auth/test-login")
-      .then(onLoggedIn)
+      .then(enterIfAdmin)
       .catch(function (e) { msg($("login-msg"), e.message, "err"); });
   }
 
-  function logout(reason) {
-    token = null;
-    localStorage.removeItem(TOKEN_KEY);
+  function kakaoLogout() {
     if (window.Kakao && Kakao.Auth && Kakao.Auth.getAccessToken()) { Kakao.Auth.logout(); }
+  }
+
+  function showLoginOnly() {
     $("who").textContent = "";
     hide($("btn-logout"));
     hide($("list-card"));
     hide($("form-card"));
     show($("login"));
+  }
+
+  function logout(reason) {
+    token = null;
+    localStorage.removeItem(TOKEN_KEY);
+    kakaoLogout();
+    showLoginOnly();
     if (reason) { msg($("login-msg"), reason, "err"); } else { clearMsg($("login-msg")); }
   }
 
-  // 목록 호출이 성공해야 진짜 ADMIN이다 (403이면 여기서 걸러진다)
-  function enterAdmin(nickname) {
+  function enterAdmin(nickname, list) {
     hide($("login"));
     show($("list-card"));
     show($("btn-logout"));
-    $("who").innerHTML = "";
+    clearMsg($("login-msg"));
+    $("who").textContent = "";
     if (nickname) {
       var b = document.createElement("b");
       b.textContent = nickname;
       $("who").appendChild(b);
       $("who").appendChild(document.createTextNode(" 관리자"));
     }
-    loadList();
+    renderList(list);
   }
 
   // ── 목록 ─────────────────────────────────────────────────
@@ -415,43 +422,50 @@
 
   function loadList() {
     clearMsg($("list-msg"));
-    var type = $("filter-type").value;
-    api("GET", "/admin/notices" + (type ? "?type=" + type : ""))
-      .then(function (list) {
-        var body = $("list-body");
-        body.innerHTML = "";
-        if (!list || list.length === 0) {
-          show($("list-empty"));
-          return;
-        }
-        hide($("list-empty"));
-        list.forEach(function (n) {
-          var row = body.insertRow();
-          cell(row, n.noticeId);
-          row.insertCell().appendChild(
-            n.type === "EVENT" ? tag("이벤트", "event") : tag("공지", "notice"));
-          cell(row, n.title, "title");
-          cell(row, fmtPeriod(n));
-          row.insertCell().appendChild(
-            n.published ? tag("게시중", "pub") : tag("초안", "draft"));
-          cell(row, fmtDate(n.createdAt));
-
-          var actions = row.insertCell();
-          actions.className = "actions";
-          var edit = document.createElement("button");
-          edit.className = "small";
-          edit.textContent = "수정";
-          edit.onclick = function () { openEdit(n.noticeId); };
-          var del = document.createElement("button");
-          del.className = "small danger";
-          del.textContent = "삭제";
-          del.style.marginLeft = "6px";
-          del.onclick = function () { remove(n.noticeId, n.title); };
-          actions.appendChild(edit);
-          actions.appendChild(del);
-        });
-      })
+    fetchList()
+      .then(renderList)
       .catch(function (e) { handleAuthError(e, $("list-msg")); });
+  }
+
+  // 로그인 직후 관리자 확인에도 쓰인다 — 성공하면 ADMIN이 확실하다
+  function fetchList() {
+    var type = $("filter-type").value;
+    return api("GET", "/admin/notices" + (type ? "?type=" + type : ""));
+  }
+
+  function renderList(list) {
+    var body = $("list-body");
+    body.innerHTML = "";
+    if (!list || list.length === 0) {
+      show($("list-empty"));
+      return;
+    }
+    hide($("list-empty"));
+    list.forEach(function (n) {
+      var row = body.insertRow();
+      cell(row, n.noticeId);
+      row.insertCell().appendChild(
+        n.type === "EVENT" ? tag("이벤트", "event") : tag("공지", "notice"));
+      cell(row, n.title, "title");
+      cell(row, fmtPeriod(n));
+      row.insertCell().appendChild(
+        n.published ? tag("게시중", "pub") : tag("초안", "draft"));
+      cell(row, fmtDate(n.createdAt));
+
+      var actions = row.insertCell();
+      actions.className = "actions";
+      var edit = document.createElement("button");
+      edit.className = "small";
+      edit.textContent = "수정";
+      edit.onclick = function () { openEdit(n.noticeId); };
+      var del = document.createElement("button");
+      del.className = "small danger";
+      del.textContent = "삭제";
+      del.style.marginLeft = "6px";
+      del.onclick = function () { remove(n.noticeId, n.title); };
+      actions.appendChild(edit);
+      actions.appendChild(del);
+    });
   }
 
   // ── 작성 / 수정 ──────────────────────────────────────────
@@ -544,17 +558,6 @@
   $("btn-test-login").onclick = testLogin;
   $("btn-logout").onclick = function () { logout(); };
 
-  // 전체 동의 ↔ 개별 동의 연동
-  $("c-all").onchange = function () {
-    var on = this.checked;
-    ["c-terms", "c-privacy", "c-location", "c-marketing"].forEach(function (id) { $(id).checked = on; });
-  };
-  ["c-terms", "c-privacy", "c-location", "c-marketing"].forEach(function (id) {
-    $(id).onchange = function () {
-      $("c-all").checked = ["c-terms", "c-privacy", "c-location", "c-marketing"]
-        .every(function (x) { return $(x).checked; });
-    };
-  });
   $("btn-reload").onclick = loadList;
   $("filter-type").onchange = loadList;
   $("btn-new").onclick = openNew;
@@ -569,8 +572,8 @@
     Kakao.init(KAKAO_JS_KEY);
   }
 
-  // 저장된 토큰이 있으면 바로 관리자 화면으로 — 유효하지 않으면 목록 호출에서 401/403으로 걸러진다
-  if (token) { enterAdmin(null); }
+  // 저장된 토큰도 같은 검사를 거친다 — 그 사이 권한이 회수됐으면 화면을 보여주지 않고 튕겨낸다
+  if (token) { enterIfAdmin({ accessToken: token, nickname: null }); }
 })();
 </script>
 
