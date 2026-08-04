@@ -234,9 +234,9 @@
 (function () {
   "use strict";
 
-  // ⚠️ 카카오 개발자 콘솔 → 앱 키 → JavaScript 키를 여기에 붙여넣으세요.
-  // (JavaScript 키는 웹에 노출되는 것이 정상입니다. 보안은 콘솔에 등록한 도메인으로 제한됩니다.)
-  var KAKAO_JS_KEY = "";
+  // 카카오 JavaScript 키 — 웹에 노출되는 것이 정상이며, 보안은 카카오 콘솔에 등록한
+  // 웹 플랫폼 도메인(https://popo-run.ddns.net)으로 제한된다.
+  var KAKAO_JS_KEY = "6f63cec275dbae08ce20ae46080dca40";
 
   var TOKEN_KEY = "poporun.admin.jwt";
   var token = localStorage.getItem(TOKEN_KEY);
