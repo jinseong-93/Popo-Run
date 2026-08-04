@@ -1,5 +1,6 @@
 package com.poporun.popo_run.auth.jwt;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -8,6 +9,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -32,13 +35,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (header != null && header.startsWith(BEARER_PREFIX)) {
             try {
-                Long userId = jwtProvider.parseUserId(header.substring(BEARER_PREFIX.length()));
+                Claims claims = jwtProvider.parseClaims(header.substring(BEARER_PREFIX.length()));
+                Long userId = Long.valueOf(claims.getSubject());
                 SecurityContextHolder.getContext().setAuthentication(
-                        new UsernamePasswordAuthenticationToken(userId, null, List.of()));
+                        new UsernamePasswordAuthenticationToken(userId, null, authorities(claims)));
             } catch (JwtException | IllegalArgumentException e) {
                 // 유효하지 않은 토큰 → 인증 미설정 상태로 통과, entry point에서 401 처리
             }
         }
         filterChain.doFilter(request, response);
+    }
+
+    // role 클레임을 시큐리티 권한으로 변환 (ROLE_ADMIN → hasRole("ADMIN"))
+    private List<GrantedAuthority> authorities(Claims claims) {
+        String role = claims.get(JwtProvider.ROLE_CLAIM, String.class);
+        return role == null
+                ? List.of()
+                : List.of(new SimpleGrantedAuthority("ROLE_" + role));
     }
 }

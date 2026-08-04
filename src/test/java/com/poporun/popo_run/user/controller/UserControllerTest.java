@@ -6,6 +6,7 @@ import com.poporun.popo_run.auth.jwt.JwtProvider;
 import com.poporun.popo_run.config.SecurityConfig;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
+import com.poporun.popo_run.user.entity.UserRole;
 import com.poporun.popo_run.user.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,7 +63,7 @@ class UserControllerTest {
     @Test
     void 유효한_토큰으로_내_정보를_조회한다() throws Exception {
         long userId = 1L;
-        String token = jwtProvider.createToken(userId);
+        String token = jwtProvider.createToken(userId, UserRole.USER);
         when(userService.getMe(userId))
                 .thenReturn(new UserMeResponse(userId, "테스트러너", null, null, null, false));
 
@@ -77,7 +78,7 @@ class UserControllerTest {
     @Test
     void 내_정보를_수정하면_보낸_필드만_갱신된다() throws Exception {
         long userId = 1L;
-        String token = jwtProvider.createToken(userId);
+        String token = jwtProvider.createToken(userId, UserRole.USER);
         when(userService.updateMe(eq(userId), any(UserUpdateRequest.class)))
                 .thenReturn(new UserMeResponse(userId, "포포러너", "홍길동", "kakao@example.com", null, false));
 
@@ -94,7 +95,7 @@ class UserControllerTest {
     @Test
     void 이메일_형식이_잘못되면_400() throws Exception {
         long userId = 1L;
-        String token = jwtProvider.createToken(userId);
+        String token = jwtProvider.createToken(userId, UserRole.USER);
 
         mockMvc.perform(patch("/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
@@ -109,7 +110,7 @@ class UserControllerTest {
     @Test
     void 회원_탈퇴를_호출하면_서비스를_호출하고_성공을_반환한다() throws Exception {
         long userId = 1L;
-        String token = jwtProvider.createToken(userId);
+        String token = jwtProvider.createToken(userId, UserRole.USER);
 
         mockMvc.perform(delete("/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))

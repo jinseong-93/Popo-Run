@@ -61,7 +61,7 @@ public class AuthService {
             upsertDevice(user, request.deviceToken(), request.deviceOs());
         }
 
-        String jwt = jwtProvider.createToken(user.getId());
+        String jwt = jwtProvider.createToken(user.getId(), user.getRole());
         return new LoginResponse(jwt, user.getId(), user.getNickname(), isNewUser);
     }
 
@@ -81,7 +81,7 @@ public class AuthService {
             user.updateLastLogin();
         }
 
-        String jwt = jwtProvider.createToken(user.getId());
+        String jwt = jwtProvider.createToken(user.getId(), user.getRole());
         return new LoginResponse(jwt, user.getId(), user.getNickname(), isNewUser);
     }
 
