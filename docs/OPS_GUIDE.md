@@ -204,8 +204,25 @@ gunzip < /tmp/poporun_YYYYMMDD_HHMM.sql.gz | sudo mariadb poporun
 
 ## 백오피스 접속 (관리자 권한 부여)
 
-> 백오피스는 **API만** 제공하고 별도 관리 화면은 없다. 호출은 **Swagger UI**(`https://popo-run.ddns.net/swagger-ui.html`)로 하면 된다.
+> 관리 화면: **`https://popo-run.ddns.net/backoffice/`** — 백엔드가 서빙하는 정적 HTML 페이지(`static/backoffice/index.html`)로,
+> 카카오 로그인 후 공지·이벤트를 등록/수정/삭제한다. 별도 웹 서버나 프론트 프로젝트가 필요 없다.
+> (화면 없이 직접 호출하려면 Swagger UI `https://popo-run.ddns.net/swagger-ui.html`도 그대로 쓸 수 있다.)
+>
 > `/admin/**`은 JWT의 `role` 클레임이 `ADMIN`이어야 하며, 일반 회원 토큰이면 `403`이다.
+> 화면 경로(`/backoffice/`)는 공개다 — 브라우저 주소창 접근에는 토큰을 붙일 수 없기 때문. 페이지는 껍데기일 뿐이고
+> 데이터는 전부 페이지 안의 JS가 ADMIN 토큰으로 `/admin/**`을 호출해야 읽힌다.
+
+### 최초 1회 — 카카오 웹 로그인 설정
+
+관리 화면의 카카오 로그인은 **JavaScript 키**와 **웹 플랫폼 도메인 등록**이 필요하다. (앱의 카카오 로그인과는 별개 설정)
+
+1. [카카오 개발자 콘솔](https://developers.kakao.com/console/app) → 내 애플리케이션 → **앱 키 → JavaScript 키** 복사
+   → `src/main/resources/static/backoffice/index.html`의 `KAKAO_JS_KEY`에 붙여넣기
+   *(JavaScript 키는 웹에 노출되는 것이 정상이다. 보안은 아래 도메인 등록으로 제한된다.)*
+2. 같은 앱 → **플랫폼 → Web → 사이트 도메인**에 `https://popo-run.ddns.net` 등록
+   *(로컬에서 열어볼 거면 `http://localhost:8080`도 함께 등록)*
+
+설정 전에는 화면에 "⚙️ 설정이 필요합니다" 안내가 뜨고 로그인 버튼이 비활성화된다.
 
 ### 1. 내 회원 ID 확인
 
@@ -229,11 +246,15 @@ UPDATE users SET role = 'ADMIN' WHERE id = {회원ID};
 권한은 **로그인 시점에 JWT에 담기므로**, 위 UPDATE 후 반드시 다시 로그인해 새 토큰을 받아야 한다.
 (기존 토큰에는 여전히 `role: USER`가 들어 있어 계속 `403`이 난다.)
 
-### 4. Swagger에서 호출
+### 4. 관리 화면 접속
 
-1. `https://popo-run.ddns.net/swagger-ui.html` 접속
-2. 우측 상단 **Authorize** → `Bearer {새로 받은 JWT}` 입력
-3. **백오피스 - 공지·이벤트** 태그의 API 호출
+`https://popo-run.ddns.net/backoffice/` → **카카오로 로그인** → 공지·이벤트 목록/등록/수정/삭제.
+
+- "게시하기"를 체크하지 않으면 **초안**으로 저장되어 앱에 노출되지 않는다.
+- 삭제는 복구 불가 — 앱에서 감추기만 하려면 수정에서 "게시하기"를 해제한다.
+- 권한 없는 계정으로 로그인하면 안내와 함께 로그인 화면으로 되돌아간다.
+
+Swagger로 직접 호출해도 된다: `/swagger-ui.html` → **Authorize** → `Bearer {JWT}` → **백오피스 - 공지·이벤트** 태그.
 
 토큰만 있으면 curl로도 된다:
 
@@ -249,6 +270,9 @@ curl -X POST https://popo-run.ddns.net/admin/notices \
 |------|------|
 | `401 인증이 필요합니다` | 토큰 없음/만료/위조 |
 | `403 권한이 없습니다` | role이 USER — UPDATE를 안 했거나 **재로그인을 안 함** |
+| 화면에 "⚙️ 설정이 필요합니다" | `KAKAO_JS_KEY` 미설정 (위 "최초 1회" 참고) |
+| 카카오 로그인 팝업이 에러 | 카카오 콘솔에 웹 플랫폼 도메인 미등록 |
+| "가입되지 않은 계정입니다" | 앱에서 한 번도 로그인한 적 없는 카카오 계정 (약관 동의가 필요해 앱에서 먼저 가입) |
 
 ```sql
 -- 권한이 실제로 들어갔는지 확인
