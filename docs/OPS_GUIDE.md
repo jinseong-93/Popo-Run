@@ -202,6 +202,61 @@ gunzip < /tmp/poporun_YYYYMMDD_HHMM.sql.gz | sudo mariadb poporun
 
 ---
 
+## 백오피스 접속 (관리자 권한 부여)
+
+> 백오피스는 **API만** 제공하고 별도 관리 화면은 없다. 호출은 **Swagger UI**(`https://popo-run.ddns.net/swagger-ui.html`)로 하면 된다.
+> `/admin/**`은 JWT의 `role` 클레임이 `ADMIN`이어야 하며, 일반 회원 토큰이면 `403`이다.
+
+### 1. 내 회원 ID 확인
+
+앱(또는 Swagger)에서 **카카오 로그인을 한 번** 하면 `users`에 행이 생긴다. 응답의 `userId`를 쓰거나 DB에서 확인한다.
+
+```sql
+SELECT id, nickname, email, role FROM users ORDER BY id DESC;
+```
+
+> DB 접속은 DBeaver SSH 터널(`docs/DB_GUIDE.md`) 또는 서버에서 직접:
+> `ssh -i "C:\key\popo-run-key.pem" ubuntu@13.125.247.155` → `mariadb -u poporun -p poporun`
+
+### 2. 관리자 권한 부여
+
+```sql
+UPDATE users SET role = 'ADMIN' WHERE id = {회원ID};
+```
+
+### 3. 재로그인 (필수)
+
+권한은 **로그인 시점에 JWT에 담기므로**, 위 UPDATE 후 반드시 다시 로그인해 새 토큰을 받아야 한다.
+(기존 토큰에는 여전히 `role: USER`가 들어 있어 계속 `403`이 난다.)
+
+### 4. Swagger에서 호출
+
+1. `https://popo-run.ddns.net/swagger-ui.html` 접속
+2. 우측 상단 **Authorize** → `Bearer {새로 받은 JWT}` 입력
+3. **백오피스 - 공지·이벤트** 태그의 API 호출
+
+토큰만 있으면 curl로도 된다:
+
+```bash
+curl -X POST https://popo-run.ddns.net/admin/notices \
+  -H "Authorization: Bearer {JWT}" -H "Content-Type: application/json" \
+  -d '{"type":"NOTICE","title":"공지 제목","content":"본문","published":true}'
+```
+
+### 확인 방법
+
+| 증상 | 원인 |
+|------|------|
+| `401 인증이 필요합니다` | 토큰 없음/만료/위조 |
+| `403 권한이 없습니다` | role이 USER — UPDATE를 안 했거나 **재로그인을 안 함** |
+
+```sql
+-- 권한이 실제로 들어갔는지 확인
+SELECT id, nickname, role FROM users WHERE role = 'ADMIN';
+```
+
+---
+
 ## 외부 헬스체크 모니터링 (UptimeRobot)
 
 > 서버가 죽어도 알아챌 방법이 없던 문제(심사 기간 무중단 필요)를 무료 외부 모니터로 해결. `GET /health`를 5분마다 감시하고, 장애/복구 시 이메일로 알린다. 감시 서버가 우리 인프라 밖(외부)에 있어 EC2가 통째로 죽어도 알림이 온다.
