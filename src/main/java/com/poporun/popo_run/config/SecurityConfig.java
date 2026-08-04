@@ -45,6 +45,9 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         // 프론트용 정적 API 명세 페이지 (static/docs/index.html)
                         .requestMatchers("/docs", "/docs/**").permitAll()
+                        // 백오피스 화면(정적 HTML)은 공개 — 브라우저 주소창 접근이라 토큰을 붙일 수 없다.
+                        // 실제 데이터는 페이지 안의 JS가 ADMIN 토큰으로 /admin/**을 호출해야 읽힌다.
+                        .requestMatchers("/backoffice", "/backoffice/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 // 미인증(401)·권한부족(403)도 공통 응답 형식(ApiResponse)으로 반환

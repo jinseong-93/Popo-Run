@@ -13,5 +13,8 @@ public class WebConfig implements WebMvcConfigurer {
     public void addViewControllers(ViewControllerRegistry registry) {
         registry.addViewController("/docs").setViewName("forward:/docs/index.html");
         registry.addViewController("/docs/").setViewName("forward:/docs/index.html");
+        // /backoffice → 공지·이벤트 관리 화면 (static/backoffice/index.html)
+        registry.addViewController("/backoffice").setViewName("forward:/backoffice/index.html");
+        registry.addViewController("/backoffice/").setViewName("forward:/backoffice/index.html");
     }
 }
