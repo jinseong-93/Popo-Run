@@ -21,8 +21,10 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -66,7 +68,7 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         UserMeResponse response = userService.updateMe(1L,
-                new UserUpdateRequest("홍길동", "new@example.com", "포포러너"));
+                new UserUpdateRequest("홍길동", "new@example.com", "포포러너", null));
 
         assertEquals("홍길동", response.name());
         assertEquals("new@example.com", response.email());
@@ -79,7 +81,7 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         UserMeResponse response = userService.updateMe(1L,
-                new UserUpdateRequest(null, null, "포포러너"));
+                new UserUpdateRequest(null, null, "포포러너", null));
 
         assertEquals("포포러너", response.nickname());
         assertEquals("kakao@example.com", response.email());
@@ -92,7 +94,7 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         UserMeResponse response = userService.updateMe(1L,
-                new UserUpdateRequest("홍길동", " ", ""));
+                new UserUpdateRequest("홍길동", " ", "", null));
 
         assertEquals("홍길동", response.name());
         assertEquals("kakao@example.com", response.email());
@@ -100,11 +102,34 @@ class UserServiceTest {
     }
 
     @Test
+    void 마케팅_동의를_보내면_동의_여부가_갱신된다() {
+        User user = user();
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        assertTrue(userService.updateMe(1L,
+                new UserUpdateRequest(null, null, null, true)).marketingAgreed());
+        assertFalse(userService.updateMe(1L,
+                new UserUpdateRequest(null, null, null, false)).marketingAgreed());
+    }
+
+    @Test
+    void 마케팅_동의를_안_보내면_기존_동의_상태가_유지된다() {
+        User user = user();
+        user.updateMarketingConsent(true);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        UserMeResponse response = userService.updateMe(1L,
+                new UserUpdateRequest("홍길동", null, null, null));
+
+        assertTrue(response.marketingAgreed());
+    }
+
+    @Test
     void 없는_유저면_NOT_FOUND_예외가_발생한다() {
         when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
         BusinessException e = assertThrows(BusinessException.class,
-                () -> userService.updateMe(99L, new UserUpdateRequest("홍길동", null, null)));
+                () -> userService.updateMe(99L, new UserUpdateRequest("홍길동", null, null, null)));
 
         assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
     }

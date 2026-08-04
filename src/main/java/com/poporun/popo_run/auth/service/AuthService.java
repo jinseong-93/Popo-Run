@@ -4,6 +4,8 @@ import com.poporun.popo_run.auth.dto.KakaoLoginRequest;
 import com.poporun.popo_run.auth.dto.KakaoUserResponse;
 import com.poporun.popo_run.auth.dto.LoginResponse;
 import com.poporun.popo_run.auth.jwt.JwtProvider;
+import com.poporun.popo_run.common.exception.BusinessException;
+import com.poporun.popo_run.common.exception.ErrorCode;
 import com.poporun.popo_run.user.entity.Device;
 import com.poporun.popo_run.user.entity.DeviceOs;
 import com.poporun.popo_run.user.entity.User;
@@ -38,12 +40,18 @@ public class AuthService {
         boolean isNewUser = userRepository.findByKakaoId(kakaoUser.id()).isEmpty();
         User user;
         if (isNewUser) {
-            user = userRepository.save(User.builder()
+            // 필수 약관 동의 없이는 가입 불가 — 프론트는 이 에러를 받으면 동의 화면을 띄우고 재요청
+            if (request.consents() == null) {
+                throw new BusinessException(ErrorCode.CONSENT_REQUIRED);
+            }
+            user = User.builder()
                     .kakaoId(kakaoUser.id())
                     .nickname(kakaoUser.nickname() != null ? kakaoUser.nickname() : generateDefaultNickname())
                     .email(kakaoUser.email())
                     .profileImage(kakaoUser.profileImageUrl())
-                    .build());
+                    .build();
+            user.agreeConsents(request.consents().marketing());
+            user = userRepository.save(user);
         } else {
             user = userRepository.findByKakaoId(kakaoUser.id()).get();
             user.updateLastLogin();

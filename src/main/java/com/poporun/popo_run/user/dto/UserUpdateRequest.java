@@ -17,6 +17,9 @@ public record UserUpdateRequest(
 
         @Schema(description = "닉네임 (선택, 보내면 갱신)", example = "포포러너")
         @Size(max = 50, message = "닉네임은 50자 이하여야 합니다.")
-        String nickname
+        String nickname,
+
+        @Schema(description = "마케팅 정보 수신 동의 (선택, 보내면 동의/철회 반영)", example = "true")
+        Boolean marketingAgreed
 ) {
 }

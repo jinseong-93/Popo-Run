@@ -42,6 +42,7 @@
 | 400 | 잘못된 입력입니다. / (필드 메시지) | 유효성 검증 실패, 잘못된 본문 |
 | 401 | 인증이 필요합니다. | 토큰 없음/만료/위조 |
 | 401 | 유효하지 않은 카카오 토큰입니다. | 카카오 토큰 검증 실패 |
+| 400 | 필수 약관에 동의해야 가입할 수 있습니다. | 신규 가입인데 `consents` 누락 |
 | 403 | 권한이 없습니다. | 권한 부족 |
 | 404 | 리소스를 찾을 수 없습니다. | 대상 없음 |
 | 500 | 서버 오류가 발생했습니다. | 내부 오류 |
@@ -150,12 +151,30 @@
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|------|------|
 | `accessToken` | string | ✓ | 카카오에서 발급받은 액세스 토큰 |
+| `consents` | object | △ | 약관 동의. **신규 가입 시 필수**, 기존 회원이면 무시 |
 | `deviceToken` | string | - | 푸시 알림용 디바이스 토큰(FCM/APNs). 없으면 디바이스 저장 생략 |
 | `deviceOs` | string | - | 디바이스 OS (`ANDROID` \| `IOS`) |
 
+**`consents` 객체**
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `terms` | boolean | ✓ | 서비스 이용약관 동의 (`true`가 아니면 400) |
+| `privacy` | boolean | ✓ | 개인정보 수집·이용 동의 (`true`가 아니면 400) |
+| `location` | boolean | ✓ | 위치기반서비스 이용약관 동의 (`true`가 아니면 400) |
+| `marketing` | boolean | - | 마케팅 정보 수신 동의 (선택). 가입 후 `PATCH /users/me`로 변경 가능 |
+
 ```json
-{ "accessToken": "카카오 액세스 토큰", "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }
+{ "accessToken": "카카오 액세스 토큰",
+  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false },
+  "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }
 ```
+
+> **동의 흐름** — 앱은 두 가지 방식 중 편한 쪽을 쓰면 됩니다.
+> 1. 로그인 전에 동의 화면을 띄우고 `consents`를 함께 전송 (권장 — 왕복 1회)
+> 2. `consents` 없이 호출 → 신규 가입이면 `400`(`필수 약관에 동의해야 가입할 수 있습니다.`) → 동의 화면을 띄우고 `consents`를 담아 재요청
+>
+> 기존 회원은 `consents` 없이 호출해도 정상 로그인됩니다. 동의 시각은 서버에 기록됩니다(필수 3종 + 마케팅).
 
 **응답 (`data`)**
 
@@ -173,7 +192,7 @@
   "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "포포러너", "isNewUser": true } }
 ```
 
-- 에러: `401`(유효하지 않은 카카오 토큰), `400`(accessToken 누락), `503`(카카오 API 장애·타임아웃)
+- 에러: `401`(유효하지 않은 카카오 토큰), `400`(accessToken 누락 · 신규 가입인데 `consents` 누락 · 필수 약관 미동의), `503`(카카오 API 장애·타임아웃)
 
 ### POST /auth/test-login
 
@@ -219,11 +238,12 @@
 | `name` | string | 이름 (온보딩 입력 전이면 `null`) |
 | `email` | string | 이메일 (카카오 동의 시 가입 때 초기값, 미입력이면 `null`) |
 | `profileImage` | string | 프로필 이미지 URL |
+| `marketingAgreed` | boolean | 마케팅 정보 수신 동의 여부 (선택 약관, 마이페이지 토글용) |
 
 ```json
 { "success": true, "message": "ok",
   "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
-            "profileImage": "https://k.kakaocdn.net/.../profile.jpg" } }
+            "profileImage": "https://k.kakaocdn.net/.../profile.jpg", "marketingAgreed": false } }
 ```
 
 - 에러: `401`(미인증), `404`(유저 없음)
@@ -234,7 +254,7 @@
 |------|-----|
 | URL | `PATCH /users/me` |
 | 인증 | JWT (`Authorization: Bearer {JWT}`) |
-| 설명 | 이름·이메일·닉네임 중 **보낸 필드만 갱신** (null·빈 문자열은 무시). 온보딩 기본정보 입력과 마이페이지 수정 모두 이 API 사용 |
+| 설명 | 이름·이메일·닉네임·마케팅 동의 중 **보낸 필드만 갱신** (null·빈 문자열은 무시). 온보딩 기본정보 입력과 마이페이지 수정 모두 이 API 사용 |
 
 **요청 (Body)** — 모든 필드 선택
 
@@ -243,17 +263,20 @@
 | `name` | string | - | 이름 (최대 50자) |
 | `email` | string | - | 이메일 (형식 검증, 최대 100자) |
 | `nickname` | string | - | 닉네임 (최대 50자) |
+| `marketingAgreed` | boolean | - | 마케팅 정보 수신 동의/철회. 보내지 않으면 기존 상태 유지 |
 
 ```json
-{ "name": "홍길동", "email": "runner@example.com", "nickname": "포포러너" }
+{ "name": "홍길동", "email": "runner@example.com", "nickname": "포포러너", "marketingAgreed": true }
 ```
+
+> 필수 약관(이용약관·개인정보·위치기반)은 가입 시점에 확정되며 이 API로 철회할 수 없습니다. 철회를 원하면 회원 탈퇴(`DELETE /users/me`)를 안내하세요.
 
 **응답 (`data`)** — 수정 후의 내 정보 (`GET /users/me`와 동일 스키마)
 
 ```json
 { "success": true, "message": "ok",
   "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
-            "profileImage": "https://k.kakaocdn.net/.../profile.jpg" } }
+            "profileImage": "https://k.kakaocdn.net/.../profile.jpg", "marketingAgreed": true } }
 ```
 
 - 에러: `400`(이메일 형식·길이 검증 실패), `401`(미인증), `404`(유저 없음)
@@ -996,3 +1019,4 @@
 | 2026-07 | 러닝 기록(Run) API 추가 — 저장/목록/상세/삭제, `running_record` 테이블 신설. 구간 러닝(sectionId)과 자유 러닝 모두 지원, GPS 경로는 선택 저장(목록은 요약만·상세에서 경로 반환), 평균 페이스 서버 계산 |
 | 2026-07 | 러닝 기록 저장(`POST /runs`) 응답을 축소 — 요청값 에코를 빼고 생성된 기록의 `runId`만 반환(요약 화면은 앱이 가진 값으로 그린다는 프론트 협의). 목록·상세 응답은 그대로 |
 | 2026-07 | 회원 탈퇴 API(`DELETE /users/me`) 추가 — 계정·디바이스·즐겨찾기·러닝 기록·프로필 이미지를 완전 삭제(개인정보 파기 원칙, 소프트 삭제 아님). 재로그인 시 신규 가입 |
+| 2026-08 | 약관 동의 이력 저장 — `POST /auth/kakao` 요청에 `consents`(이용약관·개인정보·위치기반 필수, 마케팅 선택) 추가. 신규 가입 시 필수(누락하면 400), 기존 회원은 무시. `GET/PATCH /users/me`에 `marketingAgreed` 추가(가입 후 동의·철회 가능) |
