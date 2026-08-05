@@ -133,18 +133,6 @@
     <button class="small hide" id="btn-logout">로그아웃</button>
   </header>
 
-  <!-- ── 설정 안내 (JS 키 미설정 시) ── -->
-  <div class="card hide" id="setup">
-    <h2>⚙️ 설정이 필요합니다</h2>
-    <p style="margin:0 0 10px">이 페이지의 <code>KAKAO_JS_KEY</code>가 아직 채워지지 않았습니다. 아래 두 가지를 마치면 로그인할 수 있습니다.</p>
-    <ol style="margin:0; padding-left:20px; font-size:14px; line-height:1.9">
-      <li><a href="https://developers.kakao.com/console/app" target="_blank" rel="noopener">카카오 개발자 콘솔</a> → 내 애플리케이션 → <b>앱 키</b>의 <b>JavaScript 키</b>를 복사해
-          <code>static/backoffice/index.html</code>의 <code>KAKAO_JS_KEY</code>에 붙여넣기</li>
-      <li>같은 앱의 <b>플랫폼 → Web</b>에 사이트 도메인 <code>https://popo-run.ddns.net</code> 등록
-          <span class="hint">(로컬에서 열어볼 거면 <code>http://localhost:8080</code>도 함께 등록)</span></li>
-    </ol>
-  </div>
-
   <!-- ── 로그인 ── -->
   <div class="card" id="login">
     <h2>관리자 로그인</h2>
@@ -238,15 +226,11 @@
 
 </div>
 
-<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js"></script>
 <script>
 (function () {
   "use strict";
 
-  // 카카오 JavaScript 키 — 웹에 노출되는 것이 정상이며, 보안은 카카오 콘솔에 등록한
-  // 웹 플랫폼 도메인(https://popo-run.ddns.net)으로 제한된다.
-  var KAKAO_JS_KEY = "6f63cec275dbae08ce20ae46080dca40";
-
+  // 카카오 로그인은 서버(REST API 키)가 처리한다 — 이 페이지에 카카오 키를 두지 않는다.
   var TOKEN_KEY = "poporun.admin.jwt";
   var token = localStorage.getItem(TOKEN_KEY);
   var editingId = null;
@@ -318,33 +302,48 @@
       });
   }
 
-  // 진입 거부 — 카카오 세션까지 끊어 다른 계정으로 다시 시도할 수 있게 한다
+  // 진입 거부 — 토큰을 지우고 로그인 화면으로 되돌린다
   function bounce(reason) {
     token = null;
     localStorage.removeItem(TOKEN_KEY);
-    kakaoLogout();
+
     showLoginOnly();
     msg($("login-msg"), reason, "err");
   }
 
+  // 카카오 JavaScript SDK v2는 팝업 로그인을 제공하지 않는다(v1의 Kakao.Auth.login 제거).
+  // 인가 코드 리다이렉트만 가능하므로 카카오 로그인 페이지로 보냈다가 code를 받아 서버에서 교환한다.
   function login() {
     clearMsg($("login-msg"));
-    Kakao.Auth.login({
-      scope: "profile_nickname",
-      success: function (authObj) {
-        api("POST", "/auth/kakao", { accessToken: authObj.access_token })
-          .then(enterIfAdmin)
-          .catch(function (e) {
-            // 400 = 가입되지 않은 계정(약관 동의가 필요한 신규) — 백오피스에서는 가입시키지 않는다
-            bounce(e.status === 400
-              ? "앱에 가입된 계정이 아닙니다. 앱에서 먼저 가입한 뒤 이용해주세요."
-              : e.message);
-          });
-      },
-      fail: function (err) {
-        msg($("login-msg"), "카카오 로그인에 실패했습니다: " + (err.error_description || err.error || ""), "err");
-      }
-    });
+    $("btn-login").disabled = true;
+    api("GET", "/auth/kakao/login-url")
+      .then(function (url) { window.location.href = url; })
+      .catch(function (e) {
+        $("btn-login").disabled = false;
+        msg($("login-msg"), e.message, "err");
+      });
+  }
+
+  // 카카오가 redirect_uri로 되돌려준 인가 코드 처리
+  function consumeAuthCode() {
+    var params = new URLSearchParams(window.location.search);
+    var code = params.get("code");
+    var error = params.get("error");
+    // 코드는 1회용이라 새로고침 시 재사용되지 않도록 주소창에서 즉시 지운다
+    if (code || error) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    if (error) {
+      msg($("login-msg"), "카카오 로그인이 취소되었거나 실패했습니다: "
+        + (params.get("error_description") || error), "err");
+      return false;
+    }
+    if (!code) { return false; }
+
+    api("POST", "/auth/kakao/web", { code: code })
+      .then(enterIfAdmin)
+      .catch(function (e) { bounce(e.message); });
+    return true;
   }
 
   // ⚠️ 개발 단계 전용 — /auth/test-login과 함께 운영 제출 전 제거.
@@ -354,10 +353,6 @@
     api("POST", "/auth/test-login")
       .then(enterIfAdmin)
       .catch(function (e) { msg($("login-msg"), e.message, "err"); });
-  }
-
-  function kakaoLogout() {
-    if (window.Kakao && Kakao.Auth && Kakao.Auth.getAccessToken()) { Kakao.Auth.logout(); }
   }
 
   function showLoginOnly() {
@@ -371,7 +366,7 @@
   function logout(reason) {
     token = null;
     localStorage.removeItem(TOKEN_KEY);
-    kakaoLogout();
+
     showLoginOnly();
     if (reason) { msg($("login-msg"), reason, "err"); } else { clearMsg($("login-msg")); }
   }
@@ -564,16 +559,11 @@
   $("btn-cancel").onclick = function () { hide($("form-card")); };
   $("btn-save").onclick = save;
 
-  // 카카오 키가 없어도 테스트 로그인은 동작해야 하므로 카카오 초기화만 건너뛴다
-  if (!KAKAO_JS_KEY) {
-    show($("setup"));
-    $("btn-login").disabled = true;
-  } else {
-    Kakao.init(KAKAO_JS_KEY);
+  // 카카오에서 돌아온 경우가 우선. 아니면 저장된 토큰으로 재진입을 시도한다.
+  // 저장된 토큰도 같은 검사를 거치므로, 그 사이 권한이 회수됐으면 화면이 열리지 않는다.
+  if (!consumeAuthCode() && token) {
+    enterIfAdmin({ accessToken: token, nickname: null });
   }
-
-  // 저장된 토큰도 같은 검사를 거친다 — 그 사이 권한이 회수됐으면 화면을 보여주지 않고 튕겨낸다
-  if (token) { enterIfAdmin({ accessToken: token, nickname: null }); }
 })();
 </script>
 

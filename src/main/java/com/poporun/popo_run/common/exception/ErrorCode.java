@@ -17,6 +17,8 @@ public enum ErrorCode {
     FORBIDDEN(403, "권한이 없습니다."),
     INVALID_KAKAO_TOKEN(401, "유효하지 않은 카카오 토큰입니다."),
     CONSENT_REQUIRED(400, "필수 약관에 동의해야 가입할 수 있습니다."),
+    NOT_A_MEMBER(400, "가입된 회원이 아닙니다. 앱에서 먼저 가입해주세요."),
+    KAKAO_WEB_LOGIN_NOT_CONFIGURED(503, "카카오 웹 로그인이 설정되지 않았습니다. 관리자에게 문의해주세요."),
 
     // 외부 API
     EXTERNAL_API_ERROR(503, "외부 데이터를 불러올 수 없습니다. 잠시 후 다시 시도해주세요."),

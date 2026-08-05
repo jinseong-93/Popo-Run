@@ -214,15 +214,25 @@ gunzip < /tmp/poporun_YYYYMMDD_HHMM.sql.gz | sudo mariadb poporun
 
 ### 최초 1회 — 카카오 웹 로그인 설정
 
-관리 화면의 카카오 로그인은 **JavaScript 키**와 **웹 플랫폼 도메인 등록**이 필요하다. (앱의 카카오 로그인과는 별개 설정)
+> 앱은 카카오 SDK가 준 액세스 토큰을 바로 보내지만, **웹은 인가 코드 방식**이라 설정이 다르다.
+> (카카오 JavaScript SDK v2는 팝업 로그인 `Kakao.Auth.login()`을 제거했고 인가 코드 리다이렉트만 제공한다.
+> 코드를 토큰으로 바꾸는 건 REST API 키가 필요해 **서버가 처리**한다 — 화면에는 카카오 키를 두지 않는다.)
 
-1. [카카오 개발자 콘솔](https://developers.kakao.com/console/app) → 내 애플리케이션 → **앱 키 → JavaScript 키** 복사
-   → `src/main/resources/static/backoffice/index.html`의 `KAKAO_JS_KEY`에 붙여넣기
-   *(JavaScript 키는 웹에 노출되는 것이 정상이다. 보안은 아래 도메인 등록으로 제한된다.)*
-2. 같은 앱 → **플랫폼 → Web → 사이트 도메인**에 `https://popo-run.ddns.net` 등록
-   *(로컬에서 열어볼 거면 `http://localhost:8080`도 함께 등록)*
+1. [카카오 개발자 콘솔](https://developers.kakao.com/console/app) → 내 애플리케이션 → **앱 키 → REST API 키** 복사
+   → `src/main/resources/application-prod.yml`의 `kakao.rest-api-key`에 입력 (gitignore 파일이라 저장소에 올라가지 않는다)
+   ```yaml
+   kakao:
+     rest-api-key: "여기에 REST API 키"
+     redirect-uri: https://popo-run.ddns.net/backoffice/
+   ```
+2. 같은 앱 → **카카오 로그인** 활성화 → **Redirect URI**에 `https://popo-run.ddns.net/backoffice/` 등록
+   *(로컬에서 열어볼 거면 `http://localhost:8080/backoffice/`도 함께 등록하고 `application-local.yml`의 redirect-uri를 맞춘다)*
+3. 재배포 (yml이 jar에 포함되므로 빌드 → 전송 → 재시작 필요)
 
-설정 전에는 화면에 "⚙️ 설정이 필요합니다" 안내가 뜨고 로그인 버튼이 비활성화된다.
+> `rest-api-key`가 비어 있어도 **서버는 정상 기동**한다. 카카오 로그인을 실제로 누를 때만
+> `503 카카오 웹 로그인이 설정되지 않았습니다`가 뜬다. 그동안 개발용 테스트 로그인은 그대로 쓸 수 있다.
+>
+> ⚠️ Redirect URI는 콘솔 등록값과 `redirect-uri` 설정값이 **완전히 일치**해야 한다(끝의 `/`까지). 다르면 카카오가 인가 코드 교환을 거부한다.
 
 ### 진입 조건 (3단계 관문)
 
@@ -290,9 +300,10 @@ curl -X POST https://popo-run.ddns.net/admin/notices \
 |------|------|
 | `401 인증이 필요합니다` | 토큰 없음/만료/위조 |
 | `403 권한이 없습니다` | role이 USER — UPDATE를 안 했거나 **재로그인을 안 함** |
-| 화면에 "⚙️ 설정이 필요합니다" | `KAKAO_JS_KEY` 미설정 (위 "최초 1회" 참고) |
-| 카카오 로그인 팝업이 에러 | 카카오 콘솔에 웹 플랫폼 도메인 미등록 |
-| "앱에 가입된 계정이 아닙니다" | 해당 카카오 계정이 `users`에 없음 — 앱에서 먼저 가입 |
+| "카카오 웹 로그인이 설정되지 않았습니다" (503) | `kakao.rest-api-key` 미설정 (위 "최초 1회" 참고) |
+| 카카오 화면에서 `KOE006`(redirect_uri 불일치) | 콘솔의 Redirect URI와 `kakao.redirect-uri`가 다름 — 끝의 `/`까지 일치시킬 것 |
+| "유효하지 않은 카카오 토큰입니다" | 인가 코드가 만료·재사용됨. 로그인을 다시 시도 |
+| "가입된 회원이 아닙니다" | 해당 카카오 계정이 `users`에 없음 — 앱에서 먼저 가입 |
 | "관리자 권한이 없는 계정입니다" | role이 USER — UPDATE를 안 했거나 **재로그인을 안 함** |
 
 ```sql

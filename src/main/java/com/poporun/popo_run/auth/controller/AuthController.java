@@ -1,6 +1,7 @@
 package com.poporun.popo_run.auth.controller;
 
 import com.poporun.popo_run.auth.dto.KakaoLoginRequest;
+import com.poporun.popo_run.auth.dto.KakaoWebLoginRequest;
 import com.poporun.popo_run.auth.dto.LoginResponse;
 import com.poporun.popo_run.auth.service.AuthService;
 import com.poporun.popo_run.common.response.ApiResponse;
@@ -8,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,6 +29,21 @@ public class AuthController {
     @PostMapping("/kakao")
     public ApiResponse<LoginResponse> kakaoLogin(@Valid @RequestBody KakaoLoginRequest request) {
         return ApiResponse.ok(authService.kakaoLogin(request));
+    }
+
+    @Operation(summary = "카카오 로그인 페이지 주소 (백오피스 웹)",
+            description = "브라우저를 보낼 카카오 인가 페이지 URL을 반환합니다. REST API 키가 프론트에 노출되지 않도록 서버가 생성합니다.")
+    @GetMapping("/kakao/login-url")
+    public ApiResponse<String> kakaoLoginUrl() {
+        return ApiResponse.ok(authService.kakaoAuthorizeUrl());
+    }
+
+    @Operation(summary = "카카오 웹 로그인 (백오피스)",
+            description = "카카오가 redirect_uri로 돌려준 인가 코드를 액세스 토큰으로 교환해 JWT를 발급합니다. "
+                    + "앱 로그인과 달리 **가입은 시키지 않으며**, 가입되지 않은 계정이면 400을 반환합니다.")
+    @PostMapping("/kakao/web")
+    public ApiResponse<LoginResponse> kakaoWebLogin(@Valid @RequestBody KakaoWebLoginRequest request) {
+        return ApiResponse.ok(authService.kakaoWebLogin(request.code()));
     }
 
     @Operation(summary = "테스트 로그인 (개발용)",

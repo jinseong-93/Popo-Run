@@ -29,6 +29,7 @@ public class AuthService {
     private static final String TEST_NICKNAME = "테스트러너";
 
     private final KakaoApiClient kakaoApiClient;
+    private final KakaoOAuthClient kakaoOAuthClient;
     private final UserRepository userRepository;
     private final DeviceRepository deviceRepository;
     private final JwtProvider jwtProvider;
@@ -63,6 +64,24 @@ public class AuthService {
 
         String jwt = jwtProvider.createToken(user.getId(), user.getRole());
         return new LoginResponse(jwt, user.getId(), user.getNickname(), isNewUser);
+    }
+
+    // 백오피스 웹 로그인 — 인가 코드를 토큰으로 교환한 뒤 로그인.
+    // 앱 로그인과 달리 **가입은 시키지 않는다** (백오피스는 가입 창구가 아님).
+    @Transactional
+    public LoginResponse kakaoWebLogin(String code) {
+        KakaoUserResponse kakaoUser = kakaoApiClient.getUserInfo(kakaoOAuthClient.getAccessToken(code));
+
+        User user = userRepository.findByKakaoId(kakaoUser.id())
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_A_MEMBER));
+        user.updateLastLogin();
+
+        String jwt = jwtProvider.createToken(user.getId(), user.getRole());
+        return new LoginResponse(jwt, user.getId(), user.getNickname(), false);
+    }
+
+    public String kakaoAuthorizeUrl() {
+        return kakaoOAuthClient.buildAuthorizeUrl();
     }
 
     // 카카오 없이 로그인하는 프론트 개발용 테스트 계정 — 고정 테스트 유저로 JWT 발급
