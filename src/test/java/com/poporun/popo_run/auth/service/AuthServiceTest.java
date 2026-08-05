@@ -39,6 +39,8 @@ class AuthServiceTest {
     @Mock
     private KakaoApiClient kakaoApiClient;
     @Mock
+    private KakaoOAuthClient kakaoOAuthClient;
+    @Mock
     private UserRepository userRepository;
     @Mock
     private DeviceRepository deviceRepository;
@@ -233,6 +235,33 @@ class AuthServiceTest {
                 new KakaoLoginRequest("kakao-token", null, null, null));
 
         assertEquals("our-jwt", response.accessToken());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void 웹_로그인은_인가_코드를_교환해_가입된_회원에게_JWT를_발급한다() {
+        when(kakaoOAuthClient.getAccessToken("auth-code")).thenReturn("kakao-token");
+        when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.of(existingUser()));
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
+
+        LoginResponse response = authService.kakaoWebLogin("auth-code");
+
+        assertEquals("our-jwt", response.accessToken());
+        assertEquals(1L, response.userId());
+        assertFalse(response.isNewUser());
+    }
+
+    @Test
+    void 웹_로그인은_가입되지_않은_계정이면_가입시키지_않고_거부한다() {
+        when(kakaoOAuthClient.getAccessToken("auth-code")).thenReturn("kakao-token");
+        when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
+
+        BusinessException e = assertThrows(BusinessException.class,
+                () -> authService.kakaoWebLogin("auth-code"));
+
+        assertEquals(ErrorCode.NOT_A_MEMBER, e.getErrorCode());
         verify(userRepository, never()).save(any(User.class));
     }
 

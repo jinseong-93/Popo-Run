@@ -49,6 +49,35 @@
 
 # 기록
 
+## 2026-08-05 — 백오피스 카카오 로그인 오류 (SDK v2에는 팝업 로그인이 없음)
+
+**유형:** 이슈 | 상태: ✅ 해결 (REST API 키 설정 후 사용 가능)
+**관련:** `fix/kakao-web-oauth`, `KakaoOAuthClient`, `AuthController`, `static/backoffice/index.html`
+
+### 증상
+백오피스 화면에서 "카카오로 로그인"을 누르면 콘솔에
+`Uncaught TypeError: Kakao.Auth.login is not a function` — 로그인 자체가 시작되지 않음.
+
+### 원인
+**카카오 JavaScript SDK v2에서 `Kakao.Auth.login()`이 제거**됐는데 v1 API를 그대로 쓴 것. SDK 파일(2.7.4)을 받아 확인해보니 `authorize`·`getAccessToken`·`setAccessToken`·`logout`만 있고 `login`은 없었다. v1의 팝업 로그인(success/fail 콜백)은 v2에서 **인가 코드 리다이렉트 방식으로 일원화**됐다.
+
+### 진행 / 해결
+인가 코드 방식은 코드→액세스 토큰 교환에 **REST API 키**가 필요하고, 이건 브라우저에 두면 안 되므로 서버 경로를 신설했다.
+
+- `KakaoOAuthClient` — 인가 페이지 URL 생성 + 인가 코드를 액세스 토큰으로 교환(`kauth.kakao.com/oauth/token`). 다른 외부 클라이언트와 동일하게 연결 3초/읽기 5초 타임아웃, HTTP 에러는 `INVALID_KAKAO_TOKEN`, 네트워크 장애는 `EXTERNAL_API_ERROR`로 변환.
+- `GET /auth/kakao/login-url` — 브라우저를 보낼 카카오 URL을 **서버가 생성**해 REST API 키가 프론트에 노출되지 않게 함.
+- `POST /auth/kakao/web` — 인가 코드 → 토큰 → 유저 조회 → JWT. 앱용 `POST /auth/kakao`와 달리 **가입시키지 않고** 미가입이면 `NOT_A_MEMBER`(400).
+- 화면: 카카오 SDK `<script>` 자체를 제거(외부 의존 감소). 로그인 → `login-url` 조회 → 리다이렉트 → 돌아온 `?code=` 를 잡아 교환. 인가 코드는 1회용이라 처리 직후 `history.replaceState`로 주소창에서 지워 새로고침 시 재사용 오류를 막았다.
+
+### 결정 · 트레이드오프
+- **인가 코드 교환을 서버에서** — 브라우저에서 직접 토큰 엔드포인트를 호출하는 방법도 있으나 REST API 키가 노출되고 CORS도 불안정. 서버 경유가 표준이고 안전하다.
+- **설정이 비어 있어도 서버는 기동** — `@Value` 기본값을 빈 문자열로 두고, 실제로 웹 로그인을 시도할 때만 `KAKAO_WEB_LOGIN_NOT_CONFIGURED`(503)를 던진다. 키 설정 전에 배포해도 다른 API와 앱에 영향이 없다.
+- 카카오 JavaScript 키는 더 이상 쓰지 않아 화면에서 제거 — 웹 로그인이 REST 키 기반으로 바뀌었기 때문.
+
+### 결과
+- `AuthServiceTest`에 2건 추가(가입 회원 JWT 발급 · 미가입 거부 시 `save` 미호출) — 전체 **102건 통과**.
+- 남은 수동 설정: `application-prod.yml`의 `kakao.rest-api-key` 입력 + 카카오 콘솔에 **Redirect URI** `https://popo-run.ddns.net/backoffice/` 등록. 절차·증상별 원인은 `docs/OPS_GUIDE.md`.
+
 ## 2026-08-04 — 백오피스 웹 화면 (백엔드가 서빙하는 정적 HTML)
 
 **유형:** 기능 | 상태: ✅ 완료 (카카오 콘솔 설정 후 사용 가능)
