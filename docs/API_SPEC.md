@@ -123,6 +123,7 @@
 | `GET /admin/notices` | 공지·이벤트 목록 (초안 포함) | ADMIN |
 | `GET /admin/notices/{noticeId}` | 공지·이벤트 상세 (초안 포함) | ADMIN |
 | `POST /admin/notices` | 공지·이벤트 등록 | ADMIN |
+| `POST /admin/notices/image` | 대표 이미지 업로드 (S3 저장 후 URL 반환) | ADMIN |
 | `PATCH /admin/notices/{noticeId}` | 공지·이벤트 수정 (보낸 필드만) | ADMIN |
 | `DELETE /admin/notices/{noticeId}` | 공지·이벤트 삭제 | ADMIN |
 
@@ -1166,7 +1167,7 @@
 | `type` | string | ✓ | `NOTICE` \| `EVENT` |
 | `title` | string | ✓ | 제목 (최대 200자) |
 | `content` | string | ✓ | 본문 |
-| `imageUrl` | string | - | 대표 이미지 URL (주로 이벤트용) |
+| `imageUrl` | string | - | 대표 이미지 URL (주로 이벤트용). `POST /admin/notices/image`로 업로드해 받은 값 |
 | `startAt` | datetime | - | 이벤트 시작 일시 |
 | `endAt` | datetime | - | 이벤트 종료 일시 |
 | `published` | boolean | - | 게시 여부. `false`(기본)면 **초안**으로 저장되어 앱에 노출되지 않음 |
@@ -1181,6 +1182,32 @@
 **응답**: `data`는 등록된 **게시물 상세 객체**
 
 - 에러: `400`(필수값 누락·제목 길이 초과), `401`(미인증), `403`(권한 없음)
+
+### POST /admin/notices/image
+
+| 항목 | 값 |
+|------|-----|
+| URL | `POST /admin/notices/image` |
+| 인증 | ADMIN |
+| 설명 | 대표 이미지를 S3에 업로드하고 **URL만 반환**. 반환값을 등록·수정 요청의 `imageUrl`에 넣어 사용 |
+
+**요청** — `multipart/form-data`
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `image` | file | ✓ | 이미지 파일 (jpg·png·webp, 최대 5MB) |
+
+**응답**: `data`는 업로드된 이미지 URL 문자열
+
+```json
+{ "success": true, "message": "ok",
+  "data": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/uuid.jpg" }
+```
+
+> 게시물 저장과 **분리돼 있어** 작성 중에도 올릴 수 있습니다. 업로드만 하고 게시물을 저장하지 않으면 S3에 파일만 남습니다(고아 객체).
+> 게시물 삭제 시 이미지는 함께 삭제되지 않습니다 — 같은 URL을 다른 게시물이 참조할 수 있어 자동 삭제하지 않습니다.
+
+- 에러: `400`(지원하지 않는 형식·5MB 초과·빈 파일), `401`(미인증), `403`(권한 없음), `503`(S3 업로드 실패)
 
 ### PATCH /admin/notices/{noticeId}
 
@@ -1256,5 +1283,6 @@
 | 2026-07 | 러닝 기록 저장(`POST /runs`) 응답을 축소 — 요청값 에코를 빼고 생성된 기록의 `runId`만 반환(요약 화면은 앱이 가진 값으로 그린다는 프론트 협의). 목록·상세 응답은 그대로 |
 | 2026-07 | 회원 탈퇴 API(`DELETE /users/me`) 추가 — 계정·디바이스·즐겨찾기·러닝 기록·프로필 이미지를 완전 삭제(개인정보 파기 원칙, 소프트 삭제 아님). 재로그인 시 신규 가입 |
 | 2026-08 | 약관 동의 이력 저장 — `POST /auth/kakao` 요청에 `consents`(이용약관·개인정보·위치기반 필수, 마케팅 선택) 추가. 신규 가입 시 필수(누락하면 400), 기존 회원은 무시. `GET/PATCH /users/me`에 `marketingAgreed` 추가(가입 후 동의·철회 가능) |
+| 2026-08 | 공지·이벤트 대표 이미지 업로드(`POST /admin/notices/image`) 추가 — 기존 프로필 이미지 업로더를 `common/s3/ImageS3Uploader`로 일반화해 재사용(키 경로만 주입). 백오피스 화면에 파일 선택·미리보기 추가 |
 | 2026-08 | 백오피스 웹 로그인 추가 — `GET /auth/kakao/login-url`·`POST /auth/kakao/web`(인가 코드 교환). 카카오 JS SDK v2가 팝업 로그인을 제거해 인가 코드 방식으로 전환, 코드→토큰 교환은 REST API 키로 서버가 수행. 백오피스는 **가입 창구가 아니므로** 미가입 계정은 400 |
 | 2026-08 | 공지·이벤트(Notice) API + 백오피스 추가 — 공지와 이벤트를 `type`으로 구분한 단일 게시물 테이블(`notice`). 앱은 게시된 것만 조회(`GET /notices`·`/notices/{id}`), 관리자는 초안 포함 CRUD(`/admin/notices`). `users.role`(USER/ADMIN) 신설, JWT `role` 클레임으로 `/admin/**` 접근 제어(권한 부족 시 403) |

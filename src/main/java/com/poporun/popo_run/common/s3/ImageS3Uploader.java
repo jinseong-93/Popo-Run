@@ -1,4 +1,4 @@
-package com.poporun.popo_run.user.service;
+package com.poporun.popo_run.common.s3;
 
 import com.poporun.popo_run.common.exception.BusinessException;
 import com.poporun.popo_run.common.exception.ErrorCode;
@@ -16,12 +16,12 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 프로필 이미지를 S3에 업로드/삭제하는 클라이언트.
- * 키 구조: profile/{userId}/{uuid}.{ext}
+ * 이미지를 S3에 업로드/삭제하는 공용 클라이언트.
+ * 키 구조: {keyDir}/{uuid}.{ext} — 예) profile/1, notice
  */
 @Slf4j
 @Component
-public class ProfileImageS3Uploader {
+public class ImageS3Uploader {
 
     // 허용 이미지 타입 → 확장자 (확장자는 파일명이 아니라 Content-Type 기준으로 결정)
     private static final Map<String, String> ALLOWED_TYPES = Map.of(
@@ -33,15 +33,15 @@ public class ProfileImageS3Uploader {
     private final String bucket;
     private final String urlPrefix;
 
-    public ProfileImageS3Uploader(S3Client s3Client,
-                                  @Value("${aws.s3.bucket}") String bucket,
-                                  @Value("${aws.region}") String region) {
+    public ImageS3Uploader(S3Client s3Client,
+                           @Value("${aws.s3.bucket}") String bucket,
+                           @Value("${aws.region}") String region) {
         this.s3Client = s3Client;
         this.bucket = bucket;
         this.urlPrefix = "https://" + bucket + ".s3." + region + ".amazonaws.com/";
     }
 
-    public String upload(Long userId, MultipartFile image) {
+    public String upload(String keyDir, MultipartFile image) {
         if (image == null || image.isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_IMAGE_FILE);
         }
@@ -49,7 +49,7 @@ public class ProfileImageS3Uploader {
         if (ext == null) {
             throw new BusinessException(ErrorCode.INVALID_IMAGE_FILE);
         }
-        String key = "profile/" + userId + "/" + UUID.randomUUID() + "." + ext;
+        String key = keyDir + "/" + UUID.randomUUID() + "." + ext;
         try {
             s3Client.putObject(PutObjectRequest.builder()
                             .bucket(bucket)
@@ -58,7 +58,7 @@ public class ProfileImageS3Uploader {
                             .build(),
                     RequestBody.fromBytes(image.getBytes()));
         } catch (IOException | RuntimeException e) {
-            log.error("S3 프로필 이미지 업로드 실패: userId={}", userId, e);
+            log.error("S3 이미지 업로드 실패: keyDir={}", keyDir, e);
             throw new BusinessException(ErrorCode.IMAGE_UPLOAD_FAILED);
         }
         return urlPrefix + key;
@@ -79,7 +79,7 @@ public class ProfileImageS3Uploader {
                     .key(key)
                     .build());
         } catch (RuntimeException e) {
-            log.warn("S3 기존 프로필 이미지 삭제 실패 (무시): key={}", key, e);
+            log.warn("S3 기존 이미지 삭제 실패 (무시): key={}", key, e);
         }
     }
 }

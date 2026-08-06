@@ -189,8 +189,17 @@
           </select>
         </div>
         <div>
-          <label for="f-image">대표 이미지 URL</label>
-          <input type="url" id="f-image" placeholder="https://... (선택, 주로 이벤트용)">
+          <label for="f-image">대표 이미지 <span style="font-weight:400">(선택, 주로 이벤트용)</span></label>
+          <div class="row" style="gap:8px">
+            <input type="file" id="f-image-file" accept="image/jpeg,image/png,image/webp" style="display:none">
+            <button type="button" class="small" id="btn-image-pick">이미지 선택</button>
+            <button type="button" class="small danger hide" id="btn-image-clear">제거</button>
+            <span class="hint" id="image-status" style="margin:0">선택된 이미지 없음</span>
+          </div>
+          <img id="image-preview" class="hide" alt="대표 이미지 미리보기"
+               style="margin-top:10px; max-height:150px; max-width:100%; border:1px solid var(--line); border-radius:8px">
+          <input type="hidden" id="f-image">
+          <p class="hint">jpg · png · webp, 최대 5MB. 선택 즉시 업로드됩니다.</p>
         </div>
       </div>
       <div>
@@ -259,6 +268,24 @@
       return res.json().catch(function () { return {}; }).then(function (json) {
         if (res.ok && json.success) { return json.data; }
         var err = new Error(json.message || ("요청 실패 (HTTP " + res.status + ")"));
+        err.status = res.status;
+        throw err;
+      });
+    });
+  }
+
+  // 파일 업로드는 Content-Type을 브라우저가 정해야 한다(멀티파트 boundary) — 헤더를 직접 넣지 않는다
+  function apiUpload(path, file) {
+    var form = new FormData();
+    form.append("image", file);
+    return fetch(path, {
+      method: "POST",
+      headers: token ? { "Authorization": "Bearer " + token } : {},
+      body: form
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (json) {
+        if (res.ok && json.success) { return json.data; }
+        var err = new Error(json.message || ("업로드 실패 (HTTP " + res.status + ")"));
         err.status = res.status;
         throw err;
       });
@@ -468,6 +495,40 @@
   function toIso(value) { return value ? value + ":00" : null; }
   function toInput(iso) { return iso ? iso.substring(0, 16) : ""; }
 
+  // 이미지 상태는 hidden input(f-image)의 URL이 원본이고, 미리보기·버튼은 거기서 파생된다
+  function setImage(url) {
+    $("f-image").value = url || "";
+    if (url) {
+      $("image-preview").src = url;
+      show($("image-preview"));
+      show($("btn-image-clear"));
+      $("image-status").textContent = "이미지 등록됨";
+    } else {
+      $("image-preview").removeAttribute("src");
+      hide($("image-preview"));
+      hide($("btn-image-clear"));
+      $("image-status").textContent = "선택된 이미지 없음";
+    }
+    $("f-image-file").value = "";
+  }
+
+  function onImagePicked() {
+    var file = $("f-image-file").files[0];
+    if (!file) { return; }
+    clearMsg($("form-msg"));
+    $("btn-image-pick").disabled = true;
+    $("image-status").textContent = "업로드 중...";
+    apiUpload("/admin/notices/image", file)
+      .then(function (url) { setImage(url); })
+      .catch(function (e) {
+        setImage($("f-image").value);
+        if (!handleAuthError(e, $("form-msg"))) {
+          $("image-status").textContent = "업로드 실패";
+        }
+      })
+      .then(function () { $("btn-image-pick").disabled = false; });
+  }
+
   function openForm() {
     clearMsg($("form-msg"));
     show($("form-card"));
@@ -480,7 +541,7 @@
     $("f-type").value = "NOTICE";
     $("f-title").value = "";
     $("f-content").value = "";
-    $("f-image").value = "";
+    setImage("");
     $("f-start").value = "";
     $("f-end").value = "";
     $("f-published").checked = false;
@@ -495,7 +556,7 @@
         $("f-type").value = n.type;
         $("f-title").value = n.title;
         $("f-content").value = n.content;
-        $("f-image").value = n.imageUrl || "";
+        setImage(n.imageUrl || "");
         $("f-start").value = toInput(n.startAt);
         $("f-end").value = toInput(n.endAt);
         $("f-published").checked = n.published;
@@ -557,6 +618,9 @@
   $("filter-type").onchange = loadList;
   $("btn-new").onclick = openNew;
   $("btn-cancel").onclick = function () { hide($("form-card")); };
+  $("btn-image-pick").onclick = function () { $("f-image-file").click(); };
+  $("btn-image-clear").onclick = function () { setImage(""); };
+  $("f-image-file").onchange = onImagePicked;
   $("btn-save").onclick = save;
 
   // 카카오에서 돌아온 경우가 우선. 아니면 저장된 토큰으로 재진입을 시도한다.

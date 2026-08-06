@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -19,7 +20,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -59,6 +62,14 @@ public class AdminNoticeController {
     public ApiResponse<NoticeResponse> updateNotice(@PathVariable Long noticeId,
                                                     @Valid @RequestBody NoticeUpdateRequest request) {
         return ApiResponse.ok(noticeService.update(noticeId, request));
+    }
+
+    @Operation(summary = "[관리자] 대표 이미지 업로드",
+            description = "이미지를 S3에 업로드하고 URL을 반환합니다 (jpg·png·webp, 최대 5MB). "
+                    + "반환된 URL을 등록/수정 요청의 imageUrl에 넣어 사용합니다. 게시물 저장과 분리돼 있어 작성 중에도 올릴 수 있습니다.")
+    @PostMapping(value = "/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<String> uploadImage(@RequestPart("image") MultipartFile image) {
+        return ApiResponse.ok(noticeService.uploadImage(image));
     }
 
     @Operation(summary = "[관리자] 공지·이벤트 삭제", description = "게시물을 완전히 삭제합니다. 복구 불가.")
