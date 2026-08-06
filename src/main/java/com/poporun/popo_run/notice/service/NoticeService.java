@@ -2,6 +2,7 @@ package com.poporun.popo_run.notice.service;
 
 import com.poporun.popo_run.common.exception.BusinessException;
 import com.poporun.popo_run.common.exception.ErrorCode;
+import com.poporun.popo_run.common.s3.ImageS3Uploader;
 import com.poporun.popo_run.notice.dto.NoticeCreateRequest;
 import com.poporun.popo_run.notice.dto.NoticeResponse;
 import com.poporun.popo_run.notice.dto.NoticeSummaryResponse;
@@ -12,6 +13,7 @@ import com.poporun.popo_run.notice.repository.NoticeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -19,7 +21,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class NoticeService {
 
+    private static final String IMAGE_KEY_DIR = "notice";
+
     private final NoticeRepository noticeRepository;
+    private final ImageS3Uploader imageS3Uploader;
+
+    // 대표 이미지를 S3에 올리고 URL만 돌려준다. 게시물 저장과 분리돼 있어 작성 중에도 올릴 수 있다.
+    public String uploadImage(MultipartFile image) {
+        return imageS3Uploader.upload(IMAGE_KEY_DIR, image);
+    }
 
     // 앱 — 게시된 게시물만. type이 없으면 공지·이벤트 전체
     @Transactional(readOnly = true)

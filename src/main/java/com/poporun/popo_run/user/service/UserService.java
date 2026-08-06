@@ -12,6 +12,7 @@ import com.poporun.popo_run.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.poporun.popo_run.common.s3.ImageS3Uploader;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
@@ -19,7 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class UserService {
 
     private final UserRepository userRepository;
-    private final ProfileImageS3Uploader profileImageS3Uploader;
+    private final ImageS3Uploader imageS3Uploader;
     private final DeviceRepository deviceRepository;
     private final CourseFavoriteRepository courseFavoriteRepository;
     private final RunningRecordRepository runningRecordRepository;
@@ -45,10 +46,10 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         String oldImageUrl = user.getProfileImage();
-        String newImageUrl = profileImageS3Uploader.upload(userId, image);
+        String newImageUrl = imageS3Uploader.upload("profile/" + userId, image);
         user.updateProfileImage(newImageUrl);
         // 교체된 기존 이미지는 S3에서 정리 (우리 버킷 URL일 때만, 실패해도 무시)
-        profileImageS3Uploader.deleteIfOwned(oldImageUrl);
+        imageS3Uploader.deleteIfOwned(oldImageUrl);
         return UserMeResponse.from(user);
     }
 
@@ -62,7 +63,7 @@ public class UserService {
         courseFavoriteRepository.deleteByUserId(userId);
         runningRecordRepository.deleteByUserId(userId);
         // 프로필 이미지가 우리 S3에 있으면 정리 (카카오 등 외부 URL은 무시, 실패해도 탈퇴는 진행)
-        profileImageS3Uploader.deleteIfOwned(user.getProfileImage());
+        imageS3Uploader.deleteIfOwned(user.getProfileImage());
         userRepository.delete(user);
     }
 }

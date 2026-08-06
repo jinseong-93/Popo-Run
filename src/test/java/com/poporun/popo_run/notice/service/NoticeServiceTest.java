@@ -2,6 +2,7 @@ package com.poporun.popo_run.notice.service;
 
 import com.poporun.popo_run.common.exception.BusinessException;
 import com.poporun.popo_run.common.exception.ErrorCode;
+import com.poporun.popo_run.common.s3.ImageS3Uploader;
 import com.poporun.popo_run.notice.dto.NoticeCreateRequest;
 import com.poporun.popo_run.notice.dto.NoticeResponse;
 import com.poporun.popo_run.notice.dto.NoticeSummaryResponse;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
@@ -35,6 +37,8 @@ class NoticeServiceTest {
 
     @Mock
     private NoticeRepository noticeRepository;
+    @Mock
+    private ImageS3Uploader imageS3Uploader;
 
     @InjectMocks
     private NoticeService noticeService;
@@ -203,6 +207,17 @@ class NoticeServiceTest {
 
         assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
         verify(noticeRepository, never()).delete(any(Notice.class));
+    }
+
+    @Test
+    void 대표_이미지를_업로드하면_notice_경로에_올리고_URL을_반환한다() {
+        MockMultipartFile image = new MockMultipartFile("image", "event.jpg", "image/jpeg", new byte[]{1});
+        when(imageS3Uploader.upload("notice", image))
+                .thenReturn("https://runimages.s3.ap-northeast-2.amazonaws.com/notice/uuid.jpg");
+
+        String url = noticeService.uploadImage(image);
+
+        assertEquals("https://runimages.s3.ap-northeast-2.amazonaws.com/notice/uuid.jpg", url);
     }
 
     @Test

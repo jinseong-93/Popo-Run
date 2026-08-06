@@ -1,4 +1,4 @@
-package com.poporun.popo_run.user.service;
+package com.poporun.popo_run.common.s3;
 
 import com.poporun.popo_run.common.exception.BusinessException;
 import com.poporun.popo_run.common.exception.ErrorCode;
@@ -22,23 +22,23 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
-class ProfileImageS3UploaderTest {
+class ImageS3UploaderTest {
 
     @Mock
     private S3Client s3Client;
 
-    private ProfileImageS3Uploader uploader;
+    private ImageS3Uploader uploader;
 
     @BeforeEach
     void setUp() {
-        uploader = new ProfileImageS3Uploader(s3Client, "runimages", "ap-northeast-2");
+        uploader = new ImageS3Uploader(s3Client, "runimages", "ap-northeast-2");
     }
 
     @Test
     void 정상_업로드하면_버킷_URL을_반환한다() {
         MockMultipartFile image = new MockMultipartFile("image", "me.jpg", "image/jpeg", new byte[]{1, 2, 3});
 
-        String url = uploader.upload(1L, image);
+        String url = uploader.upload("profile/1", image);
 
         ArgumentCaptor<PutObjectRequest> captor = ArgumentCaptor.forClass(PutObjectRequest.class);
         verify(s3Client).putObject(captor.capture(), any(RequestBody.class));
@@ -53,7 +53,7 @@ class ProfileImageS3UploaderTest {
     void 허용되지_않는_파일_타입이면_INVALID_IMAGE_FILE_예외가_발생한다() {
         MockMultipartFile file = new MockMultipartFile("image", "doc.pdf", "application/pdf", new byte[]{1});
 
-        BusinessException e = assertThrows(BusinessException.class, () -> uploader.upload(1L, file));
+        BusinessException e = assertThrows(BusinessException.class, () -> uploader.upload("profile/1", file));
 
         assertEquals(ErrorCode.INVALID_IMAGE_FILE, e.getErrorCode());
     }
@@ -62,7 +62,7 @@ class ProfileImageS3UploaderTest {
     void 빈_파일이면_INVALID_IMAGE_FILE_예외가_발생한다() {
         MockMultipartFile file = new MockMultipartFile("image", "me.jpg", "image/jpeg", new byte[]{});
 
-        BusinessException e = assertThrows(BusinessException.class, () -> uploader.upload(1L, file));
+        BusinessException e = assertThrows(BusinessException.class, () -> uploader.upload("profile/1", file));
 
         assertEquals(ErrorCode.INVALID_IMAGE_FILE, e.getErrorCode());
     }

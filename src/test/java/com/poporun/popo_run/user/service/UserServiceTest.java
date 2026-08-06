@@ -1,6 +1,7 @@
 package com.poporun.popo_run.user.service;
 
 import com.poporun.popo_run.common.exception.BusinessException;
+import com.poporun.popo_run.common.s3.ImageS3Uploader;
 import com.poporun.popo_run.common.exception.ErrorCode;
 import com.poporun.popo_run.favorite.repository.CourseFavoriteRepository;
 import com.poporun.popo_run.run.repository.RunningRecordRepository;
@@ -37,7 +38,7 @@ class UserServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private ProfileImageS3Uploader profileImageS3Uploader;
+    private ImageS3Uploader imageS3Uploader;
 
     @Mock
     private DeviceRepository deviceRepository;
@@ -140,14 +141,14 @@ class UserServiceTest {
         user.updateProfileImage("https://k.kakaocdn.net/dn/old/profile.jpg");
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         MultipartFile image = new MockMultipartFile("image", "me.jpg", "image/jpeg", new byte[]{1});
-        when(profileImageS3Uploader.upload(1L, image))
+        when(imageS3Uploader.upload("profile/1", image))
                 .thenReturn("https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg");
 
         UserMeResponse response = userService.updateProfileImage(1L, image);
 
         assertEquals("https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg",
                 response.profileImage());
-        verify(profileImageS3Uploader).deleteIfOwned("https://k.kakaocdn.net/dn/old/profile.jpg");
+        verify(imageS3Uploader).deleteIfOwned("https://k.kakaocdn.net/dn/old/profile.jpg");
     }
 
     @Test
@@ -172,7 +173,7 @@ class UserServiceTest {
         verify(deviceRepository).deleteByUserId(1L);
         verify(courseFavoriteRepository).deleteByUserId(1L);
         verify(runningRecordRepository).deleteByUserId(1L);
-        verify(profileImageS3Uploader).deleteIfOwned("https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg");
+        verify(imageS3Uploader).deleteIfOwned("https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg");
         verify(userRepository).delete(user);
     }
 
