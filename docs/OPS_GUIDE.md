@@ -223,11 +223,16 @@ gunzip < /tmp/poporun_YYYYMMDD_HHMM.sql.gz | sudo mariadb poporun
    ```yaml
    kakao:
      rest-api-key: "여기에 REST API 키"
+     client-secret: "여기에 Client Secret"   # 콘솔에서 '사용 안 함'이면 빈 값으로 두면 된다
      redirect-uri: https://popo-run.ddns.net/backoffice/
    ```
 2. 같은 앱 → **카카오 로그인** 활성화 → **Redirect URI**에 `https://popo-run.ddns.net/backoffice/` 등록
    *(로컬에서 열어볼 거면 `http://localhost:8080/backoffice/`도 함께 등록하고 `application-local.yml`의 redirect-uri를 맞춘다)*
-3. 재배포 (yml이 jar에 포함되므로 빌드 → 전송 → 재시작 필요)
+   ⚠️ **경로까지 정확히** 등록해야 한다. 도메인만(`https://popo-run.ddns.net`) 등록하면 하위 경로가 자동 허용되지 않아 `KOE006`이 난다.
+3. **카카오 로그인 → 보안 → Client Secret** 상태 확인
+   - `사용함`이면 위 `client-secret`에 값을 넣어야 한다. 빠지면 토큰 교환이 `KOE010`(Bad client credentials)으로 거부된다.
+   - `사용 안 함`이면 `client-secret`은 빈 값으로 두면 된다(비어 있으면 요청에 싣지 않는다).
+4. 재배포 (yml이 jar에 포함되므로 빌드 → 전송 → 재시작 필요)
 
 > `rest-api-key`가 비어 있어도 **서버는 정상 기동**한다. 카카오 로그인을 실제로 누를 때만
 > `503 카카오 웹 로그인이 설정되지 않았습니다`가 뜬다. 그동안 개발용 테스트 로그인은 그대로 쓸 수 있다.
@@ -301,8 +306,10 @@ curl -X POST https://popo-run.ddns.net/admin/notices \
 | `401 인증이 필요합니다` | 토큰 없음/만료/위조 |
 | `403 권한이 없습니다` | role이 USER — UPDATE를 안 했거나 **재로그인을 안 함** |
 | "카카오 웹 로그인이 설정되지 않았습니다" (503) | `kakao.rest-api-key` 미설정 (위 "최초 1회" 참고) |
-| 카카오 화면에서 `KOE006`(redirect_uri 불일치) | 콘솔의 Redirect URI와 `kakao.redirect-uri`가 다름 — 끝의 `/`까지 일치시킬 것 |
-| "유효하지 않은 카카오 토큰입니다" | 인가 코드가 만료·재사용됨. 로그인을 다시 시도 |
+| 카카오 화면에서 `KOE006`(redirect_uri 불일치) | 콘솔의 Redirect URI와 `kakao.redirect-uri`가 다름 — **경로와 끝의 `/`까지** 일치시킬 것 (도메인만 등록하면 안 됨) |
+| "유효하지 않은 카카오 토큰입니다" | 토큰 교환 실패. **원인은 서버 로그에 카카오 응답이 그대로 남는다** — `journalctl -u popo-run -n 100 \| grep "카카오 토큰 교환 실패"` 로 `error_code` 확인 |
+| ↳ 로그에 `KOE010` | Client Secret이 `사용함`인데 `kakao.client-secret` 미설정(또는 값 불일치) |
+| ↳ 로그에 `KOE320` | 인가 코드가 만료·재사용됨 — 로그인을 다시 시도 |
 | "가입된 회원이 아닙니다" | 해당 카카오 계정이 `users`에 없음 — 앱에서 먼저 가입 |
 | "관리자 권한이 없는 계정입니다" | role이 USER — UPDATE를 안 했거나 **재로그인을 안 함** |
 
