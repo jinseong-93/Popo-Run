@@ -4,7 +4,7 @@ import com.poporun.popo_run.notice.entity.NoticeType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 // 게시물 수정 요청 — 보낸 필드만 갱신 (null·빈 문자열은 무시)
 public record NoticeUpdateRequest(
@@ -21,11 +21,11 @@ public record NoticeUpdateRequest(
         @Schema(description = "대표 이미지 URL (선택, 보내면 갱신)", example = "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg")
         String imageUrl,
 
-        @Schema(description = "이벤트 시작 일시 (선택, 보내면 갱신)", example = "2026-08-01T00:00:00")
-        LocalDateTime startAt,
+        @Schema(description = "이벤트 시작일 (선택, 보내면 갱신)", example = "2026-08-01")
+        LocalDate startAt,
 
-        @Schema(description = "이벤트 종료 일시 (선택, 보내면 갱신)", example = "2026-08-31T23:59:59")
-        LocalDateTime endAt,
+        @Schema(description = "이벤트 종료일 (선택, 보내면 갱신)", example = "2026-08-31")
+        LocalDate endAt,
 
         @Schema(description = "게시 여부 (선택, 보내면 갱신 — 초안↔게시 전환)", example = "true")
         Boolean published

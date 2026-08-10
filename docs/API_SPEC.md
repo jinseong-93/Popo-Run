@@ -1066,8 +1066,8 @@
 | `type` | string | 분류 (`NOTICE` \| `EVENT`) |
 | `title` | string | 제목 |
 | `imageUrl` | string | 대표 이미지 URL (없으면 `null`) |
-| `startAt` | datetime | 이벤트 시작 일시 (공지면 `null`) |
-| `endAt` | datetime | 이벤트 종료 일시 (공지면 `null`) |
+| `startAt` | date | 이벤트 시작일 `yyyy-MM-dd` (공지면 `null`) |
+| `endAt` | date | 이벤트 종료일 `yyyy-MM-dd` (공지면 `null`) |
 | `published` | boolean | 게시 여부 (앱 조회 결과는 항상 `true`) |
 | `createdAt` | datetime | 등록 일시 |
 
@@ -1096,7 +1096,7 @@
   "data": [
     { "noticeId": 2, "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
       "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
-      "startAt": "2026-08-01T00:00:00", "endAt": "2026-08-31T23:59:59",
+      "startAt": "2026-08-01", "endAt": "2026-08-31",
       "published": true, "createdAt": "2026-08-03T10:00:00" },
     { "noticeId": 1, "type": "NOTICE", "title": "포포런 v1.1 업데이트 안내",
       "imageUrl": null, "startAt": null, "endAt": null,
@@ -1119,7 +1119,7 @@
   "data": { "noticeId": 2, "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
             "content": "8월 한 달간 갈맷길 3구간을 완주하면...",
             "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
-            "startAt": "2026-08-01T00:00:00", "endAt": "2026-08-31T23:59:59",
+            "startAt": "2026-08-01", "endAt": "2026-08-31",
             "published": true, "createdAt": "2026-08-03T10:00:00" } }
 ```
 
@@ -1168,15 +1168,15 @@
 | `title` | string | ✓ | 제목 (최대 200자) |
 | `content` | string | ✓ | 본문 |
 | `imageUrl` | string | - | 대표 이미지 URL (주로 이벤트용). `POST /admin/notices/image`로 업로드해 받은 값 |
-| `startAt` | datetime | - | 이벤트 시작 일시 |
-| `endAt` | datetime | - | 이벤트 종료 일시 |
+| `startAt` | date | - | 이벤트 시작일 (`yyyy-MM-dd`) |
+| `endAt` | date | - | 이벤트 종료일 (`yyyy-MM-dd`) |
 | `published` | boolean | - | 게시 여부. `false`(기본)면 **초안**으로 저장되어 앱에 노출되지 않음 |
 
 ```json
 { "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
   "content": "8월 한 달간 갈맷길 3구간을 완주하면...",
   "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
-  "startAt": "2026-08-01T00:00:00", "endAt": "2026-08-31T23:59:59", "published": true }
+  "startAt": "2026-08-01", "endAt": "2026-08-31", "published": true }
 ```
 
 **응답**: `data`는 등록된 **게시물 상세 객체**
@@ -1220,7 +1220,7 @@
 **요청 (Body)** — 모든 필드 선택. 필드 의미는 `POST /admin/notices`와 동일
 
 ```json
-{ "title": "여름 갈맷길 스탬프 이벤트 (연장)", "endAt": "2026-09-15T23:59:59", "published": true }
+{ "title": "여름 갈맷길 스탬프 이벤트 (연장)", "endAt": "2026-09-15", "published": true }
 ```
 
 **응답**: `data`는 수정 후 **게시물 상세 객체**
@@ -1283,6 +1283,7 @@
 | 2026-07 | 러닝 기록 저장(`POST /runs`) 응답을 축소 — 요청값 에코를 빼고 생성된 기록의 `runId`만 반환(요약 화면은 앱이 가진 값으로 그린다는 프론트 협의). 목록·상세 응답은 그대로 |
 | 2026-07 | 회원 탈퇴 API(`DELETE /users/me`) 추가 — 계정·디바이스·즐겨찾기·러닝 기록·프로필 이미지를 완전 삭제(개인정보 파기 원칙, 소프트 삭제 아님). 재로그인 시 신규 가입 |
 | 2026-08 | 약관 동의 이력 저장 — `POST /auth/kakao` 요청에 `consents`(이용약관·개인정보·위치기반 필수, 마케팅 선택) 추가. 신규 가입 시 필수(누락하면 400), 기존 회원은 무시. `GET/PATCH /users/me`에 `marketingAgreed` 추가(가입 후 동의·철회 가능) |
+| 2026-08 | 이벤트 기간(`startAt`·`endAt`)을 **날짜만**(`yyyy-MM-dd`)으로 변경 — 시·분 단위가 필요 없는 데이터라 `LocalDateTime` → `LocalDate`. ⚠️ 운영 DB의 `notice.start_at`·`end_at`은 `ddl-auto: update`가 타입을 바꾸지 않으므로 수동 `ALTER` 필요 |
 | 2026-08 | 공지·이벤트 대표 이미지 업로드(`POST /admin/notices/image`) 추가 — 기존 프로필 이미지 업로더를 `common/s3/ImageS3Uploader`로 일반화해 재사용(키 경로만 주입). 백오피스 화면에 파일 선택·미리보기 추가 |
 | 2026-08 | 백오피스 웹 로그인 추가 — `GET /auth/kakao/login-url`·`POST /auth/kakao/web`(인가 코드 교환). 카카오 JS SDK v2가 팝업 로그인을 제거해 인가 코드 방식으로 전환, 코드→토큰 교환은 REST API 키로 서버가 수행. 백오피스는 **가입 창구가 아니므로** 미가입 계정은 400 |
 | 2026-08 | 공지·이벤트(Notice) API + 백오피스 추가 — 공지와 이벤트를 `type`으로 구분한 단일 게시물 테이블(`notice`). 앱은 게시된 것만 조회(`GET /notices`·`/notices/{id}`), 관리자는 초안 포함 CRUD(`/admin/notices`). `users.role`(USER/ADMIN) 신설, JWT `role` 클레임으로 `/admin/**` 접근 제어(권한 부족 시 403) |

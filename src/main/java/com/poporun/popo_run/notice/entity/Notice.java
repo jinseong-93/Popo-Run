@@ -16,6 +16,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 // 공지사항·이벤트 게시물 (백오피스에서 등록, 앱은 게시된 것만 조회)
@@ -44,9 +45,9 @@ public class Notice {
     private String imageUrl;
 
     // 이벤트 진행 기간 (공지는 null)
-    private LocalDateTime startAt;
+    private LocalDate startAt;
 
-    private LocalDateTime endAt;
+    private LocalDate endAt;
 
     // 게시 여부 — false면 작성 중인 초안으로 앱에 노출되지 않음
     @Column(nullable = false)
@@ -60,7 +61,7 @@ public class Notice {
 
     @Builder
     public Notice(NoticeType type, String title, String content, String imageUrl,
-                  LocalDateTime startAt, LocalDateTime endAt, boolean published) {
+                  LocalDate startAt, LocalDate endAt, boolean published) {
         this.type = type;
         this.title = title;
         this.content = content;
@@ -83,7 +84,7 @@ public class Notice {
 
     // 보낸 필드만 갱신 (null은 무시). 기간·이미지 제거는 별도 요구가 없어 지원하지 않음
     public void update(NoticeType type, String title, String content, String imageUrl,
-                       LocalDateTime startAt, LocalDateTime endAt, Boolean published) {
+                       LocalDate startAt, LocalDate endAt, Boolean published) {
         if (type != null) {
             this.type = type;
         }
