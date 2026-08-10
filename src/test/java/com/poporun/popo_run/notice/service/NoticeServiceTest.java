@@ -18,7 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -73,8 +73,8 @@ class NoticeServiceTest {
 
     @Test
     void 이벤트는_기간과_이미지를_함께_저장한다() {
-        LocalDateTime start = LocalDateTime.of(2026, 8, 1, 0, 0);
-        LocalDateTime end = LocalDateTime.of(2026, 8, 31, 23, 59);
+        LocalDate start = LocalDate.of(2026, 8, 1);
+        LocalDate end = LocalDate.of(2026, 8, 31);
         when(noticeRepository.save(any(Notice.class))).thenAnswer(inv -> {
             Notice saved = inv.getArgument(0);
             ReflectionTestUtils.setField(saved, "id", 2L);

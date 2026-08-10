@@ -49,6 +49,25 @@
 
 # 기록
 
+## 2026-08-10 — 이벤트 기간을 날짜 단위로 변경 + 백오피스 목록 버튼 정리
+
+**유형:** 리팩토링 | 상태: ✅ 완료
+**관련:** `feature/notice-date-and-detail`, `notice/`, `static/backoffice/index.html`
+
+### 배경 / 문제
+- 이벤트 기간(`startAt`·`endAt`)이 `LocalDateTime`이라 백오피스에서 **시·분까지 입력**해야 했다. 실제로는 "8월 1일 ~ 8월 31일"처럼 날짜 단위면 충분한데, 입력할 때마다 의미 없는 시각을 정해야 하는 마찰이 있었다.
+- 목록의 버튼이 `수정`이었는데, 실제 동작은 상세를 불러와 폼에 채운 뒤 고쳐 저장하는 흐름이다. **상세 조회 + 수정**을 겸하므로 라벨과 동작이 어긋났다.
+
+### 진행 / 해결
+- `Notice` 엔티티·DTO 4종의 `startAt`·`endAt`을 `LocalDateTime` → **`LocalDate`**. 응답은 `yyyy-MM-dd`로 나간다.
+- 백오피스: `<input type="datetime-local">` → `<input type="date">`, 목록의 기간 표시도 날짜만. 서버 `LocalDate`와 형식이 같아 **변환 함수(`toIso`·`toInput`)가 불필요해져 제거**했다.
+- 목록 버튼 `수정` → **`상세`**(`openEdit` → `openDetail`), 폼 제목도 "게시물 수정" → "게시물 상세". 동작은 그대로(열어서 고치고 저장)이며 라벨이 실제 흐름과 맞게 정리됐다.
+- 필드명은 `startAt`·`endAt` 유지 — 타입만 바뀌었고, 이름까지 바꾸면 명세·프론트 계약이 함께 흔들려 변경 범위가 커진다.
+
+### 결과
+- 테스트 103건 유지·통과.
+- ⚠️ **운영 DB 수동 작업 필요** — `ddl-auto: update`는 기존 컬럼의 타입을 바꾸지 않는다. `notice.start_at`·`end_at`이 `datetime`으로 남아 있어도 MariaDB가 암묵 변환해 동작은 하지만, 스키마를 맞추려면 `ALTER TABLE notice MODIFY start_at DATE, MODIFY end_at DATE;`가 필요하다. 현재 게시물이 없어 데이터 손실 위험도 없다.
+
 ## 2026-08-06 — 공지·이벤트 대표 이미지 업로드
 
 **유형:** 기능 | 상태: ✅ 완료

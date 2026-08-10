@@ -79,7 +79,7 @@
   button.kakao { background: #FEE500; border-color: #FEE500; color: #191600; }
 
   label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
-  input[type="text"], input[type="url"], input[type="datetime-local"], textarea, select {
+  input[type="text"], input[type="url"], input[type="date"], textarea, select {
     font: inherit; font-size: 14px; width: 100%; padding: 8px 11px;
     border: 1px solid var(--line); border-radius: 8px;
     background: var(--bg); color: var(--ink);
@@ -212,12 +212,12 @@
       </div>
       <div class="grid two">
         <div>
-          <label for="f-start">이벤트 시작</label>
-          <input type="datetime-local" id="f-start">
+          <label for="f-start">이벤트 시작일</label>
+          <input type="date" id="f-start">
         </div>
         <div>
-          <label for="f-end">이벤트 종료</label>
-          <input type="datetime-local" id="f-end">
+          <label for="f-end">이벤트 종료일</label>
+          <input type="date" id="f-end">
         </div>
       </div>
       <p class="hint" style="margin:-6px 0 0">기간은 이벤트에만 사용합니다. 공지는 비워두세요.</p>
@@ -423,9 +423,10 @@
       + " " + p(d.getHours()) + ":" + p(d.getMinutes());
   }
 
+  // 이벤트 기간은 날짜만 (서버가 yyyy-MM-dd로 내려준다)
   function fmtPeriod(n) {
     if (!n.startAt && !n.endAt) { return "–"; }
-    return fmtDate(n.startAt) + " ~ " + fmtDate(n.endAt);
+    return (n.startAt || "–") + " ~ " + (n.endAt || "–");
   }
 
   function tag(text, cls) {
@@ -476,24 +477,23 @@
 
       var actions = row.insertCell();
       actions.className = "actions";
-      var edit = document.createElement("button");
-      edit.className = "small";
-      edit.textContent = "수정";
-      edit.onclick = function () { openEdit(n.noticeId); };
+      var detail = document.createElement("button");
+      detail.className = "small";
+      detail.textContent = "상세";
+      detail.onclick = function () { openDetail(n.noticeId); };
       var del = document.createElement("button");
       del.className = "small danger";
       del.textContent = "삭제";
       del.style.marginLeft = "6px";
       del.onclick = function () { remove(n.noticeId, n.title); };
-      actions.appendChild(edit);
+      actions.appendChild(detail);
       actions.appendChild(del);
     });
   }
 
   // ── 작성 / 수정 ──────────────────────────────────────────
-  // datetime-local은 'YYYY-MM-DDTHH:mm' — 서버 LocalDateTime과 그대로 호환된다
-  function toIso(value) { return value ? value + ":00" : null; }
-  function toInput(iso) { return iso ? iso.substring(0, 16) : ""; }
+  // date 입력값은 'YYYY-MM-DD' — 서버 LocalDate와 그대로 호환된다 (변환 불필요)
+  function dateOrNull(value) { return value ? value : null; }
 
   // 이미지 상태는 hidden input(f-image)의 URL이 원본이고, 미리보기·버튼은 거기서 파생된다
   function setImage(url) {
@@ -548,17 +548,17 @@
     openForm();
   }
 
-  function openEdit(id) {
+  function openDetail(id) {
     api("GET", "/admin/notices/" + id)
       .then(function (n) {
         editingId = id;
-        $("form-title").textContent = "게시물 수정 (ID " + id + ")";
+        $("form-title").textContent = "게시물 상세 (ID " + id + ")";
         $("f-type").value = n.type;
         $("f-title").value = n.title;
         $("f-content").value = n.content;
         setImage(n.imageUrl || "");
-        $("f-start").value = toInput(n.startAt);
-        $("f-end").value = toInput(n.endAt);
+        $("f-start").value = n.startAt || "";
+        $("f-end").value = n.endAt || "";
         $("f-published").checked = n.published;
         openForm();
       })
@@ -577,8 +577,8 @@
       title: title,
       content: content,
       imageUrl: $("f-image").value.trim() || null,
-      startAt: toIso($("f-start").value),
-      endAt: toIso($("f-end").value),
+      startAt: dateOrNull($("f-start").value),
+      endAt: dateOrNull($("f-end").value),
       published: $("f-published").checked
     };
 

@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 public record NoticeCreateRequest(
         @Schema(description = "분류 (필수)", example = "NOTICE")
@@ -26,11 +26,11 @@ public record NoticeCreateRequest(
         @Schema(description = "대표 이미지 URL (선택, 주로 이벤트용)", example = "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg")
         String imageUrl,
 
-        @Schema(description = "이벤트 시작 일시 (선택)", example = "2026-08-01T00:00:00")
-        LocalDateTime startAt,
+        @Schema(description = "이벤트 시작일 (선택)", example = "2026-08-01")
+        LocalDate startAt,
 
-        @Schema(description = "이벤트 종료 일시 (선택)", example = "2026-08-31T23:59:59")
-        LocalDateTime endAt,
+        @Schema(description = "이벤트 종료일 (선택)", example = "2026-08-31")
+        LocalDate endAt,
 
         @Schema(description = "게시 여부 (기본 false — 초안으로 저장)", example = "true")
         boolean published
