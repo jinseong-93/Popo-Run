@@ -49,6 +49,29 @@
 
 # 기록
 
+## 2026-08-13 — 회원 탈퇴 시 카카오 연결 끊기(unlink) 추가
+
+**유형:** 기능 | 상태: ✅ 완료
+**관련:** `feature/kakao-unlink`, 커밋 d9533bd, `auth/service/KakaoApiClient`, `user/service/UserService`
+
+### 배경 / 문제
+앱을 실제 스토어에 제출하기로 확정되면서 회원 탈퇴 프로세스를 다시 점검했다. 2026-07-29에 `DELETE /users/me`로 우리 데이터는 완전 삭제하도록 만들었지만, **카카오 연결 끊기는 당시 범위에서 제외**했었다(그 일지 참조). 그 결과 탈퇴한 사용자의 카카오 계정에는 여전히 우리 앱이 '연결된 서비스'로 남아 있었다. 카카오 로그인 검수에서 지적될 수 있고, 사용자 입장에서도 "탈퇴했는데 왜 남아있냐"는 혼란을 준다.
+
+### 진행 / 해결
+- `KakaoApiClient.unlink(kakaoId)` 추가 — `POST /v1/user/unlink`를 **어드민 키**(`Authorization: KakaoAK {admin-key}`) + `target_id_type=user_id`, `target_id={kakaoId}`로 호출.
+- `UserService.deleteMe`에서 S3 이미지 정리 직후, 계정 삭제 직전에 호출.
+- 설정 `kakao.admin-key` 추가(기본값 빈 문자열). 운영/로컬은 gitignore된 `application-{prod,local}.yml`에 넣는다.
+
+### 결정 · 트레이드오프
+- **어드민 키 방식 채택.** 탈퇴 시점에는 사용자의 카카오 액세스 토큰이 없다(앱이 로그인 때만 보내고 서버는 보관하지 않음). 토큰을 보관하도록 바꾸면 저장·갱신·유출 리스크가 생기므로, 우리가 이미 가진 `kakaoId`를 `target_id`로 지정하는 어드민 키 방식이 단순하고 안전하다.
+- **실패해도 탈퇴는 계속 진행.** 카카오 장애로 탈퇴가 막히면 "탈퇴는 언제나 가능해야 한다"는 스토어 요건을 못 지킨다. 기존 `imageS3Uploader.deleteIfOwned`와 같은 방침으로, 실패는 경고 로그만 남긴다.
+- **어드민 키 미설정이면 건너뛴다.** CI·테스트 환경에 시크릿을 넣지 않아도 탈퇴가 정상 동작해야 하므로, `KakaoOAuthClient`의 `requireConfig`처럼 예외를 던지는 대신 경고 후 통과시킨다.
+
+### 결과
+- `UserServiceTest` 갱신: 탈퇴 시 `unlink(kakaoId)` 호출 검증 + 없는 유저면 호출하지 않음 검증. 전체 **103건 통과**.
+- **이슈(별건): 한글 경로에서 로컬 테스트가 전부 실패.** 증상 — 모든 테스트 클래스가 `ClassNotFoundException`. `.class` 파일은 정상 생성되는데 Gradle 테스트 워커가 로드하지 못함. 원인 — 프로젝트 경로에 한글(`김진성`)이 포함되어 워커 JVM이 클래스패스를 못 읽음(`clean`·`-Dfile.encoding` 모두 무효). 확인 — 변경을 stash한 순수 develop에서도 동일하게 실패해 **기존 환경 문제**임을 확인했고, ASCII 경로로 clone해 실행하니 103건 전부 통과. 근본 해결(프로젝트를 ASCII 경로로 이동)은 별도 과제로 남김. CI(GitHub Actions)는 ASCII 경로라 영향 없음.
+- 명세는 `docs/API_SPEC.md` + `/docs/` 갱신.
+
 ## 2026-08-10 — 이벤트 기간을 날짜 단위로 변경 + 백오피스 목록 버튼 정리
 
 **유형:** 리팩토링 | 상태: ✅ 완료

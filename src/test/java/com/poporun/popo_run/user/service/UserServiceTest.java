@@ -1,5 +1,6 @@
 package com.poporun.popo_run.user.service;
 
+import com.poporun.popo_run.auth.service.KakaoApiClient;
 import com.poporun.popo_run.common.exception.BusinessException;
 import com.poporun.popo_run.common.s3.ImageS3Uploader;
 import com.poporun.popo_run.common.exception.ErrorCode;
@@ -48,6 +49,9 @@ class UserServiceTest {
 
     @Mock
     private RunningRecordRepository runningRecordRepository;
+
+    @Mock
+    private KakaoApiClient kakaoApiClient;
 
     @InjectMocks
     private UserService userService;
@@ -163,7 +167,7 @@ class UserServiceTest {
     }
 
     @Test
-    void 회원_탈퇴시_자식데이터와_프로필이미지_계정을_모두_삭제한다() {
+    void 회원_탈퇴시_자식데이터와_프로필이미지_계정을_삭제하고_카카오_연결을_끊는다() {
         User user = user();
         user.updateProfileImage("https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg");
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
@@ -174,6 +178,7 @@ class UserServiceTest {
         verify(courseFavoriteRepository).deleteByUserId(1L);
         verify(runningRecordRepository).deleteByUserId(1L);
         verify(imageS3Uploader).deleteIfOwned("https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg");
+        verify(kakaoApiClient).unlink(123456789L);
         verify(userRepository).delete(user);
     }
 
@@ -186,6 +191,7 @@ class UserServiceTest {
 
         assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
         verify(deviceRepository, never()).deleteByUserId(any());
+        verify(kakaoApiClient, never()).unlink(any());
         verify(userRepository, never()).delete(any());
     }
 }
