@@ -184,6 +184,24 @@ Authorization: Bearer {카카오 액세스 토큰}
 
 ---
 
+## 연결 끊기 (회원 탈퇴)
+
+`DELETE /users/me`로 회원이 탈퇴하면 우리 DB에서 계정을 지우는 것과 함께 **카카오 연결도 끊는다**.
+탈퇴 시점에는 사용자의 카카오 액세스 토큰이 없으므로(서버가 보관하지 않음), **어드민 키로 회원번호를 지정**해 호출한다.
+
+```
+POST https://kapi.kakao.com/v1/user/unlink
+Authorization: KakaoAK {어드민 키}
+Content-Type: application/x-www-form-urlencoded
+
+target_id_type=user_id&target_id={users.kakao_id}
+```
+
+> 실패해도 **탈퇴는 그대로 진행**된다 (경고 로그만 기록). 카카오 장애로 탈퇴가 막히면 안 되기 때문.
+> 어드민 키가 설정되지 않은 환경(CI·테스트)에서는 호출을 건너뛴다.
+
+---
+
 ## 환경변수
 
 `application-prod.yml` / `application-local.yml`에 추가:
@@ -192,6 +210,9 @@ Authorization: Bearer {카카오 액세스 토큰}
 jwt:
   secret: your-secret-key   # 최소 32자 이상 랜덤 문자열
   expiration: 2592000000    # 30일 (ms)
+
+kakao:
+  admin-key: your-admin-key   # 콘솔 -> 앱 키 -> Admin 키. 탈퇴 시 연결 끊기에 사용
 ```
 
-> JWT secret은 절대 GitHub에 올리지 않습니다.
+> JWT secret과 카카오 어드민 키는 절대 GitHub에 올리지 않습니다.
