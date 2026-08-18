@@ -219,6 +219,8 @@
   <input class="filter" id="filter" type="search" placeholder="경로 검색 (예: courses)" aria-label="API 경로 검색">
   <div class="nav-group"><div class="gtitle">인증</div>
     <a class="nav-item" href="#auth-kakao"><span class="m post">POST</span><span class="p">/auth/kakao</span></a>
+    <a class="nav-item" href="#auth-kakao-app-login-url"><span class="m get">GET</span><span class="p">/auth/kakao/app-login-url</span></a>
+    <a class="nav-item" href="#auth-kakao-app"><span class="m post">POST</span><span class="p">/auth/kakao/app</span></a>
     <a class="nav-item" href="#auth-test-login"><span class="m post">POST</span><span class="p">/auth/test-login</span></a>
   </div>
   <div class="nav-group"><div class="gtitle">회원</div>
@@ -329,6 +331,43 @@
   "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "포포러너", "isNewUser": true } }</pre>
   <p class="note">신규 가입 시 카카오가 주는 닉네임·이메일(동의 시)을 초기값으로 저장합니다. 온보딩 초기값은 <code>GET /users/me</code>로 조회하고, 입력 결과는 <code>PATCH /users/me</code>로 저장하면 됩니다.</p>
   <p class="errors"><b>에러</b> — <code>401</code> 유효하지 않은 카카오 토큰 · <code>400</code> accessToken 누락 · 신규 가입인데 <code>consents</code> 누락 · 필수 약관 미동의 · <code>503</code> 카카오 API 장애·타임아웃</p>
+</section>
+
+<section class="ep" id="auth-kakao-app-login-url">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/auth/kakao/app-login-url</span><span class="chip pub">공개</span></div>
+  <p class="desc"><b>인가 코드 방식 전용</b> — 앱이 열어야 할 카카오 인가 페이지 URL을 반환합니다. REST API 키가 앱에 노출되지 않도록 서버가 생성합니다.</p>
+  <h4 class="sec">요청</h4>
+  <p class="note">파라미터 없음.</p>
+  <h4 class="sec">응답 data</h4>
+  <p class="note">카카오 인가 페이지 URL 문자열. 앱은 이 URL을 브라우저/WebView로 열면 됩니다.</p>
+  <pre>{ "success": true, "message": "ok",
+  "data": "https://kauth.kakao.com/oauth/authorize?client_id=...&redirect_uri=...&response_type=code" }</pre>
+  <p class="note">사용자가 로그인·동의를 마치면 앱용 <code>redirect_uri</code>로 인가 코드(<code>code</code>)가 전달됩니다. 그 코드를 <code>POST /auth/kakao/app</code>으로 보내세요.</p>
+  <div class="callout"><b>redirect_uri 처리</b> — 인가 URL에는 <code>redirect_uri=https://popo-run.ddns.net/auth/kakao/app-callback</code>이 <b>이미 포함</b>되어 있습니다. 앱은 <b>WebView가 이 주소로 이동하려는 순간을 가로채 쿼리스트링의 <code>code</code>만 꺼내면</b> 됩니다 — 그 페이지가 실제로 열릴 필요는 없습니다. <code>redirect_uri</code>를 앱에서 직접 만들지 마세요(인가 요청과 토큰 교환의 값이 다르면 카카오가 거부합니다).</div>
+  <p class="errors"><b>에러</b> — <code>503</code> 서버에 <code>kakao.rest-api-key</code> 또는 앱 <code>redirect_uri</code> 미설정</p>
+</section>
+
+<section class="ep" id="auth-kakao-app">
+  <div class="ep-head"><span class="m post">POST</span><span class="path">/auth/kakao/app</span><span class="chip pub">공개</span></div>
+  <p class="desc"><b>인가 코드 방식</b> — 카카오가 <code>redirect_uri</code>로 돌려준 인가 코드를 서버가 액세스 토큰으로 교환해 로그인합니다. 신규면 가입, 기존이면 로그인 (통합).</p>
+  <div class="callout"><b>SDK 방식과의 차이</b> — <code>POST /auth/kakao</code>는 앱이 SDK로 받은 <b>액세스 토큰</b>을 보내지만, 이 API는 <b>인가 코드</b>를 보냅니다. 카카오 액세스 토큰이 앱을 거치지 않으며, 토큰 교환에 필요한 client secret이 서버에만 있으므로 교환은 서버가 수행합니다. <b>요청 필드와 응답은 <code>code</code>/<code>accessToken</code> 차이 외에 동일</b>합니다.</div>
+  <h4 class="sec">요청 Body</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">code</td><td class="t">string</td><td class="req">✓</td><td>카카오 인가 코드 (<code>redirect_uri</code>의 <code>code</code> 파라미터)</td></tr>
+    <tr><td class="f">consents</td><td class="t">object</td><td class="req">△</td><td>약관 동의. <b>신규 가입 시 필수</b>, 기존 회원이면 무시 (필드는 <code>POST /auth/kakao</code> 참고)</td></tr>
+    <tr><td class="f">deviceToken</td><td class="t">string</td><td class="req">–</td><td>푸시 알림용 디바이스 토큰(FCM/APNs). 없으면 디바이스 저장 생략</td></tr>
+    <tr><td class="f">deviceOs</td><td class="t">string</td><td class="req">–</td><td>디바이스 OS (<code>ANDROID</code> | <code>IOS</code>)</td></tr>
+  </table></div>
+  <pre>{ "code": "카카오 인가 코드",
+  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false },
+  "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }</pre>
+  <h4 class="sec">응답 data</h4>
+  <p class="note"><code>POST /auth/kakao</code>와 동일 — <code>accessToken</code>·<code>userId</code>·<code>nickname</code>·<code>isNewUser</code>.</p>
+  <pre>{ "success": true, "message": "ok",
+  "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "포포러너", "isNewUser": true } }</pre>
+  <div class="callout"><b>인가 코드는 1회용</b> — 같은 코드로 다시 요청하면 <code>401</code>이 납니다. 화면을 새로고침하거나 재시도할 때는 인가 URL부터 다시 받으세요.</div>
+  <p class="errors"><b>에러</b> — <code>401</code> 인가 코드 만료·재사용·<code>redirect_uri</code> 불일치 · <code>400</code> <code>code</code> 누락 · 신규 가입인데 <code>consents</code> 누락 · 필수 약관 미동의 · <code>503</code> 카카오 API 장애·타임아웃</p>
 </section>
 
 <section class="ep" id="auth-test-login">

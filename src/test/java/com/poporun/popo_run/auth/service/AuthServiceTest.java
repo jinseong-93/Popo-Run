@@ -1,6 +1,7 @@
 package com.poporun.popo_run.auth.service;
 
 import com.poporun.popo_run.auth.dto.ConsentRequest;
+import com.poporun.popo_run.auth.dto.KakaoCodeLoginRequest;
 import com.poporun.popo_run.auth.dto.KakaoLoginRequest;
 import com.poporun.popo_run.auth.dto.KakaoUserResponse;
 import com.poporun.popo_run.auth.dto.LoginResponse;
@@ -274,5 +275,68 @@ class AuthServiceTest {
                 () -> authService.kakaoLogin(new KakaoLoginRequest("bad-token", consents(false), null, null)));
 
         assertEquals(ErrorCode.INVALID_KAKAO_TOKEN, e.getErrorCode());
+    }
+
+    @Test
+    void 앱_인가코드_로그인은_코드를_교환해_신규_가입시킨다() {
+        when(kakaoOAuthClient.getAppAccessToken("app-code")).thenReturn("kakao-token");
+        when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User saved = inv.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 1L);
+            return saved;
+        });
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
+
+        LoginResponse response = authService.kakaoAppCodeLogin(
+                new KakaoCodeLoginRequest("app-code", consents(false), null, null));
+
+        assertTrue(response.isNewUser());
+        assertEquals("our-jwt", response.accessToken());
+        verify(kakaoOAuthClient).getAppAccessToken("app-code");
+    }
+
+    @Test
+    void 앱_인가코드_로그인_기존_회원은_가입없이_JWT를_발급한다() {
+        when(kakaoOAuthClient.getAppAccessToken("app-code")).thenReturn("kakao-token");
+        when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.of(existingUser()));
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
+
+        LoginResponse response = authService.kakaoAppCodeLogin(
+                new KakaoCodeLoginRequest("app-code", null, null, null));
+
+        assertFalse(response.isNewUser());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void 앱_인가코드_신규_가입인데_동의_정보가_없으면_400이다() {
+        when(kakaoOAuthClient.getAppAccessToken("app-code")).thenReturn("kakao-token");
+        when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
+
+        BusinessException e = assertThrows(BusinessException.class,
+                () -> authService.kakaoAppCodeLogin(
+                        new KakaoCodeLoginRequest("app-code", null, null, null)));
+
+        assertEquals(ErrorCode.CONSENT_REQUIRED, e.getErrorCode());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void 앱_인가코드_로그인도_디바이스_토큰을_저장한다() {
+        User user = existingUser();
+        when(kakaoOAuthClient.getAppAccessToken("app-code")).thenReturn("kakao-token");
+        when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.of(user));
+        when(deviceRepository.findByUserId(1L)).thenReturn(Optional.empty());
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
+
+        authService.kakaoAppCodeLogin(
+                new KakaoCodeLoginRequest("app-code", null, "fcm-token", DeviceOs.ANDROID));
+
+        verify(deviceRepository).save(any(Device.class));
     }
 }

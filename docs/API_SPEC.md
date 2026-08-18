@@ -55,6 +55,8 @@
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
 | `POST /auth/kakao` | 카카오 로그인 (가입/로그인 통합) — **앱용**, SDK 액세스 토큰 전달 | 공개 |
+| `GET /auth/kakao/app-login-url` | 카카오 인가 페이지 URL — **앱용 (인가 코드 방식)** | 공개 |
+| `POST /auth/kakao/app` | 카카오 로그인 (인가 코드 교환) — **앱용**, 가입/로그인 통합 | 공개 |
 | `GET /auth/kakao/login-url` | 카카오 인가 페이지 URL — **백오피스 웹용** | 공개 |
 | `POST /auth/kakao/web` | 카카오 웹 로그인 (인가 코드 교환) — **백오피스 웹용, 가입 안 됨** | 공개 |
 | `POST /auth/test-login` | 테스트 로그인 (개발용 — 운영 전 제거 예정) | 공개 |
@@ -223,6 +225,54 @@
 ```
 
 - 에러: `401`(유효하지 않은 카카오 토큰), `400`(accessToken 누락 · 신규 가입인데 `consents` 누락 · 필수 약관 미동의), `503`(카카오 API 장애·타임아웃)
+
+### GET /auth/kakao/app-login-url
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /auth/kakao/app-login-url` |
+| 인증 | 공개 |
+| 설명 | **앱 인가 코드 방식 전용.** 앱이 열어야 할 카카오 인가 페이지 URL을 반환. REST API 키가 앱에 노출되지 않도록 서버가 생성 |
+
+**응답**: `data`는 URL 문자열 (`GET /auth/kakao/login-url`과 같은 형식이고 `redirect_uri`만 앱용)
+
+> **redirect_uri 처리** — 인가 URL에는 `redirect_uri=https://popo-run.ddns.net/auth/kakao/app-callback`이 **이미 포함**되어 있습니다.
+> 앱은 **WebView가 이 주소로 이동하려는 순간을 가로채 쿼리스트링의 `code`만 꺼내면** 됩니다 — 그 페이지가 실제로 열릴 필요는 없습니다.
+> `redirect_uri`를 앱에서 직접 만들지 마세요 (인가 요청과 토큰 교환의 값이 다르면 카카오가 거부합니다).
+
+- 에러: `503`(서버에 `kakao.rest-api-key` 또는 `kakao.app-redirect-uri` 미설정)
+
+### POST /auth/kakao/app
+
+| 항목 | 값 |
+|------|-----|
+| URL | `POST /auth/kakao/app` |
+| 인증 | 공개 |
+| 설명 | **앱 인가 코드 방식.** 카카오가 `redirect_uri`로 돌려준 인가 코드를 서버가 액세스 토큰으로 교환해 로그인. 신규면 가입, 기존이면 로그인 |
+
+> SDK 방식(`POST /auth/kakao`)과 달리 **카카오 액세스 토큰이 앱을 거치지 않습니다.** 토큰 교환에 필요한
+> client secret이 서버에만 있으므로 교환은 반드시 서버가 수행합니다.
+
+**요청 (Body)** — `POST /auth/kakao`와 동일하되 `accessToken` 대신 `code`
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `code` | string | ✓ | 카카오 인가 코드 (`redirect_uri`의 `code` 파라미터) |
+| `consents` | object | △ | 약관 동의. **신규 가입 시 필수**, 기존 회원이면 무시 (필드는 `POST /auth/kakao` 참고) |
+| `deviceToken` | string | - | 푸시 알림용 디바이스 토큰(FCM/APNs) |
+| `deviceOs` | string | - | 디바이스 OS (`ANDROID` \| `IOS`) |
+
+```json
+{ "code": "카카오 인가 코드",
+  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false },
+  "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }
+```
+
+**응답 (`data`)** — `POST /auth/kakao`와 동일 스키마
+
+- 에러: `401`(인가 코드 만료·재사용·`redirect_uri` 불일치), `400`(`code` 누락 · 신규 가입인데 `consents` 누락 · 필수 약관 미동의), `503`(카카오 API 장애 · 서버에 앱 `redirect_uri` 미설정)
+
+> **인가 코드는 1회용입니다.** 같은 코드로 다시 요청하면 401이 납니다.
 
 ### GET /auth/kakao/login-url
 

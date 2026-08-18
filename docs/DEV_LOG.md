@@ -49,6 +49,34 @@
 
 # 기록
 
+## 2026-08-18 — 앱 카카오 로그인에 인가 코드 방식 추가
+
+**유형:** 기능 | 상태: ✅ 완료 (앱 redirect_uri 확정 후 사용 가능)
+**관련:** `feature/kakao-app-oauth`, `auth/service/KakaoOAuthClient`, `auth/service/AuthService`, `POST /auth/kakao/app`
+
+### 배경 / 문제
+앱 로그인은 카카오 SDK가 발급한 액세스 토큰을 `POST /auth/kakao`로 받는 **SDK 방식 하나뿐**이었다. 프론트에서 앱이 카카오 액세스 토큰을 직접 취급하는 것에 우려가 제기되어, 카카오 REST API 문서의 **인가 코드 방식**으로 붙이자는 요청이 왔다. 이 방식은 앱이 `code`만 넘기고 토큰 교환은 서버가 하므로 앱이 카카오 토큰을 만지지 않는다.
+
+인가 코드 흐름 자체는 이미 있었지만(백오피스 웹 로그인) 앱에 그대로 쓸 수 없었다 — ① 미가입자를 `NOT_A_MEMBER`로 거부해 **가입이 안 되고**, ② `redirect-uri`가 설정값 하나로 **백오피스에 고정**돼 있었다.
+
+### 진행 / 해결
+- `KakaoOAuthClient` — `redirect_uri`를 용도별로 분리. 카카오는 **토큰 교환 시 redirect_uri가 인가 요청 때와 정확히 일치**해야 하므로, 인가 URL 생성과 토큰 교환이 반드시 같은 값을 쓰도록 private 공통 메서드(`buildAuthorizeUrl(uri)`·`getAccessToken(code, uri)`)에 백오피스용·앱용 public 메서드가 각각 위임하는 구조로 바꿨다. 기존 public 시그니처는 그대로라 호출부는 손대지 않았다.
+- `AuthService` — `kakaoLogin`(SDK)과 신규 `kakaoAppCodeLogin`(인가 코드)이 **토큰을 얻는 경로만 다르고 이후가 동일**해서, 가입 분기·동의 기록·디바이스 upsert·JWT 발급을 `loginWithKakaoAccessToken()`으로 추출해 공유한다.
+- `POST /auth/kakao/app`, `GET /auth/kakao/app-login-url` 신설. 설정 `kakao.app-redirect-uri` 추가(기본값 빈 문자열).
+
+### 결정 · 트레이드오프
+- **SDK 방식을 제거하지 않고 공존**시켰다. 프론트가 인가 코드 방식으로 실제 붙여 동작을 확인하기 전에 지우면 되돌리기 어렵고, `POST /auth/kakao`는 이미 완성·검증된 경로다. 제거 여부는 연동 확인 후 별건으로 판단한다.
+- **백오피스용 `POST /auth/kakao/web`은 그대로 뒀다.** 가입을 시키지 않는 건 백오피스의 의도된 정책이라, 거기에 가입 분기를 넣는 대신 앱용 엔드포인트를 따로 만들었다.
+- **미설정이면 해당 API만 503.** `app-redirect-uri`가 비어 있어도 서버는 기동하고 나머지 API는 정상 동작한다(기존 `KAKAO_WEB_LOGIN_NOT_CONFIGURED` 재사용).
+- **`redirect_uri`는 커스텀 스킴 대신 https 주소(`/auth/kakao/app-callback`)로 정했다.** 앱은 WebView가 이 주소로 이동하는 순간을 가로채 `code`만 꺼내면 되므로 그 페이지가 실제로 열릴 필요가 없다. 커스텀 스킴(`poporun://`)은 카카오 콘솔 등록 가능 여부가 불확실하고 앱 네이티브 설정(AndroidManifest·Info.plist)이 필요한 반면, 이 방식은 둘 다 불필요해 프론트 부담이 가장 작다. 값은 서버가 정해 통보했다 — 프론트가 정해줄 것이 없다.
+- **`/auth/kakao/app-callback`에 실제 페이지는 두지 않았다.** WebView가 가로채므로 로드되지 않는다. 프론트가 외부 브라우저 방식으로 바꾸면 그때 안내 페이지를 추가한다.
+- **UX 손해를 인지하고 선택했다.** 인가 코드 방식은 WebView라 **카카오톡 간편로그인이 안 되고 매번 카카오 아이디·비밀번호를 입력**하게 된다. 프론트 요청에 따른 결정이며, SDK 방식이 남아 있어 되돌릴 수 있다.
+
+### 결과
+- `AuthServiceTest`에 4건 추가(신규 가입 / 기존 회원 / `consents` 누락 400 / 디바이스 저장) — 전체 **107건 통과**.
+- 명세는 `docs/API_SPEC.md` + `/docs/` + `docs/KAKAO_AUTH.md`(흐름도 · 두 방식 비교표) 갱신.
+- **남은 수동 작업:** 카카오 콘솔에 Redirect URI `https://popo-run.ddns.net/auth/kakao/app-callback` 등록 → 배포하면 동작한다.
+
 ## 2026-08-13 — 회원 탈퇴 시 카카오 연결 끊기(unlink) 추가
 
 **유형:** 기능 | 상태: ✅ 완료

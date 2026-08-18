@@ -1,5 +1,6 @@
 package com.poporun.popo_run.auth.controller;
 
+import com.poporun.popo_run.auth.dto.KakaoCodeLoginRequest;
 import com.poporun.popo_run.auth.dto.KakaoLoginRequest;
 import com.poporun.popo_run.auth.dto.KakaoWebLoginRequest;
 import com.poporun.popo_run.auth.dto.LoginResponse;
@@ -23,12 +24,29 @@ public class AuthController {
 
     private final AuthService authService;
 
-    @Operation(summary = "카카오 로그인",
+    @Operation(summary = "카카오 로그인 (앱, SDK 방식)",
             description = "카카오 액세스 토큰을 검증해 JWT를 발급합니다. 신규면 가입, 기존이면 로그인. "
                     + "신규 가입에는 약관 동의(consents)가 필수이며, 없으면 400을 반환하므로 동의 화면을 띄우고 재요청하면 됩니다.")
     @PostMapping("/kakao")
     public ApiResponse<LoginResponse> kakaoLogin(@Valid @RequestBody KakaoLoginRequest request) {
         return ApiResponse.ok(authService.kakaoLogin(request));
+    }
+
+    @Operation(summary = "카카오 로그인 페이지 주소 (앱, 인가 코드 방식)",
+            description = "앱이 열어야 할 카카오 인가 페이지 URL을 반환합니다. 사용자가 로그인·동의를 마치면 "
+                    + "앱용 redirect_uri로 인가 코드(code)가 전달되며, 그 코드를 `POST /auth/kakao/app`으로 보내면 됩니다.")
+    @GetMapping("/kakao/app-login-url")
+    public ApiResponse<String> kakaoAppLoginUrl() {
+        return ApiResponse.ok(authService.kakaoAppAuthorizeUrl());
+    }
+
+    @Operation(summary = "카카오 로그인 (앱, 인가 코드 방식)",
+            description = "카카오가 redirect_uri로 돌려준 인가 코드를 서버가 액세스 토큰으로 교환해 로그인합니다. "
+                    + "SDK 방식(`POST /auth/kakao`)과 달리 카카오 액세스 토큰이 앱을 거치지 않습니다. "
+                    + "신규면 가입, 기존이면 로그인이며 신규 가입에는 약관 동의(consents)가 필수입니다.")
+    @PostMapping("/kakao/app")
+    public ApiResponse<LoginResponse> kakaoAppCodeLogin(@Valid @RequestBody KakaoCodeLoginRequest request) {
+        return ApiResponse.ok(authService.kakaoAppCodeLogin(request));
     }
 
     @Operation(summary = "카카오 로그인 페이지 주소 (백오피스 웹)",

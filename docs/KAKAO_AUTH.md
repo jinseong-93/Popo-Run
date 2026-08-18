@@ -64,6 +64,70 @@
 }
 ```
 
+
+### GET /auth/kakao/app-login-url · POST /auth/kakao/app
+
+인가 코드 방식. SDK 방식(`POST /auth/kakao`)의 대안으로, **앱이 카카오 액세스 토큰을 다루지 않습니다.**
+
+```
+[앱]                        [백엔드]                  [카카오 서버]
+  |                             |                           |
+  | 1. GET /auth/kakao/app-login-url                        |
+  |────────────────────────→    |                           |
+  | 2. 인가 페이지 URL 반환      |                           |
+  |←────────────────────────    |                           |
+  |                             |                           |
+  | 3. 브라우저/WebView로 인가 URL 열기 → 로그인·동의         |
+  |─────────────────────────────────────────────────────→  |
+  |                             |                           |
+  | 4. redirect_uri로 인가 코드(code) 전달                   |
+  |←─────────────────────────────────────────────────────  |
+  |                             |                           |
+  | 5. POST /auth/kakao/app     |                           |
+  |   { code, consents }        |                           |
+  |────────────────────────→    |                           |
+  |                             | 6. code → 액세스 토큰 교환 |
+  |                             |──────────────────────────→|
+  |                             | 7. 액세스 토큰으로 유저 조회|
+  |                             |──────────────────────────→|
+  |                             | 8. 가입/로그인 → JWT 발급  |
+  | 9. JWT 반환                  |                           |
+  |←────────────────────────    |                           |
+```
+
+**Request Body** — `POST /auth/kakao`와 동일하되 `accessToken` 대신 `code`
+
+```json
+{
+  "code": "카카오 인가 코드",
+  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false },
+  "deviceToken": "fcm-device-token",
+  "deviceOs": "ANDROID"
+}
+```
+
+**Response** — `POST /auth/kakao`와 동일 스키마
+
+### 두 방식 비교
+
+| | SDK 방식 (`POST /auth/kakao`) | 인가 코드 방식 (`POST /auth/kakao/app`) |
+|---|---|---|
+| 앱이 보내는 것 | 카카오 액세스 토큰 | 인가 코드(`code`) |
+| 토큰 교환 주체 | 카카오 SDK (앱 내부) | **서버** |
+| 앱이 카카오 토큰을 만지나 | 만짐 | **안 만짐** |
+| 카카오톡 간편로그인 | ✅ 가능 | ❌ (아이디·비밀번호 입력) |
+| 앱에 필요한 카카오 키 | 네이티브 앱 키 | 없음 (서버가 REST API 키 사용) |
+
+> 두 엔드포인트는 **공존**한다. 앱이 어느 쪽을 쓰든 이후 처리(가입 분기·동의 기록·디바이스 저장·JWT 발급)는
+> `AuthService.loginWithKakaoAccessToken()`으로 동일하게 흐른다.
+
+### 인가 코드 방식 주의사항
+
+- **redirect_uri는 인가 요청과 토큰 교환에서 정확히 일치해야 한다.** 어긋나면 카카오가 거부한다(KOE 계열).
+  그래서 서버가 `kakao.app-redirect-uri` 하나로 양쪽을 만든다 — 앱은 redirect_uri를 직접 구성하지 않는다.
+- `kakao.app-redirect-uri` 값은 **카카오 콘솔에 Redirect URI로 등록**돼 있어야 한다.
+- **인가 코드는 1회용.** 같은 코드로 재요청하면 401이다.
+- 설정이 비어 있으면 이 두 API만 503이고 나머지는 정상 동작한다.
 ---
 
 ## 백엔드 처리 순서
@@ -212,7 +276,11 @@ jwt:
   expiration: 2592000000    # 30일 (ms)
 
 kakao:
-  admin-key: your-admin-key   # 콘솔 -> 앱 키 -> Admin 키. 탈퇴 시 연결 끊기에 사용
+  rest-api-key: your-rest-api-key     # 콘솔 -> 앱 키 -> REST API 키. 인가 코드 방식 토큰 교환에 사용
+  client-secret: your-client-secret   # 콘솔에서 Client Secret을 켰다면 필수
+  redirect-uri: https://.../backoffice/   # 백오피스 웹 로그인용 redirect_uri
+  app-redirect-uri: ""                # 앱 인가 코드 로그인용. 콘솔에 등록한 값과 정확히 같아야 함
+  admin-key: your-admin-key           # 콘솔 -> 앱 키 -> Admin 키. 탈퇴 시 연결 끊기에 사용
 ```
 
 > JWT secret과 카카오 어드민 키는 절대 GitHub에 올리지 않습니다.
