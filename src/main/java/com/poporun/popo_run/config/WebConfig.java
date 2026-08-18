@@ -16,5 +16,8 @@ public class WebConfig implements WebMvcConfigurer {
         // /backoffice → 공지·이벤트 관리 화면 (static/backoffice/index.html)
         registry.addViewController("/backoffice").setViewName("forward:/backoffice/index.html");
         registry.addViewController("/backoffice/").setViewName("forward:/backoffice/index.html");
+        // /notice → 공지·이벤트 본문 뷰 페이지 (static/notice/index.html), 앱이 WebView로 연다
+        registry.addViewController("/notice").setViewName("forward:/notice/index.html");
+        registry.addViewController("/notice/").setViewName("forward:/notice/index.html");
     }
 }

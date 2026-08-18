@@ -36,11 +36,12 @@ public record NoticeCreateRequest(
         boolean published
 ) {
 
-    public Notice toEntity() {
+    // content는 서비스에서 XSS 필터링을 거친 값을 받는다 (원본 content 필드를 그대로 쓰지 않음)
+    public Notice toEntity(String sanitizedContent) {
         return Notice.builder()
                 .type(type)
                 .title(title)
-                .content(content)
+                .content(sanitizedContent)
                 .imageUrl(imageUrl)
                 .startAt(startAt)
                 .endAt(endAt)

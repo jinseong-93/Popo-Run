@@ -11,6 +11,8 @@ import com.poporun.popo_run.notice.entity.Notice;
 import com.poporun.popo_run.notice.entity.NoticeType;
 import com.poporun.popo_run.notice.repository.NoticeRepository;
 import lombok.RequiredArgsConstructor;
+import org.jsoup.Jsoup;
+import org.jsoup.safety.Safelist;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -67,16 +69,23 @@ public class NoticeService {
 
     @Transactional
     public NoticeResponse create(NoticeCreateRequest request) {
-        return NoticeResponse.from(noticeRepository.save(request.toEntity()));
+        return NoticeResponse.from(noticeRepository.save(request.toEntity(sanitize(request.content()))));
     }
 
     @Transactional
     public NoticeResponse update(Long noticeId, NoticeUpdateRequest request) {
         Notice notice = noticeRepository.findById(noticeId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-        notice.update(request.type(), request.title(), request.content(), request.imageUrl(),
+        notice.update(request.type(), request.title(), sanitize(request.content()), request.imageUrl(),
                 request.startAt(), request.endAt(), request.published());
         return NoticeResponse.from(notice);
+    }
+
+    // 본문 HTML을 화이트리스트로 거른다. 작성자는 ADMIN뿐이지만 저장된 HTML이 앱 WebView에서
+    // 그대로 렌더되므로, script·이벤트 핸들러 등 실행 가능한 것은 남기지 않는다.
+    // basicWithImages: b·i·strong·em·u·a[href]·ul·ol·li·p·br·img[src] 등 서식·이미지 태그만 허용
+    private String sanitize(String content) {
+        return content == null ? null : Jsoup.clean(content, Safelist.basicWithImages());
     }
 
     @Transactional

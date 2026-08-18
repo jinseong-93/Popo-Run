@@ -86,6 +86,23 @@
   }
   input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   textarea { min-height: 150px; resize: vertical; line-height: 1.6; }
+
+  /* 본문 에디터 — 라이브러리 없이 contenteditable + 최소 툴바 */
+  .ed-bar { display: flex; gap: 4px; flex-wrap: wrap; padding: 6px; border: 1px solid var(--line);
+    border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--code-bg); }
+  .ed-bar button { font-size: 13px; padding: 4px 9px; min-width: 32px; background: var(--surface); }
+  .ed-bar button:hover { background: var(--accent-soft); }
+  .ed-bar .sep { width: 1px; background: var(--line); margin: 3px 3px; }
+  .editor {
+    font: inherit; font-size: 14px; width: 100%; min-height: 200px; padding: 10px 11px;
+    border: 1px solid var(--line); border-radius: 0 0 8px 8px;
+    background: var(--bg); color: var(--ink); line-height: 1.7; overflow-y: auto;
+  }
+  .editor:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .editor:empty:before { content: attr(data-placeholder); color: var(--muted); }
+  .editor img { max-width: 100%; height: auto; border-radius: 8px; margin: 6px 0; }
+  .editor ul, .editor ol { padding-left: 22px; }
+  .editor a { color: var(--accent); }
   .grid { display: grid; gap: 14px; }
   .grid.two { grid-template-columns: 1fr 1fr; }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -208,7 +225,19 @@
       </div>
       <div>
         <label for="f-content">본문 *</label>
-        <textarea id="f-content" placeholder="앱 상세 화면에 표시될 내용"></textarea>
+        <div class="ed-bar">
+          <button type="button" id="ed-bold" title="굵게"><b>B</b></button>
+          <button type="button" id="ed-ul" title="목록">• 목록</button>
+          <span class="sep"></span>
+          <button type="button" id="ed-link" title="링크 걸기">링크</button>
+          <button type="button" id="ed-img" title="본문에 이미지 넣기">이미지</button>
+          <span class="sep"></span>
+          <button type="button" id="ed-clear" title="서식 지우기">서식 지우기</button>
+        </div>
+        <div class="editor" id="f-content" contenteditable="true"
+             data-placeholder="앱 상세 화면에 표시될 내용"></div>
+        <input type="file" id="f-content-file" accept="image/jpeg,image/png,image/webp" style="display:none">
+        <p class="hint">굵게·목록·링크·이미지를 쓸 수 있습니다. 붙여넣기는 서식 없이 글자만 들어갑니다.</p>
       </div>
       <div class="grid two">
         <div>
@@ -540,7 +569,7 @@
     $("form-title").textContent = "새 게시물";
     $("f-type").value = "NOTICE";
     $("f-title").value = "";
-    $("f-content").value = "";
+    $("f-content").innerHTML = "";
     setImage("");
     $("f-start").value = "";
     $("f-end").value = "";
@@ -555,7 +584,7 @@
         $("form-title").textContent = "게시물 상세 (ID " + id + ")";
         $("f-type").value = n.type;
         $("f-title").value = n.title;
-        $("f-content").value = n.content;
+        $("f-content").innerHTML = n.content;
         setImage(n.imageUrl || "");
         $("f-start").value = n.startAt || "";
         $("f-end").value = n.endAt || "";
@@ -567,8 +596,10 @@
 
   function save() {
     var title = $("f-title").value.trim();
-    var content = $("f-content").value.trim();
-    if (!title || !content) {
+    var editor = $("f-content");
+    var content = editor.innerHTML.trim();
+    // 서식 태그만 남고 글자가 없는 경우를 걸러낸다 (이미지만 있는 본문은 허용)
+    if (!title || (!editor.textContent.trim() && !editor.querySelector("img"))) {
       msg($("form-msg"), "제목과 본문은 필수입니다.", "err");
       return;
     }
@@ -622,6 +653,47 @@
   $("btn-image-clear").onclick = function () { setImage(""); };
   $("f-image-file").onchange = onImagePicked;
   $("btn-save").onclick = save;
+
+  // ── 본문 에디터 ──────────────────────────────────────────
+  // execCommand는 표준에서 폐기됐지만 모든 브라우저가 여전히 지원하고,
+  // 관리자 한두 명이 굵게·목록·링크·이미지만 쓰는 용도라 라이브러리를 넣지 않는다.
+  function exec(cmd, value) {
+    $("f-content").focus();
+    document.execCommand(cmd, false, value || null);
+  }
+
+  $("ed-bold").onclick = function () { exec("bold"); };
+  $("ed-ul").onclick = function () { exec("insertUnorderedList"); };
+  $("ed-clear").onclick = function () { exec("removeFormat"); };
+
+  $("ed-link").onclick = function () {
+    var url = window.prompt("링크 주소를 입력하세요.", "https://");
+    if (!url || url === "https://") { return; }
+    exec("createLink", url);
+  };
+
+  $("ed-img").onclick = function () { $("f-content-file").click(); };
+
+  // 본문 이미지는 대표 이미지와 같은 업로드 API를 쓰고, 받은 URL을 커서 위치에 끼워넣는다
+  $("f-content-file").onchange = function () {
+    var file = $("f-content-file").files[0];
+    if (!file) { return; }
+    $("ed-img").disabled = true;
+    apiUpload("/admin/notices/image", file)
+      .then(function (url) { exec("insertImage", url); })
+      .catch(function (e) { handleAuthError(e, $("form-msg")); })
+      .then(function () {
+        $("ed-img").disabled = false;
+        $("f-content-file").value = "";
+      });
+  };
+
+  // 붙여넣기는 글자만 — 워드·웹에서 복사하면 딸려오는 서식 태그가 그대로 저장되는 것을 막는다
+  $("f-content").addEventListener("paste", function (e) {
+    e.preventDefault();
+    var text = (e.clipboardData || window.clipboardData).getData("text/plain");
+    document.execCommand("insertText", false, text);
+  });
 
   // 카카오에서 돌아온 경우가 우선. 아니면 저장된 토큰으로 재진입을 시도한다.
   // 저장된 토큰도 같은 검사를 거치므로, 그 사이 권한이 회수됐으면 화면이 열리지 않는다.
