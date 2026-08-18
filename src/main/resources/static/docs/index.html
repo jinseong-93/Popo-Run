@@ -935,6 +935,7 @@
             "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
             "startAt": "2026-08-01", "endAt": "2026-08-31",
             "published": true, "createdAt": "2026-08-03T10:00:00" } }</pre>
+  <div class="callout"><b>⚠️ <code>content</code>는 HTML입니다.</b> 백오피스 에디터에서 작성되며 굵게(<code>&lt;b&gt;</code>)·목록(<code>&lt;ul&gt;&lt;li&gt;</code>)·링크(<code>&lt;a&gt;</code>)·본문 이미지(<code>&lt;img&gt;</code>)가 들어갈 수 있습니다. 서버가 저장 시 <b>화이트리스트로 필터링</b>(script·이벤트 핸들러 제거)하므로 그대로 렌더해도 안전합니다.<br><br><b>앱은 아래 뷰 페이지를 WebView로 열면 됩니다</b> — 렌더링을 직접 구현할 필요가 없습니다.<br><code>https://popo-run.ddns.net/notice/?id={noticeId}</code><br><br>제목·기간·대표 이미지·본문이 모두 그려진 페이지이고 다크모드도 기기 설정을 따릅니다. <code>content</code>를 직접 렌더하시려면 HTML을 해석할 수 있어야 합니다(평문으로 넣으면 태그가 그대로 보입니다).</div>
   <p class="errors"><b>에러</b> — <code>404</code> 없는 게시물 <b>또는 게시되지 않은 초안</b> (초안은 존재를 숨기고 404)</p>
 </section>
 

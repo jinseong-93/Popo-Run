@@ -235,4 +235,51 @@ class NoticeServiceTest {
         assertNull(response.endAt());
         assertNull(response.imageUrl());
     }
+
+    @Test
+    void 본문의_script_태그는_저장_전에_제거된다() {
+        when(noticeRepository.save(any(Notice.class))).thenAnswer(inv -> {
+            Notice saved = inv.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 1L);
+            return saved;
+        });
+
+        NoticeResponse response = noticeService.create(new NoticeCreateRequest(
+                NoticeType.NOTICE, "제목",
+                "<p>안내</p><script>alert('xss')</script>", null, null, null, true));
+
+        assertFalse(response.content().contains("script"));
+        assertFalse(response.content().contains("alert"));
+        assertTrue(response.content().contains("안내"));
+    }
+
+    @Test
+    void 본문의_이벤트_핸들러_속성은_제거되고_서식_태그는_남는다() {
+        when(noticeRepository.save(any(Notice.class))).thenAnswer(inv -> {
+            Notice saved = inv.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 1L);
+            return saved;
+        });
+
+        NoticeResponse response = noticeService.create(new NoticeCreateRequest(
+                NoticeType.NOTICE, "제목",
+                "<b>굵게</b><img src=\"https://runimages.s3.amazonaws.com/notice/a.jpg\" onerror=\"alert(1)\">",
+                null, null, null, true));
+
+        assertTrue(response.content().contains("<b>굵게</b>"));
+        assertTrue(response.content().contains("notice/a.jpg"));
+        assertFalse(response.content().contains("onerror"));
+    }
+
+    @Test
+    void 수정할_때도_본문이_필터링된다() {
+        Notice existing = notice(1L, NoticeType.NOTICE, true);
+        when(noticeRepository.findById(1L)).thenReturn(Optional.of(existing));
+
+        NoticeResponse response = noticeService.update(1L, new NoticeUpdateRequest(
+                null, null, "<p>수정</p><script>bad()</script>", null, null, null, null));
+
+        assertFalse(response.content().contains("script"));
+        assertTrue(response.content().contains("수정"));
+    }
 }
