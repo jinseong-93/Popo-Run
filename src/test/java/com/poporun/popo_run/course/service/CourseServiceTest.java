@@ -24,6 +24,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -117,11 +118,23 @@ class CourseServiceTest {
 
         courseService.refreshCourses();
 
-        verify(courseRepository).deleteAllInBatch();
+        verify(courseRepository).deleteBySectionIdNotLike("T-%");
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<Course>> captor = ArgumentCaptor.forClass(List.class);
         verify(courseRepository).saveAll(captor.capture());
         assertEquals(1, captor.getValue().size());
         assertEquals("1-1", captor.getValue().get(0).getSectionId());
+    }
+
+    // 실기기 테스트용 코스(T-)는 갈맷길 API 응답에 없어, 통째로 지우면 일일 배치마다 사라진다.
+    @Test
+    void 갱신할_때_테스트_코스는_지우지_않는다() {
+        Item item = new Item("1코스", "1", "임랑~송정", "img", "상세", "1-1 구간", "하");
+        when(galmaetgilApiClient.getCourses()).thenReturn(List.of(item));
+
+        courseService.refreshCourses();
+
+        verify(courseRepository, never()).deleteAllInBatch();
+        verify(courseRepository).deleteBySectionIdNotLike("T-%");
     }
 }
