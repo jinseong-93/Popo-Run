@@ -1,7 +1,9 @@
 package com.poporun.popo_run.auth.service;
 
 import com.poporun.popo_run.auth.dto.ConsentRequest;
+import com.poporun.popo_run.auth.dto.KakaoLoginPurpose;
 import com.poporun.popo_run.auth.dto.KakaoLoginRequest;
+import com.poporun.popo_run.auth.dto.KakaoWebLoginRequest;
 import com.poporun.popo_run.auth.dto.KakaoUserResponse;
 import com.poporun.popo_run.auth.dto.LoginResponse;
 import com.poporun.popo_run.auth.jwt.JwtProvider;
@@ -240,12 +242,12 @@ class AuthServiceTest {
 
     @Test
     void 웹_로그인은_인가_코드를_교환해_가입된_회원에게_JWT를_발급한다() {
-        when(kakaoOAuthClient.getAccessToken("auth-code")).thenReturn("kakao-token");
+        when(kakaoOAuthClient.getAccessToken("auth-code", KakaoLoginPurpose.BACKOFFICE)).thenReturn("kakao-token");
         when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
         when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.of(existingUser()));
         when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
-        LoginResponse response = authService.kakaoWebLogin("auth-code");
+        LoginResponse response = authService.kakaoWebLogin("auth-code", KakaoLoginPurpose.BACKOFFICE);
 
         assertEquals("our-jwt", response.accessToken());
         assertEquals(1L, response.userId());
@@ -254,15 +256,56 @@ class AuthServiceTest {
 
     @Test
     void 웹_로그인은_가입되지_않은_계정이면_가입시키지_않고_거부한다() {
-        when(kakaoOAuthClient.getAccessToken("auth-code")).thenReturn("kakao-token");
+        when(kakaoOAuthClient.getAccessToken("auth-code", KakaoLoginPurpose.BACKOFFICE)).thenReturn("kakao-token");
         when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
         when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
 
         BusinessException e = assertThrows(BusinessException.class,
-                () -> authService.kakaoWebLogin("auth-code"));
+                () -> authService.kakaoWebLogin("auth-code", KakaoLoginPurpose.BACKOFFICE));
 
         assertEquals(ErrorCode.NOT_A_MEMBER, e.getErrorCode());
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    // 카카오는 토큰 교환 시 redirect_uri가 인가 요청 때와 정확히 일치해야 하므로,
+    // 탈퇴 페이지에서 온 요청이 백오피스용 redirect_uri로 교환되면 안 된다.
+    @Test
+    void 탈퇴_페이지_로그인은_탈퇴용_redirect_uri로_코드를_교환한다() {
+        when(kakaoOAuthClient.getAccessToken("auth-code", KakaoLoginPurpose.WITHDRAW)).thenReturn("kakao-token");
+        when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.of(existingUser()));
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
+
+        LoginResponse response = authService.kakaoWebLogin("auth-code", KakaoLoginPurpose.WITHDRAW);
+
+        assertEquals("our-jwt", response.accessToken());
+        verify(kakaoOAuthClient).getAccessToken("auth-code", KakaoLoginPurpose.WITHDRAW);
+    }
+
+    @Test
+    void 탈퇴_페이지_로그인도_가입되지_않은_계정이면_거부한다() {
+        when(kakaoOAuthClient.getAccessToken("auth-code", KakaoLoginPurpose.WITHDRAW)).thenReturn("kakao-token");
+        when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
+
+        BusinessException e = assertThrows(BusinessException.class,
+                () -> authService.kakaoWebLogin("auth-code", KakaoLoginPurpose.WITHDRAW));
+
+        assertEquals(ErrorCode.NOT_A_MEMBER, e.getErrorCode());
+    }
+
+    @Test
+    void 인가_페이지_주소는_요청받은_용도로_생성된다() {
+        when(kakaoOAuthClient.buildAuthorizeUrl(KakaoLoginPurpose.WITHDRAW)).thenReturn("https://kauth.kakao.com/withdraw");
+
+        assertEquals("https://kauth.kakao.com/withdraw",
+                authService.kakaoAuthorizeUrl(KakaoLoginPurpose.WITHDRAW));
+    }
+
+    // 백오피스는 purpose 없이 { code }만 보내던 기존 요청을 그대로 쓴다 — 기본값이 깨지면 백오피스 로그인이 죽는다.
+    @Test
+    void 웹_로그인_요청에_용도가_없으면_백오피스로_간주한다() {
+        assertEquals(KakaoLoginPurpose.BACKOFFICE, new KakaoWebLoginRequest("auth-code", null).purpose());
     }
 
     @Test

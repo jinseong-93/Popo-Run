@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>회원 탈퇴 | 포포런</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1a1a1a;
+    --muted: #8a8f98;
+    --line: #ececef;
+    --accent: #2f6bff;
+    --danger: #d93b3b;
+    --danger-soft: #fdf0f0;
+    --card: #fafafb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16171a;
+      --fg: #eaeaec;
+      --muted: #8f949c;
+      --line: #2a2c31;
+      --accent: #6f9bff;
+      --danger: #ff6b6b;
+      --danger-soft: #2a1b1c;
+      --card: #1d1f23;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
+                 "Noto Sans KR", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 32px 20px calc(48px + env(safe-area-inset-bottom));
+  }
+  h1 { font-size: 21px; line-height: 1.4; margin: 0 0 10px; word-break: keep-all; }
+  .lead { font-size: 15px; color: var(--muted); margin: 0 0 24px; word-break: keep-all; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 18px 6px;
+    margin-bottom: 22px;
+  }
+  .card h2 { font-size: 14px; margin: 0 0 10px; }
+  .card ul { margin: 0 0 12px; padding-left: 20px; font-size: 14.5px; }
+  .card li { margin-bottom: 6px; word-break: keep-all; }
+
+  .warn {
+    background: var(--danger-soft);
+    border: 1px solid var(--danger);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 14.5px;
+    color: var(--danger);
+    margin-bottom: 22px;
+    word-break: keep-all;
+  }
+
+  .who { font-size: 15px; margin-bottom: 18px; }
+  .who b { font-weight: 700; }
+
+  label.check {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 14.5px;
+    margin-bottom: 20px;
+    cursor: pointer;
+    word-break: keep-all;
+  }
+  label.check input { margin: 5px 0 0; flex: none; width: 17px; height: 17px; }
+
+  button {
+    width: 100%;
+    padding: 14px;
+    font-size: 15.5px;
+    font-weight: 700;
+    font-family: inherit;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    margin-bottom: 10px;
+  }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-kakao { background: #fee500; color: #191600; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-ghost { background: transparent; color: var(--muted); border-color: var(--line); }
+
+  .msg {
+    display: none;
+    font-size: 14.5px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    word-break: keep-all;
+  }
+  .msg.show { display: block; }
+  .msg.err { background: var(--danger-soft); color: var(--danger); }
+
+  .done { text-align: center; padding: 40px 0 20px; }
+  .done .mark { font-size: 40px; line-height: 1; margin-bottom: 16px; }
+
+  .foot { font-size: 13px; color: var(--muted); margin-top: 26px; word-break: keep-all; }
+  .hide { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="msg" class="msg"></div>
+
+  <!-- 1단계: 안내 + 카카오 로그인 -->
+  <section id="step-intro">
+    <h1>회원 탈퇴</h1>
+    <p class="lead">본인 확인을 위해 가입할 때 사용한 카카오 계정으로 로그인해주세요.</p>
+
+    <div class="card">
+      <h2>탈퇴하면 아래 정보가 모두 삭제됩니다</h2>
+      <ul>
+        <li>계정 정보 (닉네임, 이메일, 프로필 사진)</li>
+        <li>러닝 기록 전체</li>
+        <li>즐겨찾기한 갈맷길 코스</li>
+        <li>푸시 알림 설정</li>
+      </ul>
+    </div>
+
+    <div class="warn">
+      삭제된 정보는 <b>복구할 수 없습니다.</b> 유예 기간 없이 즉시 삭제되며,
+      카카오 계정의 연결된 서비스 목록에서도 포포런이 해제됩니다.
+    </div>
+
+    <button id="btn-login" class="btn-kakao" type="button">카카오로 로그인하고 계속하기</button>
+
+    <p class="foot">가입한 적이 없는 계정으로 로그인하면 탈퇴할 수 없습니다.</p>
+  </section>
+
+  <!-- 2단계: 최종 확인 -->
+  <section id="step-confirm" class="hide">
+    <h1>정말 탈퇴하시겠어요?</h1>
+    <p class="who">현재 로그인된 계정: <b id="nickname"></b></p>
+
+    <div class="warn">
+      이 작업은 되돌릴 수 없습니다. 러닝 기록과 즐겨찾기가 <b>즉시 영구 삭제</b>됩니다.
+    </div>
+
+    <label class="check">
+      <input type="checkbox" id="agree">
+      <span>위 내용을 확인했으며, 계정과 모든 데이터의 삭제에 동의합니다.</span>
+    </label>
+
+    <button id="btn-withdraw" class="btn-danger" type="button" disabled>탈퇴하기</button>
+    <button id="btn-cancel" class="btn-ghost" type="button">취소</button>
+  </section>
+
+  <!-- 3단계: 완료 -->
+  <section id="step-done" class="hide">
+    <div class="done">
+      <div class="mark">&#10003;</div>
+      <h1>탈퇴가 완료되었습니다</h1>
+      <p class="lead">그동안 포포런을 이용해주셔서 감사합니다.<br>이 페이지는 닫으셔도 됩니다.</p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // 카카오 로그인은 서버(REST API 키)가 처리한다 — 이 페이지에 카카오 키를 두지 않는다.
+  // 토큰은 메모리에만 둔다: 한 번 쓰고 버리는 삭제 플로우라 저장할 이유가 없고,
+  // 공용 기기에 남기지 않는 편이 안전하다. (새로고침하면 처음부터 다시)
+  var token = null;
+  var PURPOSE = "WITHDRAW";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function show(el) { el.classList.remove("hide"); }
+  function hide(el) { el.classList.add("hide"); }
+
+  function error(text) {
+    var el = $("msg");
+    el.textContent = text;
+    el.className = "msg show err";
+    window.scrollTo(0, 0);
+  }
+  function clearMsg() { $("msg").className = "msg"; $("msg").textContent = ""; }
+
+  // 응답은 항상 { success, message, data } 형식. 실패는 message를 그대로 노출한다.
+  function api(method, path, body) {
+    var opts = { method: method, headers: {} };
+    if (token) { opts.headers["Authorization"] = "Bearer " + token; }
+    if (body !== undefined) {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+    return fetch(path, opts).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (json) {
+        if (res.ok && json.success) { return json.data; }
+        var err = new Error(json.message || ("요청 실패 (HTTP " + res.status + ")"));
+        err.status = res.status;
+        throw err;
+      });
+    });
+  }
+
+  function goStep(name) {
+    hide($("step-intro"));
+    hide($("step-confirm"));
+    hide($("step-done"));
+    show($(name));
+  }
+
+  // ── 1단계: 카카오 로그인 ─────────────────────────────────
+  // 카카오 JavaScript SDK v2는 팝업 로그인을 제공하지 않는다(v1의 Kakao.Auth.login 제거).
+  // 인가 코드 리다이렉트만 가능하므로 카카오 로그인 페이지로 보냈다가 code를 받아 서버에서 교환한다.
+  function login() {
+    clearMsg();
+    $("btn-login").disabled = true;
+    api("GET", "/auth/kakao/login-url?purpose=" + PURPOSE)
+      .then(function (url) { window.location.href = url; })
+      .catch(function (e) {
+        $("btn-login").disabled = false;
+        error(e.message);
+      });
+  }
+
+  // 카카오가 redirect_uri로 되돌려준 인가 코드 처리
+  function consumeAuthCode() {
+    var params = new URLSearchParams(window.location.search);
+    var code = params.get("code");
+    var kakaoError = params.get("error");
+    // 코드는 1회용이라 새로고침 시 재사용되지 않도록 주소창에서 즉시 지운다
+    if (code || kakaoError) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    if (kakaoError) {
+      error("카카오 로그인이 취소되었거나 실패했습니다: "
+        + (params.get("error_description") || kakaoError));
+      return;
+    }
+    if (!code) { return; }
+
+    api("POST", "/auth/kakao/web", { code: code, purpose: PURPOSE })
+      .then(function (data) {
+        token = data.accessToken;
+        $("nickname").textContent = data.nickname;
+        clearMsg();
+        goStep("step-confirm");
+      })
+      .catch(function (e) { error(e.message); });
+  }
+
+  // ── 2단계: 탈퇴 실행 ─────────────────────────────────────
+  function withdraw() {
+    clearMsg();
+    $("btn-withdraw").disabled = true;
+    $("btn-cancel").disabled = true;
+    api("DELETE", "/users/me")
+      .then(function () {
+        token = null;
+        goStep("step-done");
+        window.scrollTo(0, 0);
+      })
+      .catch(function (e) {
+        $("btn-withdraw").disabled = false;
+        $("btn-cancel").disabled = false;
+        if (e.status === 401) {
+          token = null;
+          goStep("step-intro");
+          $("btn-login").disabled = false;
+          error("로그인이 만료되었습니다. 다시 로그인해주세요.");
+          return;
+        }
+        error(e.message);
+      });
+  }
+
+  function cancel() {
+    token = null;
+    $("agree").checked = false;
+    $("btn-withdraw").disabled = true;
+    $("btn-login").disabled = false;
+    clearMsg();
+    goStep("step-intro");
+  }
+
+  // ── 초기화 ───────────────────────────────────────────────
+  $("btn-login").addEventListener("click", login);
+  $("btn-cancel").addEventListener("click", cancel);
+  $("btn-withdraw").addEventListener("click", withdraw);
+  $("agree").addEventListener("change", function () {
+    $("btn-withdraw").disabled = !this.checked;
+  });
+
+  consumeAuthCode();
+})();
+</script>
+</body>
+</html>

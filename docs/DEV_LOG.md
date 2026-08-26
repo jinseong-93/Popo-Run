@@ -49,6 +49,33 @@
 
 # 기록
 
+## 2026-08-26 — 웹 회원탈퇴 페이지 (스토어 제출 요건)
+
+**유형:** 기능 | 상태: ✅ 완료 (카카오 콘솔 등록 후 동작)
+**관련:** `feature/withdraw-page`, `static/withdraw/index.html`, `auth/service/KakaoOAuthClient`, `GET /auth/kakao/login-url`, `POST /auth/kakao/web`
+
+### 배경 / 문제
+Google Play는 **앱 설치 없이 접근 가능한 계정 삭제 URL**을 요구하고, 그 주소를 Play Console 데이터 안전 섹션에 제출해야 한다. `DELETE /users/me`는 2026-07-29에, 카카오 연결 끊기는 2026-08-13에 이미 끝나 있었지만 **웹에서 그 API에 도달할 방법이 없었다.**
+
+막고 있던 건 하나였다 — `kakao.redirect-uri`가 설정값 **하나로 고정**(`/backoffice/`)이라, 탈퇴 페이지에서 카카오 로그인을 시작해도 로그인 후 백오피스로 돌아와 버린다.
+
+### 진행 / 해결
+- **`purpose` 파라미터 도입** — `KakaoLoginPurpose`(`BACKOFFICE` | `WITHDRAW`) enum을 만들고, `GET /auth/kakao/login-url?purpose=`와 `POST /auth/kakao/web`의 body에 받는다. `KakaoOAuthClient`가 이 값으로 redirect_uri를 골라 **인가 URL 생성과 토큰 교환 양쪽에 같은 값**을 쓴다.
+- **`static/withdraw/index.html` 신설** — 3단계(안내 → 카카오 로그인 후 최종 확인 → 완료). 삭제되는 데이터를 먼저 명시하고, 확인 체크박스를 켜야 탈퇴 버튼이 활성화된다.
+- `WebConfig` 포워딩 + `SecurityConfig` permitAll 2줄 (`/notice`·`/backoffice`와 같은 패턴).
+
+### 결정 · 트레이드오프
+- **새 엔드포인트를 만들지 않고 기존 웹 로그인에 `purpose`를 붙였다.** PR #51(앱 인가 코드 방식)은 **가입 분기까지 달라서** 엔드포인트를 새로 팠지만, 탈퇴는 `redirect_uri`만 다르고 나머지가 완전히 같다. 엔드포인트를 2개 더 만들면 로직이 거의 중복된다. 그 PR에서 실제로 가져온 건 **redirect_uri를 용도별로 분리하는 구조**뿐이다.
+- **`purpose` 기본값을 `BACKOFFICE`로 뒀다.** 백오피스는 `{ code }`만 보내는 기존 코드를 그대로 쓴다 — 프론트·백오피스 어느 쪽도 손대지 않았다. record의 compact constructor에서 null을 채우고, 기본값이 깨지면 백오피스 로그인이 죽으므로 그걸 지키는 테스트를 따로 뒀다.
+- **미가입자는 `NOT_A_MEMBER`(400)로 거부한다.** 백오피스에서 온 정책을 그대로 물려받았는데, 탈퇴에서도 맞는 동작이다 — **가입한 적 없는 계정은 지울 것도 없다.** 여기서 가입시키고 곧바로 지우는 건 말이 안 된다.
+- **JWT를 localStorage에 저장하지 않는다.** 백오피스는 작업 세션이라 저장하지만, 탈퇴는 **한 번 쓰고 버리는 플로우**다. 공용 기기에 토큰을 남기지 않는 편이 안전하고, 새로고침하면 처음부터 다시 하는 것이 이 화면에서는 오히려 옳다.
+- **앱 내 탈퇴 화면을 이 페이지로 대체하지 않는다.** Apple은 앱 안에서 탈퇴를 시작할 수 있어야 하는데, WebView로 감싸면 앱의 로그인 상태를 물려받지 못해 사용자가 카카오 로그인을 다시 해야 한다. 앱은 이미 JWT가 있으니 네이티브에서 `DELETE /users/me`를 바로 부르는 게 단순하다. 이 판단은 2026-08-13 백로그에 적어둔 것과 같고, 명세(`API_SPEC`·`/docs/`)에도 명시했다.
+
+### 결과
+- 테스트 4건 추가(탈퇴용 redirect_uri로 교환 / 탈퇴도 미가입 거부 / 용도별 인가 URL / `purpose` 기본값) — 전체 **110건 통과**.
+- **남은 수동 작업:** 카카오 콘솔에 Redirect URI `https://popo-run.ddns.net/withdraw/` 등록 → 운영 `application-prod.yml`에 `kakao.withdraw-redirect-uri` 추가 → 재배포. **등록 전에는 카카오가 인가 단계에서 거부**한다.
+- Play Console 데이터 안전 섹션에 제출할 주소가 확보됐다.
+
 ## 2026-08-18 — 공지·이벤트 본문 에디터 + 앱용 뷰 페이지
 
 **유형:** 기능 | 상태: ✅ 완료
