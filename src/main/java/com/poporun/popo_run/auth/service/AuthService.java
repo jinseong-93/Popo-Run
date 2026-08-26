@@ -1,5 +1,6 @@
 package com.poporun.popo_run.auth.service;
 
+import com.poporun.popo_run.auth.dto.KakaoLoginPurpose;
 import com.poporun.popo_run.auth.dto.KakaoLoginRequest;
 import com.poporun.popo_run.auth.dto.KakaoUserResponse;
 import com.poporun.popo_run.auth.dto.LoginResponse;
@@ -66,11 +67,12 @@ public class AuthService {
         return new LoginResponse(jwt, user.getId(), user.getNickname(), isNewUser);
     }
 
-    // 백오피스 웹 로그인 — 인가 코드를 토큰으로 교환한 뒤 로그인.
-    // 앱 로그인과 달리 **가입은 시키지 않는다** (백오피스는 가입 창구가 아님).
+    // 웹 로그인(백오피스·탈퇴 페이지) — 인가 코드를 토큰으로 교환한 뒤 로그인.
+    // 앱 로그인과 달리 **가입은 시키지 않는다**: 백오피스는 가입 창구가 아니고,
+    // 탈퇴 페이지는 미가입자면 지울 계정 자체가 없으므로 양쪽 다 NOT_A_MEMBER가 맞는 응답이다.
     @Transactional
-    public LoginResponse kakaoWebLogin(String code) {
-        KakaoUserResponse kakaoUser = kakaoApiClient.getUserInfo(kakaoOAuthClient.getAccessToken(code));
+    public LoginResponse kakaoWebLogin(String code, KakaoLoginPurpose purpose) {
+        KakaoUserResponse kakaoUser = kakaoApiClient.getUserInfo(kakaoOAuthClient.getAccessToken(code, purpose));
 
         User user = userRepository.findByKakaoId(kakaoUser.id())
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_A_MEMBER));
@@ -80,8 +82,8 @@ public class AuthService {
         return new LoginResponse(jwt, user.getId(), user.getNickname(), false);
     }
 
-    public String kakaoAuthorizeUrl() {
-        return kakaoOAuthClient.buildAuthorizeUrl();
+    public String kakaoAuthorizeUrl(KakaoLoginPurpose purpose) {
+        return kakaoOAuthClient.buildAuthorizeUrl(purpose);
     }
 
     // 카카오 없이 로그인하는 프론트 개발용 테스트 계정 — 고정 테스트 유저로 JWT 발급

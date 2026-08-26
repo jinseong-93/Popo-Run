@@ -37,8 +37,10 @@
 > 앱을 실제 스토어에 제출하기로 확정. 회원 탈퇴 프로세스 점검에서 나온 항목.
 
 - [x] **탈퇴 시 카카오 연결 끊기** — ✅ 2026-08-13 완료 (`feature/kakao-unlink`). 운영 반영 시 `application-prod.yml`에 `kakao.admin-key` 추가 필요.
-- [ ] **웹 회원탈퇴 페이지** — Play는 앱 설치 없이 접근 가능한 계정 삭제 URL을 요구하며, Play Console 데이터 안전 섹션에 제출해야 한다. `static/withdraw/index.html`로 백오피스와 같은 방식(카카오 로그인 → `DELETE /users/me`).
-  - ⚠️ `kakao.redirect-uri`가 설정값 **하나로 고정**이라 지금은 카카오 로그인 후 백오피스로 돌아온다. 탈퇴용 redirect_uri를 카카오 콘솔에 추가 등록하고 코드에서 선택 가능하게 해야 함.
+- [x] **웹 회원탈퇴 페이지** — ✅ 2026-08-26 완료 (`feature/withdraw-page`). `static/withdraw/index.html` — 카카오 로그인 → 확인 → `DELETE /users/me`. 주소는 `https://popo-run.ddns.net/withdraw/`.
+  - `kakao.redirect-uri` 고정 문제는 `purpose`(`BACKOFFICE`|`WITHDRAW`) 파라미터로 해결. `GET /auth/kakao/login-url?purpose=`·`POST /auth/kakao/web`이 용도별 redirect_uri를 쓴다.
+  - ⚠️ **남은 수동 작업:** 카카오 콘솔에 Redirect URI 등록(`https://popo-run.ddns.net/withdraw/`, 로컬 테스트용 `http://localhost:8080/withdraw/`) + 운영 `application-prod.yml`에 `kakao.withdraw-redirect-uri` 추가 후 재배포. 등록 전에는 카카오가 인가 단계에서 거부한다.
+  - ⚠️ **Play Console 데이터 안전 섹션에 이 주소를 제출**해야 요건이 충족된다.
 - [ ] **앱 내 네이티브 탈퇴 화면** — 프론트 작업. Apple은 앱 안에서 탈퇴를 시작할 수 있어야 하며 웹페이지 링크만으로는 불충족. **웹뷰로 감싸지 않는다** — 웹뷰는 앱의 로그인 상태를 물려받지 못해 재로그인이나 토큰 주입 브릿지가 필요한데, 앱은 이미 JWT가 있어 네이티브 호출이 더 단순하다.
 - [ ] **api_call_log 개인정보 정리** — `ApiCallLog`가 요청 본문 전체와 응답 본문을 저장해 카카오 액세스 토큰·이름·이메일·IP가 남는다. 보관기간도 정리 배치도 없고 `userId` 컬럼이 없어 탈퇴 시 선별 삭제도 불가능.
   - 해결안: 민감 경로(`/auth/**`, `/users/me`) 본문 미저장 또는 마스킹 **+** 보관기간(예: 30일) 일일 삭제 배치. 암호화는 부적절 — 복호화 가능한 형태로 보유하는 것이라 파기 원칙과 어긋나고 디버깅 실익도 없다.

@@ -19,5 +19,8 @@ public class WebConfig implements WebMvcConfigurer {
         // /notice → 공지·이벤트 본문 뷰 페이지 (static/notice/index.html), 앱이 WebView로 연다
         registry.addViewController("/notice").setViewName("forward:/notice/index.html");
         registry.addViewController("/notice/").setViewName("forward:/notice/index.html");
+        // /withdraw → 회원 탈퇴 페이지 (static/withdraw/index.html), 스토어 제출용 계정 삭제 URL
+        registry.addViewController("/withdraw").setViewName("forward:/withdraw/index.html");
+        registry.addViewController("/withdraw/").setViewName("forward:/withdraw/index.html");
     }
 }

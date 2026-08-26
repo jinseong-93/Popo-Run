@@ -50,6 +50,9 @@ public class SecurityConfig {
                         .requestMatchers("/backoffice", "/backoffice/**").permitAll()
                         // 공지·이벤트 본문 뷰 페이지(정적 HTML). 앱이 WebView로 열며, 안의 JS가 공개 API를 호출한다.
                         .requestMatchers("/notice", "/notice/**").permitAll()
+                        // 회원 탈퇴 페이지(정적 HTML). 앱 설치 없이 접근 가능해야 한다는 스토어 요건이라 공개다.
+                        // 실제 삭제는 페이지 안의 JS가 카카오 로그인으로 받은 토큰으로 DELETE /users/me를 호출해야 일어난다.
+                        .requestMatchers("/withdraw", "/withdraw/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 // 미인증(401)·권한부족(403)도 공통 응답 형식(ApiResponse)으로 반환

@@ -200,6 +200,32 @@ target_id_type=user_id&target_id={users.kakao_id}
 > 실패해도 **탈퇴는 그대로 진행**된다 (경고 로그만 기록). 카카오 장애로 탈퇴가 막히면 안 되기 때문.
 > 어드민 키가 설정되지 않은 환경(CI·테스트)에서는 호출을 건너뛴다.
 
+### 웹 탈퇴 페이지
+
+앱 설치 없이 계정을 삭제할 수 있는 URL을 요구하는 **Google Play 요건** 때문에 `/withdraw/`(정적 HTML)를 둔다.
+카카오 로그인으로 본인을 확인한 뒤 위 `DELETE /users/me`를 호출하는 것이 전부다.
+
+```
+/withdraw/  →  GET /auth/kakao/login-url?purpose=WITHDRAW  →  카카오 로그인
+            →  /withdraw/?code=...  →  POST /auth/kakao/web { code, purpose: "WITHDRAW" }
+            →  JWT  →  DELETE /users/me
+```
+
+- **가입은 시키지 않는다.** 미가입 계정으로 로그인하면 `NOT_A_MEMBER`(400) — 지울 계정이 없으니 맞는 응답이다.
+- **JWT를 localStorage에 저장하지 않는다.** 한 번 쓰고 버리는 삭제 플로우라 저장할 이유가 없고,
+  공용 기기에 남기지 않는 편이 안전하다. 새로고침하면 처음부터 다시 시작한다.
+- **앱 내 탈퇴 화면은 이 페이지를 WebView로 감싸지 않는다.** 앱은 이미 JWT가 있어 `DELETE /users/me`를
+  바로 부르면 되지만, WebView는 앱의 로그인 상태를 물려받지 못해 재로그인이 필요하다.
+
+### redirect_uri 분리
+
+카카오는 **토큰 교환 시 `redirect_uri`가 인가 요청 때와 정확히 일치**해야 한다. 백오피스와 탈퇴 페이지는
+로그인 후 돌아갈 주소가 다르므로 `purpose`(`BACKOFFICE` | `WITHDRAW`)로 구분하고, 서버가 그 값에 맞는
+`redirect_uri`로 인가 URL 생성과 토큰 교환을 **양쪽 다** 처리한다. 클라이언트는 `redirect_uri`를 직접 만들지 않는다.
+
+> 두 주소 모두 **카카오 콘솔에 Redirect URI로 등록**돼 있어야 한다. 등록되지 않으면 카카오가 인가 단계에서 거부한다.
+> 설정이 비어 있으면 해당 용도의 API만 503이고 나머지는 정상 동작한다.
+
 ---
 
 ## 환경변수
@@ -212,7 +238,14 @@ jwt:
   expiration: 2592000000    # 30일 (ms)
 
 kakao:
-  admin-key: your-admin-key   # 콘솔 -> 앱 키 -> Admin 키. 탈퇴 시 연결 끊기에 사용
+  rest-api-key: your-rest-api-key         # 콘솔 -> 앱 키 -> REST API 키. 웹 로그인 토큰 교환에 사용
+  client-secret: your-client-secret       # 콘솔에서 Client Secret을 켰다면 필수
+  redirect-uri: https://.../backoffice/   # 백오피스 웹 로그인용
+  withdraw-redirect-uri: https://.../withdraw/   # 웹 탈퇴 페이지용
+  admin-key: your-admin-key               # 콘솔 -> 앱 키 -> Admin 키. 탈퇴 시 연결 끊기에 사용
 ```
+
+> `redirect-uri`·`withdraw-redirect-uri`는 **카카오 콘솔에 등록한 값과 문자 하나까지 같아야** 한다
+> (끝의 `/` 포함). 로컬은 `http://localhost:8080/...`도 함께 등록해 두면 편하다.
 
 > JWT secret과 카카오 어드민 키는 절대 GitHub에 올리지 않습니다.
