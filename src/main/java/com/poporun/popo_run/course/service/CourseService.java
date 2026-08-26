@@ -31,6 +31,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CourseService {
 
+    // 실기기 테스트용 코스의 sectionId 접두사 (예: T-1 거여동 위례둘레).
+    // 갈맷길 공공데이터에 없는 코스라 일일 갱신 때 지워지지 않도록 구분한다.
+    // ⚠️ 제출 전 제거 대상 — scripts/test-course.sql 참고
+    private static final String TEST_COURSE_PREFIX = "T-";
+
     private final GalmaetgilApiClient galmaetgilApiClient;
     private final CourseRepository courseRepository;
     private final CourseTrackRepository courseTrackRepository;
@@ -70,7 +75,9 @@ public class CourseService {
             log.warn("코스 데이터가 비어 갱신을 건너뜀 (기존 데이터 유지)");
             return;
         }
-        courseRepository.deleteAllInBatch();
+        // 테스트 코스(T-)는 갈맷길 API 응답에 없으므로 통째로 지우면 매일 05시에 사라진다.
+        // ⚠️ 실기기 테스트용 임시 조치 — 제출 전 테스트 코스와 함께 제거한다.
+        courseRepository.deleteBySectionIdNotLike(TEST_COURSE_PREFIX + "%");
         courseRepository.saveAll(items.stream().map(Course::from).toList());
         log.info("코스 {}건 갱신 완료", items.size());
     }
