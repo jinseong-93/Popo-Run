@@ -103,6 +103,44 @@ class CourseServiceTest {
         assertEquals("임랑해수욕장 ~ 송정해수욕장", course.route());
     }
 
+    // 갈맷길 routeDetail의 거리·시간은 공공데이터 반올림값(그마저도 도보 기준)이고 테스트 코스(T-)에는
+    // 아예 없어, 총 거리는 경로 좌표에서 계산하고 예상시간은 조깅 페이스 7분30초/km로 환산한다.
+    @Test
+    void 목록은_경로_좌표로_총거리를_계산한다() {
+        when(courseRepository.findAll()).thenReturn(List.of(course("1-1")));
+        // 위도 1도(자오선) = 약 111.19km
+        String trackJson = "[{\"lat\":35.0,\"lng\":129.0},{\"lat\":36.0,\"lng\":129.0}]";
+        when(courseTrackRepository.findAll()).thenReturn(List.of(
+                CourseTrack.builder().section("1-1").pointCount(2).trackJson(trackJson).build()));
+
+        List<CourseTrackResponse> result = courseService.getCourses(null);
+
+        assertEquals(111.19, result.get(0).distanceKm());
+        assertEquals(834, result.get(0).estimatedMinutes());  // 111.19km × 7.5분
+    }
+
+    @Test
+    void 상세도_경로_좌표로_총거리를_계산한다() {
+        when(courseRepository.findById("1-1")).thenReturn(Optional.of(course("1-1")));
+        String trackJson = "[{\"lat\":35.0,\"lng\":129.0},{\"lat\":36.0,\"lng\":129.0}]";
+        when(courseTrackRepository.findById("1-1")).thenReturn(Optional.of(
+                CourseTrack.builder().section("1-1").pointCount(2).trackJson(trackJson).build()));
+
+        CourseDetailResponse detail = courseService.getCourse("1-1");
+        assertEquals(111.19, detail.distanceKm());
+        assertEquals(834, detail.estimatedMinutes());
+    }
+
+    @Test
+    void 좌표가_없는_구간의_총거리와_예상시간은_0이다() {
+        when(courseRepository.findById("1-1")).thenReturn(Optional.of(course("1-1")));
+        when(courseTrackRepository.findById("1-1")).thenReturn(Optional.empty());
+
+        CourseDetailResponse detail = courseService.getCourse("1-1");
+        assertEquals(0.0, detail.distanceKm());
+        assertEquals(0, detail.estimatedMinutes());
+    }
+
     @Test
     void 없는_구간_조회시_예외를_던진다() {
         when(courseRepository.findById("9-9")).thenReturn(Optional.empty());

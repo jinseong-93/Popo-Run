@@ -19,11 +19,16 @@ public record CourseTrackResponse(
         String difficulty,
         @Schema(description = "즐겨찾기 여부 (JWT 없이 호출하면 항상 false)", example = "true")
         boolean favorite,
+        @Schema(description = "구간 총 거리 (km, 경로 좌표로 계산)", example = "11.36")
+        double distanceKm,
+        @Schema(description = "예상 소요시간 (분, 조깅 페이스 7분30초/km 기준)", example = "85")
+        int estimatedMinutes,
         @Schema(description = "지도 표시용 전체 경로 좌표 (polyline, 원본 해상도)")
         List<Point> track
 ) {
 
-    public static CourseTrackResponse from(Course course, boolean favorite, List<Point> track) {
+    public static CourseTrackResponse from(Course course, boolean favorite,
+                                           double distanceKm, int estimatedMinutes, List<Point> track) {
         return new CourseTrackResponse(
                 course.getSectionId(),
                 course.getCourseName(),
@@ -31,6 +36,8 @@ public record CourseTrackResponse(
                 course.getSectionName(),
                 course.getDifficulty(),
                 favorite,
+                distanceKm,
+                estimatedMinutes,
                 track);
     }
 }

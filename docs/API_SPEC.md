@@ -579,6 +579,8 @@
 | `sectionName` | string | 구간명 (예: `1-1 구간`) |
 | `difficulty` | string | 난이도 (`하` \| `중` \| `상`) |
 | `favorite` | boolean | 즐겨찾기 여부 (JWT 없이 호출하면 항상 `false`) |
+| `distanceKm` | double | 구간 **총 거리**(km). 경로 좌표로 계산한 실측값 (소수 둘째 자리) |
+| `estimatedMinutes` | int | **예상 소요시간**(분). `distanceKm` × 조깅 페이스 7분30초/km |
 | `track` | array | 지도 표시용 **전체 경로 좌표** 배열 (polyline용, 원본 해상도) |
 | `track[].lat` | double | 위도 |
 | `track[].lng` | double | 경도 |
@@ -587,12 +589,14 @@
 { "success": true, "message": "ok",
   "data": [
     { "sectionId": "1-1", "courseName": "1코스", "courseType": "1", "sectionName": "1-1 구간",
-      "difficulty": "하", "favorite": true,
+      "difficulty": "하", "favorite": true, "distanceKm": 11.36, "estimatedMinutes": 85,
       "track": [ { "lat": 35.315959, "lng": 129.262139 }, "..." ] }
   ] }
 ```
 
 - `track`은 DB의 원본 좌표를 **솎지 않고 그대로** 반환 (확대해도 경로가 길을 벗어나지 않음)
+- `distanceKm`은 `track` 좌표를 이어 계산한 값이다. `routeDetail`의 구간별 거리는 공공데이터 반올림값이라 합계가 실측과 최대 2km 어긋나므로, **총 거리는 `distanceKm`을 쓴다**
+- `estimatedMinutes`는 시속 8km(7분30초/km) 조깅 기준으로 환산한 값이다. `routeDetail`의 시간은 갈맷길이 제공하는 **도보 기준**(≈20분/km)이라 러닝 앱에는 맞지 않으므로, **예상 소요시간은 `estimatedMinutes`를 쓴다**
 - 에러: `503`(공공 API 호출 실패)
 
 ### GET /courses/{sectionId}
@@ -618,7 +622,9 @@
 | `courseType` | string | 코스 타입 (예: `1`) |
 | `sectionName` | string | 구간명 (예: `1-1 구간`) |
 | `route` | string | 전체 경유지 (예: `임랑해수욕장 ~ 칠암항 ~ 일광해수욕장`) |
-| `routeDetail` | string | 구간 상세 (거리/시간 포함, 예: `임랑 - (2.5km/50분) - 칠암`) |
+| `routeDetail` | string | 구간 상세 (경유지별 거리/시간 체인, 예: `임랑해수욕장 - (2.5km / 50분) - 칠암항 - ...`) |
+| `distanceKm` | double | 구간 **총 거리**(km). 경로 좌표로 계산한 실측값 (소수 둘째 자리) |
+| `estimatedMinutes` | int | **예상 소요시간**(분). `distanceKm` × 조깅 페이스 7분30초/km |
 | `difficulty` | string | 난이도 (`하` \| `중` \| `상`) |
 | `imageUrl` | string | 코스 대표 이미지 URL |
 
@@ -626,10 +632,13 @@
 { "success": true, "message": "ok",
   "data": {
     "sectionId": "1-1", "courseName": "1코스", "courseType": "1", "sectionName": "1-1 구간",
-    "route": "임랑해수욕장 ~ 칠암항 ~ 일광해수욕장", "routeDetail": "임랑 - (2.5km/50분) - 칠암",
+    "route": "임랑해수욕장 ~ 칠암항 ~ 일광해수욕장",
+    "routeDetail": "임랑해수욕장 - (2.5km / 50분) - 칠암항 - (2.0km / 40분) - 부경대학교수산과학연구소",
+    "distanceKm": 11.36, "estimatedMinutes": 85,
     "difficulty": "하", "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101" } }
 ```
 
+- `routeDetail`의 거리·시간은 갈맷길 공공데이터 원문(도보 기준)이다. 총 거리·예상시간은 `distanceKm`·`estimatedMinutes`를 쓴다
 - 에러: `404`(없는 구간)
 
 ---
