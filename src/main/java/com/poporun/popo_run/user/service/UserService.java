@@ -10,7 +10,9 @@ import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
 import com.poporun.popo_run.user.entity.User;
 import com.poporun.popo_run.user.dto.UserWithdrawRequest;
+import com.poporun.popo_run.user.dto.WithdrawalReasonResponse;
 import com.poporun.popo_run.user.entity.WithdrawalFeedback;
+import com.poporun.popo_run.user.entity.WithdrawalReason;
 import com.poporun.popo_run.user.entity.WithdrawnUser;
 import com.poporun.popo_run.user.repository.DeviceRepository;
 import com.poporun.popo_run.user.repository.UserRepository;
@@ -23,6 +25,8 @@ import com.poporun.popo_run.common.s3.ImageS3Uploader;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -37,6 +41,13 @@ public class UserService {
     private final WithdrawnUserRepository withdrawnUserRepository;
     private final NotificationRepository notificationRepository;
     private final WithdrawalFeedbackRepository withdrawalFeedbackRepository;
+
+    // 탈퇴 화면에 뿌릴 사유 목록. DB를 보지 않고 enum 선언 순서를 그대로 내려준다.
+    public List<WithdrawalReasonResponse> getWithdrawalReasons() {
+        return Arrays.stream(WithdrawalReason.values())
+                .map(WithdrawalReasonResponse::from)
+                .toList();
+    }
 
     @Transactional(readOnly = true)
     public UserMeResponse getMe(Long userId) {

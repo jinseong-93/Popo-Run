@@ -74,7 +74,8 @@
 | `GET /users/me` | 내 정보 조회 | JWT |
 | `PATCH /users/me` | 내 정보 수정 (온보딩 기본정보 입력 · 마이페이지 수정 공용) | JWT |
 | `POST /users/me/profile-image` | 프로필 이미지 업로드 (S3 저장 후 URL 교체) | JWT |
-| `DELETE /users/me` | 회원 탈퇴 (계정·관련 데이터 완전 삭제) | JWT |
+| `GET /users/withdrawal-reasons` | 탈퇴 사유 목록 (코드 + 화면 문구) | JWT |
+| `DELETE /users/me` | 회원 탈퇴 (계정·관련 데이터 완전 삭제, **사유 필수**) | JWT |
 
 ### 🥾 코스 (Course)
 | 메서드 · 경로 | 설명 | 인증 |
@@ -468,6 +469,41 @@
 
 - 에러: `400`(파일 누락·형식·크기 초과), `401`(미인증), `404`(유저 없음), `503`(S3 업로드 실패)
 
+### GET /users/withdrawal-reasons
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /users/withdrawal-reasons` |
+| 인증 | JWT |
+| 설명 | 탈퇴 화면에 표시할 사유 목록을 **화면 문구까지 함께** 반환. **배열 순서가 곧 노출 순서** |
+
+**응답 (`data`)** — 사유 객체 배열
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `code` | string | 탈퇴 요청의 `reason`에 **그대로** 넣을 코드 |
+| `label` | string | 화면에 표시할 문구 |
+| `detailInput` | boolean | `true`면 **직접 입력칸을 띄우고** 그 값을 `detail`에 담아 보냅니다 |
+
+```json
+{ "success": true, "message": "ok",
+  "data": [
+    { "code": "NOT_USING_OFTEN",     "label": "앱을 자주 사용하지 않아요",       "detailInput": false },
+    { "code": "MISSING_FEATURE",     "label": "원하는 기능이 없어요",           "detailInput": false },
+    { "code": "INACCURATE_TRACKING", "label": "GPS·기록 측정이 부정확해요",     "detailInput": false },
+    { "code": "USING_OTHER_APP",     "label": "다른 러닝 앱을 사용하게 됐어요", "detailInput": false },
+    { "code": "TOO_MANY_BUGS",       "label": "앱 오류·버그가 자주 발생해요",   "detailInput": false },
+    { "code": "OTHER",               "label": "기타 (직접 입력)",              "detailInput": true }
+  ] }
+```
+
+> **문구를 앱에 하드코딩하지 마세요.** 오타를 고치거나 문구를 다듬을 때 앱을 다시 심사받아야 합니다.
+> 이 API를 쓰면 서버만 고쳐도 앱·웹 탈퇴 페이지에 함께 반영됩니다.
+
+> **`detailInput`으로 분기하세요** — 코드를 `OTHER`와 비교하지 않아도 됩니다. 나중에 직접 입력이 필요한 항목이 늘어도 앱은 그대로입니다.
+
+- 에러: `401`(미인증)
+
 ### DELETE /users/me
 
 | 항목 | 값 |
@@ -487,16 +523,8 @@
 { "reason": "OTHER", "detail": "코스가 부산에만 있어요" }
 ```
 
-**탈퇴 사유 코드**
-
-| 코드 | 화면 문구 |
-|------|-----------|
-| `NOT_USING_OFTEN` | 앱을 자주 사용하지 않아요 |
-| `MISSING_FEATURE` | 원하는 기능이 없어요 |
-| `INACCURATE_TRACKING` | GPS·기록 측정이 부정확해요 |
-| `USING_OTHER_APP` | 다른 러닝 앱을 사용하게 됐어요 |
-| `TOO_MANY_BUGS` | 앱 오류·버그가 자주 발생해요 |
-| `OTHER` | 기타 (직접 입력) |
+> **사유 코드와 화면 문구는 `GET /users/withdrawal-reasons`로 받으세요** (바로 위 항목).
+> 문구를 앱에 하드코딩하면 오타 하나 고치는 데도 스토어 심사를 다시 받아야 합니다.
 
 > **`detail` 100자는 바이트가 아니라 글자 수**입니다. 한글 100자도 그대로 들어갑니다.
 > `OTHER`를 골랐는데 `detail`이 비어 있어도 탈퇴는 진행되며, 통계에서 "기타(미기재)"로 잡힙니다.

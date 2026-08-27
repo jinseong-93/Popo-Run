@@ -192,30 +192,8 @@
 
     <div class="reasons">
       <h2>탈퇴하시는 이유를 알려주세요</h2>
-      <label class="reason">
-        <input type="radio" name="reason" value="NOT_USING_OFTEN">
-        <span>앱을 자주 사용하지 않아요</span>
-      </label>
-      <label class="reason">
-        <input type="radio" name="reason" value="MISSING_FEATURE">
-        <span>원하는 기능이 없어요</span>
-      </label>
-      <label class="reason">
-        <input type="radio" name="reason" value="INACCURATE_TRACKING">
-        <span>GPS·기록 측정이 부정확해요</span>
-      </label>
-      <label class="reason">
-        <input type="radio" name="reason" value="USING_OTHER_APP">
-        <span>다른 러닝 앱을 사용하게 됐어요</span>
-      </label>
-      <label class="reason">
-        <input type="radio" name="reason" value="TOO_MANY_BUGS">
-        <span>앱 오류·버그가 자주 발생해요</span>
-      </label>
-      <label class="reason">
-        <input type="radio" name="reason" value="OTHER">
-        <span>기타 (직접 입력)</span>
-      </label>
+      <!-- 사유 목록은 GET /users/withdrawal-reasons 로 받아 그린다 (문구를 여기 두지 않는다) -->
+      <div id="reason-list"></div>
       <div id="detail-wrap" class="hide">
         <textarea id="detail" maxlength="100" placeholder="어떤 점이 아쉬웠는지 알려주시면 큰 도움이 됩니다."></textarea>
         <p class="counter"><span id="detail-count">0</span> / 100</p>
@@ -324,15 +302,48 @@
       .then(function (data) {
         token = data.accessToken;
         $("nickname").textContent = data.nickname;
-        clearMsg();
-        goStep("step-confirm");
+        // 사유 목록을 받아 그린 뒤에 확인 화면을 보여준다 (빈 목록이 잠깐 보이지 않도록)
+        return renderReasons().then(function () {
+          clearMsg();
+          goStep("step-confirm");
+        });
       })
       .catch(function (e) { error(e.message); });
   }
 
   // ── 2단계: 탈퇴 사유 ─────────────────────────────────────
+  // 문구를 페이지에 두지 않고 서버에서 받아 그린다 — 사유가 바뀌어도 서버만 고치면 된다
+  function renderReasons() {
+    return api("GET", "/users/withdrawal-reasons").then(function (reasons) {
+      var list = $("reason-list");
+      list.textContent = "";
+      reasons.forEach(function (r) {
+        var label = document.createElement("label");
+        label.className = "reason";
+
+        var radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "reason";
+        radio.value = r.code;
+        radio.setAttribute("data-detail", r.detailInput ? "1" : "");
+        radio.addEventListener("change", onReasonChange);
+
+        var span = document.createElement("span");
+        span.textContent = r.label;   // 서버 문구를 그대로 (textContent라 HTML로 해석되지 않는다)
+
+        label.appendChild(radio);
+        label.appendChild(span);
+        list.appendChild(label);
+      });
+    });
+  }
+
+  function selectedRadio() {
+    return document.querySelector('input[name="reason"]:checked');
+  }
+
   function selectedReason() {
-    var checked = document.querySelector('input[name="reason"]:checked');
+    var checked = selectedRadio();
     return checked ? checked.value : null;
   }
 
@@ -342,8 +353,9 @@
   }
 
   function onReasonChange() {
-    // 기타를 골랐을 때만 입력칸을 보여준다
-    if (selectedReason() === "OTHER") {
+    // 어떤 항목이 직접 입력칸을 요구하는지는 서버가 detailInput으로 알려준다 (코드를 비교하지 않는다)
+    var radio = selectedRadio();
+    if (radio && radio.getAttribute("data-detail")) {
       show($("detail-wrap"));
     } else {
       hide($("detail-wrap"));
@@ -351,14 +363,17 @@
     refreshWithdrawButton();
   }
 
+  // 직접 입력칸이 열려 있을 때만 detail을 보낸다
+  function detailValue() {
+    return $("detail-wrap").classList.contains("hide") ? null : $("detail").value.trim();
+  }
+
   // ── 2단계: 탈퇴 실행 ─────────────────────────────────────
   function withdraw() {
     clearMsg();
     $("btn-withdraw").disabled = true;
     $("btn-cancel").disabled = true;
-    var reason = selectedReason();
-    var detail = (reason === "OTHER") ? $("detail").value.trim() : null;
-    api("DELETE", "/users/me", { reason: reason, detail: detail })
+    api("DELETE", "/users/me", { reason: selectedReason(), detail: detailValue() })
       .then(function () {
         token = null;
         goStep("step-done");
@@ -381,8 +396,7 @@
   function cancel() {
     token = null;
     $("agree").checked = false;
-    var checked = document.querySelector('input[name="reason"]:checked');
-    if (checked) { checked.checked = false; }
+    $("reason-list").textContent = "";   // 다시 로그인하면 새로 받아 그린다
     $("detail").value = "";
     $("detail-count").textContent = "0";
     hide($("detail-wrap"));
@@ -398,9 +412,7 @@
   $("btn-withdraw").addEventListener("click", withdraw);
   $("agree").addEventListener("change", refreshWithdrawButton);
 
-  Array.prototype.forEach.call(document.querySelectorAll('input[name="reason"]'), function (radio) {
-    radio.addEventListener("change", onReasonChange);
-  });
+  // 라디오는 renderReasons()가 만들면서 change 리스너를 직접 붙인다
 
   // maxlength가 붙어 있어 초과 입력은 브라우저가 막고, 여기서는 남은 글자만 보여준다
   $("detail").addEventListener("input", function () {

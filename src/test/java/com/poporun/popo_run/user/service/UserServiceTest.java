@@ -9,6 +9,7 @@ import com.poporun.popo_run.run.repository.RunningRecordRepository;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
 import com.poporun.popo_run.user.dto.UserWithdrawRequest;
+import com.poporun.popo_run.user.dto.WithdrawalReasonResponse;
 import com.poporun.popo_run.user.entity.User;
 import com.poporun.popo_run.user.entity.WithdrawalFeedback;
 import com.poporun.popo_run.user.entity.WithdrawalReason;
@@ -27,6 +28,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -215,6 +217,32 @@ class UserServiceTest {
         verify(withdrawnUserRepository).save(captor.capture());
         assertEquals(123456789L, captor.getValue().getKakaoId());
         assertNotNull(captor.getValue().getWithdrawnAt());
+    }
+
+    // 앱이 문구를 하드코딩하지 않도록 코드·문구·입력칸 여부를 함께 내려준다
+    @Test
+    void 탈퇴_사유_목록은_선언_순서대로_문구와_함께_반환된다() {
+        List<WithdrawalReasonResponse> reasons = userService.getWithdrawalReasons();
+
+        assertEquals(6, reasons.size());
+        assertEquals("NOT_USING_OFTEN", reasons.get(0).code());
+        assertEquals("앱을 자주 사용하지 않아요", reasons.get(0).label());
+        assertFalse(reasons.get(0).detailInput());
+        // 기타는 마지막이고 직접 입력칸이 필요하다
+        assertEquals("OTHER", reasons.get(5).code());
+        assertTrue(reasons.get(5).detailInput());
+    }
+
+    // 목록의 code는 탈퇴 요청의 reason에 그대로 들어가야 한다
+    @Test
+    void 탈퇴_사유_목록의_코드는_실제_enum과_일치한다() {
+        List<String> codes = userService.getWithdrawalReasons().stream()
+                .map(WithdrawalReasonResponse::code)
+                .toList();
+
+        for (WithdrawalReason reason : WithdrawalReason.values()) {
+            assertTrue(codes.contains(reason.name()));
+        }
     }
 
     // 탈퇴 사유는 서비스 개선용 통계 자료 — 계정을 지워도 남는다

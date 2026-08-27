@@ -226,6 +226,7 @@
     <a class="nav-item" href="#users-me-get"><span class="m get">GET</span><span class="p">/users/me</span></a>
     <a class="nav-item" href="#users-me-patch"><span class="m patch">PATCH</span><span class="p">/users/me</span></a>
     <a class="nav-item" href="#users-profile-image"><span class="m post">POST</span><span class="p">/users/me/profile-image</span></a>
+    <a class="nav-item" href="#users-withdrawal-reasons"><span class="m get">GET</span><span class="p">/users/withdrawal-reasons</span></a>
     <a class="nav-item" href="#users-delete"><span class="m del">DEL</span><span class="p">/users/me</span></a>
   </div>
   <div class="nav-group"><div class="gtitle">코스</div>
@@ -448,6 +449,29 @@
   <p class="errors"><b>에러</b> — <code>400</code> 파일 누락·형식·크기 초과 · <code>401</code> 미인증 · <code>404</code> 유저 없음 · <code>503</code> S3 업로드 실패</p>
 </section>
 
+<section class="ep" id="users-withdrawal-reasons">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/users/withdrawal-reasons</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">탈퇴 화면에 표시할 사유 목록을 <b>화면 문구까지 함께</b> 반환합니다. <b>배열 순서가 곧 노출 순서</b>입니다.</p>
+  <h4 class="sec">응답 data <span class="light">— 사유 객체 배열</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">code</td><td class="t">string</td><td>탈퇴 요청의 <code>reason</code>에 <b>그대로</b> 넣을 코드</td></tr>
+    <tr><td class="f">label</td><td class="t">string</td><td>화면에 표시할 문구</td></tr>
+    <tr><td class="f">detailInput</td><td class="t">boolean</td><td><code>true</code>면 <b>직접 입력칸을 띄우고</b> 그 값을 <code>detail</code>에 담아 보냅니다</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "code": "NOT_USING_OFTEN",     "label": "앱을 자주 사용하지 않아요",       "detailInput": false },
+    { "code": "MISSING_FEATURE",     "label": "원하는 기능이 없어요",           "detailInput": false },
+    { "code": "INACCURATE_TRACKING", "label": "GPS·기록 측정이 부정확해요",     "detailInput": false },
+    { "code": "USING_OTHER_APP",     "label": "다른 러닝 앱을 사용하게 됐어요", "detailInput": false },
+    { "code": "TOO_MANY_BUGS",       "label": "앱 오류·버그가 자주 발생해요",   "detailInput": false },
+    { "code": "OTHER",               "label": "기타 (직접 입력)",              "detailInput": true }
+  ] }</pre>
+  <div class="callout"><b>문구를 앱에 하드코딩하지 마세요.</b> 오타를 고치거나 문구를 다듬을 때 앱을 다시 심사받아야 합니다. 이 API를 쓰면 서버만 고쳐도 앱·웹 탈퇴 페이지에 함께 반영됩니다.<br><br><b><code>detailInput</code>으로 분기하세요</b> — 코드를 <code>OTHER</code>와 비교하지 않아도 됩니다. 나중에 직접 입력이 필요한 항목이 늘어도 앱은 그대로입니다.</div>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증</p>
+</section>
+
 <section class="ep" id="users-delete">
   <div class="ep-head"><span class="m del">DELETE</span><span class="path">/users/me</span><span class="chip jwt">JWT</span></div>
   <p class="desc"><b>회원 탈퇴</b> — 계정과 관련 데이터(디바이스·즐겨찾기·러닝 기록·알림·프로필 이미지)를 <b>완전 삭제</b>하고 카카오 연결도 끊습니다. 복구 불가.</p>
@@ -458,16 +482,7 @@
     <tr><td class="f">detail</td><td class="t">string</td><td class="req">–</td><td>직접 입력 (<b>최대 100자</b>). <code>OTHER</code>일 때만 저장되고 다른 사유면 무시됩니다</td></tr>
   </table></div>
   <pre>{ "reason": "OTHER", "detail": "코스가 부산에만 있어요" }</pre>
-  <h4 class="sec">탈퇴 사유 코드</h4>
-  <div class="tblwrap"><table>
-    <tr><th>코드</th><th>화면 문구</th></tr>
-    <tr><td class="f">NOT_USING_OFTEN</td><td>앱을 자주 사용하지 않아요</td></tr>
-    <tr><td class="f">MISSING_FEATURE</td><td>원하는 기능이 없어요</td></tr>
-    <tr><td class="f">INACCURATE_TRACKING</td><td>GPS·기록 측정이 부정확해요</td></tr>
-    <tr><td class="f">USING_OTHER_APP</td><td>다른 러닝 앱을 사용하게 됐어요</td></tr>
-    <tr><td class="f">TOO_MANY_BUGS</td><td>앱 오류·버그가 자주 발생해요</td></tr>
-    <tr><td class="f">OTHER</td><td>기타 (직접 입력)</td></tr>
-  </table></div>
+  <div class="callout"><b>사유 코드와 문구는 <code>GET /users/withdrawal-reasons</code>로 받으세요</b> (바로 위 항목). 문구를 앱에 하드코딩하면 오타 하나 고치는 데도 스토어 심사를 다시 받아야 합니다.</div>
   <p class="note"><code>detail</code>의 100자는 <b>바이트가 아니라 글자 수</b>입니다 — 한글 100자도 그대로 들어갑니다. <code>OTHER</code>를 골랐는데 <code>detail</code>이 비어 있어도 탈퇴는 진행되며, 통계에서 "기타(미기재)"로 잡힙니다.</p>
   <p class="note"><b>사유는 개인 식별자 없이 저장됩니다.</b> 별도 테이블에 <code>reason</code>·<code>detail</code>·탈퇴시각만 남고 <code>userId</code>·<code>kakaoId</code>는 기록하지 않아 특정 개인과 연결되지 않습니다. 서비스 개선 통계용입니다.</p>
   <h4 class="sec">응답 <span class="light">— data 없음</span></h4>

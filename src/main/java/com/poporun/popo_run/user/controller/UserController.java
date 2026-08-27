@@ -4,6 +4,7 @@ import com.poporun.popo_run.common.response.ApiResponse;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
 import com.poporun.popo_run.user.dto.UserWithdrawRequest;
+import com.poporun.popo_run.user.dto.WithdrawalReasonResponse;
 import com.poporun.popo_run.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,6 +20,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 
 @Tag(name = "회원", description = "회원 정보 조회/수정")
@@ -53,6 +56,15 @@ public class UserController {
     public ApiResponse<UserMeResponse> updateProfileImage(@AuthenticationPrincipal Long userId,
                                                           @RequestPart("image") MultipartFile image) {
         return ApiResponse.ok(userService.updateProfileImage(userId, image));
+    }
+
+    @Operation(summary = "탈퇴 사유 목록",
+            description = "탈퇴 화면에 표시할 사유 목록을 **화면 문구까지 함께** 반환합니다. 배열 순서가 곧 노출 순서입니다. "
+                    + "앱은 문구를 하드코딩하지 말고 이 API를 쓰세요 — 문구가 바뀌어도 앱을 다시 심사받을 필요가 없습니다. "
+                    + "`detailInput`이 true인 항목을 고르면 직접 입력칸을 띄우고, 그 값을 탈퇴 요청의 `detail`에 담으면 됩니다.")
+    @GetMapping("/withdrawal-reasons")
+    public ApiResponse<List<WithdrawalReasonResponse>> getWithdrawalReasons() {
+        return ApiResponse.ok(userService.getWithdrawalReasons());
     }
 
     @Operation(summary = "회원 탈퇴",
