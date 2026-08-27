@@ -6,6 +6,7 @@ import com.poporun.popo_run.auth.jwt.JwtProvider;
 import com.poporun.popo_run.config.SecurityConfig;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
+import com.poporun.popo_run.user.dto.UserWithdrawRequest;
 import com.poporun.popo_run.user.entity.UserRole;
 import com.poporun.popo_run.user.service.UserService;
 import org.junit.jupiter.api.Test;
@@ -113,16 +114,62 @@ class UserControllerTest {
         String token = jwtProvider.createToken(userId, UserRole.USER);
 
         mockMvc.perform(delete("/users/me")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"NOT_USING_OFTEN\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
-        verify(userService).deleteMe(userId);
+        verify(userService).deleteMe(eq(userId), any(UserWithdrawRequest.class));
     }
 
     @Test
     void 토큰_없이_회원_탈퇴를_호출하면_401() throws Exception {
-        mockMvc.perform(delete("/users/me"))
+        mockMvc.perform(delete("/users/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"NOT_USING_OFTEN\"}"))
                 .andExpect(status().isUnauthorized());
-        verify(userService, never()).deleteMe(any());
+        verify(userService, never()).deleteMe(any(), any());
+    }
+
+    // 사유는 필수 — 빠지면 계정이 지워지기 전에 400으로 막힌다
+    @Test
+    void 탈퇴_사유가_없으면_400이고_삭제하지_않는다() throws Exception {
+        String token = jwtProvider.createToken(1L, UserRole.USER);
+
+        mockMvc.perform(delete("/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("탈퇴 사유는 필수입니다."));
+        verify(userService, never()).deleteMe(any(), any());
+    }
+
+    @Test
+    void 직접_입력이_100자를_넘으면_400이다() throws Exception {
+        String token = jwtProvider.createToken(1L, UserRole.USER);
+        String tooLong = "가".repeat(101);
+
+        mockMvc.perform(delete("/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"OTHER\",\"detail\":\"" + tooLong + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("직접 입력은 100자 이하여야 합니다."));
+        verify(userService, never()).deleteMe(any(), any());
+    }
+
+    // 한글 100자는 통과해야 한다 — 제한은 바이트가 아니라 글자 수 기준
+    @Test
+    void 한글_100자_직접_입력은_통과한다() throws Exception {
+        String token = jwtProvider.createToken(1L, UserRole.USER);
+        String exactly100 = "가".repeat(100);
+
+        mockMvc.perform(delete("/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"OTHER\",\"detail\":\"" + exactly100 + "\"}"))
+                .andExpect(status().isOk());
+        verify(userService).deleteMe(eq(1L), any(UserWithdrawRequest.class));
     }
 }
