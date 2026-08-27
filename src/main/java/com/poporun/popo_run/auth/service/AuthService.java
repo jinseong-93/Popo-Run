@@ -8,6 +8,7 @@ import com.poporun.popo_run.auth.dto.LoginResponse;
 import com.poporun.popo_run.auth.jwt.JwtProvider;
 import com.poporun.popo_run.common.exception.BusinessException;
 import com.poporun.popo_run.common.exception.ErrorCode;
+import com.poporun.popo_run.notification.service.NotificationService;
 import com.poporun.popo_run.user.entity.Device;
 import com.poporun.popo_run.user.entity.DeviceOs;
 import com.poporun.popo_run.user.entity.User;
@@ -37,6 +38,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final DeviceRepository deviceRepository;
     private final WithdrawnUserRepository withdrawnUserRepository;
+    private final NotificationService notificationService;
     private final JwtProvider jwtProvider;
 
     @Transactional
@@ -61,6 +63,7 @@ public class AuthService {
                     .build();
             user.agreeConsents(request.consents().marketing());
             user = userRepository.save(user);
+            notificationService.notifySignup(user.getId(), user.getNickname());
         } else {
             user = userRepository.findByKakaoId(kakaoUser.id()).get();
             user.updateLastLogin();

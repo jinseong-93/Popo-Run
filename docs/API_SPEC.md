@@ -60,6 +60,14 @@
 | `POST /auth/kakao/web` | 카카오 웹 로그인 (인가 코드 교환) — **웹용(백오피스·탈퇴), 가입 안 됨** | 공개 |
 | `POST /auth/test-login` | 테스트 로그인 (개발용 — 운영 전 제거 예정) | 공개 |
 
+### 🔔 알림 (Notification)
+| 메서드 · 경로 | 설명 | 인증 |
+|---------------|------|------|
+| `GET /notifications/unread` | 안 읽은 알림 전체 (홈 알림 아이콘 빨간 표시 판단용) | JWT |
+| `GET /notifications` | 전체 알림 — 커서 기반 무한 스크롤 (기본 20개) | JWT |
+| `PATCH /notifications/{notificationId}/read` | 알림 하나 읽음 처리 | JWT |
+| `PATCH /notifications/read-all` | 알림 모두 읽음 처리 | JWT |
+
 ### 👤 회원 (User)
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
@@ -115,7 +123,7 @@
 ### 📢 공지·이벤트 (Notice)
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
-| `GET /notices` | 게시된 공지·이벤트 목록 (최신순, 본문 제외) | 공개 |
+| `GET /notices` | 게시된 공지·이벤트 목록 (최신순, 본문 제외). `limit`으로 개수 제한 | 공개 |
 | `GET /notices/{noticeId}` | 공지·이벤트 상세 (본문 포함) | 공개 |
 
 ### 🛠 백오피스 (Admin)
@@ -383,11 +391,13 @@
 | `email` | string | 이메일 (카카오 동의 시 가입 때 초기값, 미입력이면 `null`) |
 | `profileImage` | string | 프로필 이미지 URL |
 | `marketingAgreed` | boolean | 마케팅 정보 수신 동의 여부 (선택 약관, 마이페이지 토글용) |
+| `courseDeviationAlert` | boolean | 코스 이탈 알림 on/off (기본 `true`, 설정 화면 토글용) |
 
 ```json
 { "success": true, "message": "ok",
   "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
-            "profileImage": "https://k.kakaocdn.net/.../profile.jpg", "marketingAgreed": false } }
+            "profileImage": "https://k.kakaocdn.net/.../profile.jpg", "marketingAgreed": false,
+            "courseDeviationAlert": true } }
 ```
 
 - 에러: `401`(미인증), `404`(유저 없음)
@@ -408,10 +418,17 @@
 | `email` | string | - | 이메일 (형식 검증, 최대 100자) |
 | `nickname` | string | - | 닉네임 (최대 50자) |
 | `marketingAgreed` | boolean | - | 마케팅 정보 수신 동의/철회. 보내지 않으면 기존 상태 유지 |
+| `courseDeviationAlert` | boolean | - | **코스 이탈 알림 on/off.** 보내지 않으면 기존 상태 유지 |
 
 ```json
-{ "name": "홍길동", "email": "runner@example.com", "nickname": "포포러너", "marketingAgreed": true }
+{ "name": "홍길동", "email": "runner@example.com", "nickname": "포포러너",
+  "marketingAgreed": true, "courseDeviationAlert": false }
 ```
+
+> **코스 이탈 알림은 서버가 보내지 않습니다.** 러닝 중 이탈 감지와 알림 표시는 앱이 직접 합니다
+> (서버는 러닝 중 위치를 실시간으로 받지 않습니다 — 기록은 러닝이 끝난 뒤 한 번에 저장됩니다).
+> 이 값은 **기기를 바꾸거나 앱을 다시 깔아도 설정이 유지되도록 서버가 보관**하는 용도입니다.
+> 기본값은 `true`이며, `GET /users/me`로 함께 조회됩니다.
 
 > 필수 약관(이용약관·개인정보·위치기반)은 가입 시점에 확정되며 이 API로 철회할 수 없습니다. 철회를 원하면 회원 탈퇴(`DELETE /users/me`)를 안내하세요.
 
@@ -1154,6 +1171,126 @@
 
 ---
 
+## 🔔 알림 (Notification)
+
+공지·이벤트 등록, 회원가입 완료, 스탬프 획득 같은 **시스템 알림**입니다.
+러닝 중 알림(코스 이탈·1km 남음 등)은 앱이 직접 띄우므로 여기에 포함되지 않습니다.
+
+**알림 객체**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `notificationId` | int | 알림 ID (읽음 처리·커서에 사용) |
+| `type` | string | `NOTICE` \| `EVENT` \| `STAMP` \| `SIGNUP` |
+| `title` | string | 제목 (예: `새 공지가 등록되었습니다`) |
+| `body` | string | 본문 요약 (없으면 null) |
+| `targetId` | int | 공지·이벤트면 `noticeId` — 탭 시 상세로 이동. 개인 알림이면 null |
+| `read` | boolean | 읽음 여부 |
+| `createdAt` | string | 생성 시각 |
+
+> **알림이 만들어지는 시점**
+> - 공지·이벤트를 **초안에서 게시로 바꿀 때** 그 시점의 전 회원에게 1건씩. 이미 게시된 글을 수정해도 다시 만들지 않습니다.
+> - **가입 완료 시** 본인에게 1건.
+> - 이후 가입자는 **과거 공지의 알림을 받지 않습니다** (가입하자마자 수십 건이 쌓이는 것을 막기 위함).
+> - 탈퇴하면 알림도 함께 삭제됩니다.
+
+### GET /notifications/unread
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /notifications/unread` |
+| 인증 | JWT |
+| 설명 | 읽지 않은 알림을 최신순으로 **전부** 반환 (페이징 없음) |
+
+> **홈 상단 알림 아이콘의 빨간 표시는 이 응답이 비었는지로 판단**하면 됩니다. 별도 개수 API는 없습니다.
+
+**응답**: `data`는 알림 객체 배열 (없으면 `[]`)
+
+```json
+{ "success": true, "message": "ok",
+  "data": [
+    { "notificationId": 12, "type": "NOTICE", "title": "새 공지가 등록되었습니다",
+      "body": "9월 이벤트 안내", "targetId": 3, "read": false,
+      "createdAt": "2026-08-27T14:22:10" },
+    { "notificationId": 1, "type": "SIGNUP", "title": "포포런 가입을 환영합니다",
+      "body": "포포러너님, 부산 갈맷길을 함께 달려요!", "targetId": null, "read": false,
+      "createdAt": "2026-08-20T09:10:00" }
+  ] }
+```
+
+- 에러: `401`(미인증)
+
+### GET /notifications
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /notifications?cursor={id}&size=20` |
+| 인증 | JWT |
+| 설명 | 읽음 여부와 무관하게 **전체 알림**을 최신순으로 반환. 무한 스크롤용 |
+
+**요청 (Query)**
+
+| 파라미터 | 타입 | 필수 | 설명 |
+|----------|------|------|------|
+| `cursor` | int | - | 직전 응답의 `nextCursor`. **첫 호출에는 넣지 않습니다** |
+| `size` | int | - | 한 번에 가져올 개수 (기본 20) |
+
+**응답 (`data`)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `notifications` | array | 알림 객체 배열 (최신순) |
+| `nextCursor` | int | 다음 요청에 넘길 커서. 더 없으면 null |
+| `hasNext` | boolean | 더 불러올 알림이 있는지 |
+
+```json
+{ "success": true, "message": "ok",
+  "data": {
+    "notifications": [ { "notificationId": 12, "type": "NOTICE", "title": "새 공지가 등록되었습니다",
+                         "body": "9월 이벤트 안내", "targetId": 3, "read": true,
+                         "createdAt": "2026-08-27T14:22:10" } ],
+    "nextCursor": 8,
+    "hasNext": true } }
+```
+
+> **왜 페이지 번호가 아니라 커서인가** — 스크롤 도중 새 알림이 들어와도 목록이 밀리지 않습니다.
+> 첫 호출은 `cursor` 없이, 이후에는 직전 응답의 `nextCursor`를 그대로 넘기면 됩니다. `hasNext`가 false면 마지막입니다.
+
+- 에러: `401`(미인증)
+
+### PATCH /notifications/{notificationId}/read
+
+| 항목 | 값 |
+|------|-----|
+| URL | `PATCH /notifications/{notificationId}/read` |
+| 인증 | JWT |
+| 설명 | 알림 하나를 읽음 처리. **알림을 눌러 상세로 들어갈 때** 호출 |
+
+**요청**: 본문 없음
+
+**응답**: `data` 없음 (`{ "success": true, "message": "ok", "data": null }`)
+
+> 이미 읽은 알림을 다시 호출해도 성공하며, **최초 읽은 시각이 유지**됩니다.
+> 알림은 삭제되지 않아 `GET /notifications`에는 계속 나옵니다 — `GET /notifications/unread`에서만 빠집니다.
+
+- 에러: `401`(미인증), `404`(없는 알림 · **남의 알림**)
+
+### PATCH /notifications/read-all
+
+| 항목 | 값 |
+|------|-----|
+| URL | `PATCH /notifications/read-all` |
+| 인증 | JWT |
+| 설명 | 읽지 않은 알림을 **모두** 읽음 처리. "모두 읽음" 버튼용 |
+
+**요청**: 본문 없음 (토큰으로 본인 식별)
+
+**응답**: `data` 없음
+
+- 에러: `401`(미인증)
+
+---
+
 ### GET /notices
 
 | 항목 | 값 |
@@ -1167,6 +1304,7 @@
 | 파라미터 | 타입 | 필수 | 설명 |
 |----------|------|------|------|
 | `type` | string | - | `NOTICE` \| `EVENT`. 미지정 시 둘 다 반환 |
+| `limit` | int | - | 최신 n건만 반환 (1 이상). 미지정 시 전체 — **홈 화면에 6개만 노출할 때 `?limit=6`** |
 
 **응답**: `data`는 **게시물 요약 객체** 배열 (없으면 `[]`)
 

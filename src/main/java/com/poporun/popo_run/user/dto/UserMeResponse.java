@@ -15,11 +15,14 @@ public record UserMeResponse(
         @Schema(description = "프로필 이미지 URL", example = "https://k.kakaocdn.net/dn/.../profile.jpg")
         String profileImage,
         @Schema(description = "마케팅 정보 수신 동의 여부 (선택 약관)", example = "false")
-        boolean marketingAgreed
+        boolean marketingAgreed,
+        @Schema(description = "코스 이탈 알림 on/off (기본 true)", example = "true")
+        boolean courseDeviationAlert
 ) {
 
     public static UserMeResponse from(User user) {
         return new UserMeResponse(user.getId(), user.getNickname(), user.getName(),
-                user.getEmail(), user.getProfileImage(), user.getMarketingAgreedAt() != null);
+                user.getEmail(), user.getProfileImage(), user.getMarketingAgreedAt() != null,
+                user.isCourseDeviationAlert());
     }
 }

@@ -38,6 +38,8 @@ class NoticeServiceTest {
     @Mock
     private NoticeRepository noticeRepository;
     @Mock
+    private com.poporun.popo_run.notification.service.NotificationService notificationService;
+    @Mock
     private ImageS3Uploader imageS3Uploader;
 
     @InjectMocks
@@ -95,7 +97,7 @@ class NoticeServiceTest {
         when(noticeRepository.findByPublishedTrueOrderByCreatedAtDesc())
                 .thenReturn(List.of(notice(1L, NoticeType.NOTICE, true)));
 
-        List<NoticeSummaryResponse> responses = noticeService.getPublishedList(null);
+        List<NoticeSummaryResponse> responses = noticeService.getPublishedList(null, null);
 
         assertEquals(1, responses.size());
         verify(noticeRepository, never()).findAllByOrderByCreatedAtDesc();
@@ -106,7 +108,7 @@ class NoticeServiceTest {
         when(noticeRepository.findByTypeAndPublishedTrueOrderByCreatedAtDesc(NoticeType.EVENT))
                 .thenReturn(List.of(notice(2L, NoticeType.EVENT, true)));
 
-        List<NoticeSummaryResponse> responses = noticeService.getPublishedList(NoticeType.EVENT);
+        List<NoticeSummaryResponse> responses = noticeService.getPublishedList(NoticeType.EVENT, null);
 
         assertEquals(NoticeType.EVENT, responses.get(0).type());
     }
@@ -117,7 +119,7 @@ class NoticeServiceTest {
                 .thenReturn(List.of(notice(1L, NoticeType.NOTICE, true)));
 
         // NoticeSummaryResponse에 content 필드 자체가 없다 — 상세에서만 반환
-        NoticeSummaryResponse summary = noticeService.getPublishedList(null).get(0);
+        NoticeSummaryResponse summary = noticeService.getPublishedList(null, null).get(0);
 
         assertEquals("제목", summary.title());
     }
