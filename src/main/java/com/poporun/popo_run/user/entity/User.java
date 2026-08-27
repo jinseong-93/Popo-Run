@@ -53,6 +53,11 @@ public class User {
 
     private LocalDateTime marketingAgreedAt;
 
+    // 코스 이탈 알림 on/off — 이탈 감지와 알림 표시는 앱이 한다.
+    // 서버는 기기를 바꾸거나 앱을 다시 깔아도 설정이 유지되도록 값만 보관한다.
+    @Column(nullable = false)
+    private boolean courseDeviationAlert = true;
+
     @Column(nullable = false)
     private LocalDateTime lastLoginAt;
 
@@ -101,6 +106,14 @@ public class User {
             return;
         }
         this.marketingAgreedAt = agreed ? LocalDateTime.now() : null;
+    }
+
+    // 코스 이탈 알림 on/off (미전송이면 변경 없음)
+    public void updateCourseDeviationAlert(Boolean enabled) {
+        if (enabled == null) {
+            return;
+        }
+        this.courseDeviationAlert = enabled;
     }
 
     // 보낸 필드만 갱신 (null·빈 문자열은 무시)

@@ -17,6 +17,7 @@ import com.poporun.popo_run.user.entity.UserRole;
 import com.poporun.popo_run.user.entity.WithdrawnUser;
 import com.poporun.popo_run.user.repository.DeviceRepository;
 import com.poporun.popo_run.user.repository.UserRepository;
+import com.poporun.popo_run.notification.service.NotificationService;
 import com.poporun.popo_run.user.repository.WithdrawnUserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -53,6 +54,8 @@ class AuthServiceTest {
     private DeviceRepository deviceRepository;
     @Mock
     private WithdrawnUserRepository withdrawnUserRepository;
+    @Mock
+    private NotificationService notificationService;
     @Mock
     private JwtProvider jwtProvider;
 

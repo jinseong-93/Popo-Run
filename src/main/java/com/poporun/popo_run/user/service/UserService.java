@@ -4,6 +4,7 @@ import com.poporun.popo_run.auth.service.KakaoApiClient;
 import com.poporun.popo_run.common.exception.BusinessException;
 import com.poporun.popo_run.common.exception.ErrorCode;
 import com.poporun.popo_run.favorite.repository.CourseFavoriteRepository;
+import com.poporun.popo_run.notification.repository.NotificationRepository;
 import com.poporun.popo_run.run.repository.RunningRecordRepository;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
@@ -31,6 +32,7 @@ public class UserService {
     private final RunningRecordRepository runningRecordRepository;
     private final KakaoApiClient kakaoApiClient;
     private final WithdrawnUserRepository withdrawnUserRepository;
+    private final NotificationRepository notificationRepository;
 
     @Transactional(readOnly = true)
     public UserMeResponse getMe(Long userId) {
@@ -45,6 +47,7 @@ public class UserService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         user.updateProfile(request.name(), request.email(), request.nickname());
         user.updateMarketingConsent(request.marketingAgreed());
+        user.updateCourseDeviationAlert(request.courseDeviationAlert());
         return UserMeResponse.from(user);
     }
 
@@ -69,6 +72,7 @@ public class UserService {
         deviceRepository.deleteByUserId(userId);
         courseFavoriteRepository.deleteByUserId(userId);
         runningRecordRepository.deleteByUserId(userId);
+        notificationRepository.deleteByUserId(userId);
         // 프로필 이미지가 우리 S3에 있으면 정리 (카카오 등 외부 URL은 무시, 실패해도 탈퇴는 진행)
         imageS3Uploader.deleteIfOwned(user.getProfileImage());
         // 카카오 '연결된 서비스' 목록에서도 제거 (실패해도 탈퇴는 진행)

@@ -262,6 +262,12 @@
     <a class="nav-item" href="#notices-list"><span class="m get">GET</span><span class="p">/notices</span></a>
     <a class="nav-item" href="#notices-detail"><span class="m get">GET</span><span class="p">/notices/{noticeId}</span></a>
   </div>
+  <div class="nav-group"><div class="gtitle">알림</div>
+    <a class="nav-item" href="#notifications-unread"><span class="m get">GET</span><span class="p">/notifications/unread</span></a>
+    <a class="nav-item" href="#notifications-list"><span class="m get">GET</span><span class="p">/notifications</span></a>
+    <a class="nav-item" href="#notifications-read"><span class="m patch">PATCH</span><span class="p">/notifications/{id}/read</span></a>
+    <a class="nav-item" href="#notifications-read-all"><span class="m patch">PATCH</span><span class="p">/notifications/read-all</span></a>
+  </div>
   <div class="nav-group"><div class="gtitle">백오피스</div>
     <a class="nav-item" href="#admin-notices-list"><span class="m get">GET</span><span class="p">/admin/notices</span></a>
     <a class="nav-item" href="#admin-notices-detail"><span class="m get">GET</span><span class="p">/admin/notices/{noticeId}</span></a>
@@ -337,13 +343,13 @@
   <p class="desc">카카오 액세스 토큰으로 <b>이미 가입된 회원인지만 확인</b>합니다. 약관 동의 화면을 띄울지 미리 판단할 때 쓰세요.</p>
   <div class="callout"><b>가입도 로그인도 하지 않습니다.</b> 계정을 만들지 않고 <code>lastLoginAt</code>도 바뀌지 않습니다. 실제 로그인·가입은 그대로 <code>POST /auth/kakao</code>가 담당합니다.</div>
   <h4 class="sec">요청 Body</h4>
-  <div class="tbl"><table>
+  <div class="tblwrap"><table>
     <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
     <tr><td class="f">accessToken</td><td class="t">string</td><td class="req">✓</td><td>카카오 SDK가 발급한 액세스 토큰</td></tr>
   </table></div>
   <pre>{ "accessToken": "kakao-access-token" }</pre>
   <h4 class="sec">응답 data</h4>
-  <div class="tbl"><table>
+  <div class="tblwrap"><table>
     <tr><th>필드</th><th>타입</th><th>설명</th></tr>
     <tr><td class="f">registered</td><td class="t">boolean</td><td><code>true</code>=이미 가입된 회원, <code>false</code>=미가입</td></tr>
     <tr><td class="f">rejoinableAt</td><td class="t">string</td><td><b>탈퇴 후 재가입 제한 중일 때만</b> 내려옵니다. 이 시각 이후에 가입 가능 — 값이 있으면 약관 화면 대신 안내 화면을 띄우세요</td></tr>
@@ -395,6 +401,7 @@
     <tr><td class="f">email</td><td class="t">string</td><td>이메일 (카카오 동의 시 가입 때 초기값, 미입력이면 <code>null</code>)</td></tr>
     <tr><td class="f">profileImage</td><td class="t">string</td><td>프로필 이미지 URL</td></tr>
     <tr><td class="f">marketingAgreed</td><td class="t">boolean</td><td>마케팅 정보 수신 동의 여부 (선택 약관, 마이페이지 토글용)</td></tr>
+    <tr><td class="f">courseDeviationAlert</td><td class="t">boolean</td><td>코스 이탈 알림 on/off (기본 <code>true</code>, 설정 화면 토글용)</td></tr>
   </table></div>
   <pre>{ "success": true, "message": "ok",
   "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
@@ -412,8 +419,11 @@
     <tr><td class="f">email</td><td class="t">string</td><td class="req">–</td><td>이메일 (형식 검증, 최대 100자)</td></tr>
     <tr><td class="f">nickname</td><td class="t">string</td><td class="req">–</td><td>닉네임 (최대 50자)</td></tr>
     <tr><td class="f">marketingAgreed</td><td class="t">boolean</td><td class="req">–</td><td>마케팅 정보 수신 동의/철회. 보내지 않으면 기존 상태 유지</td></tr>
+    <tr><td class="f">courseDeviationAlert</td><td class="t">boolean</td><td class="req">–</td><td><b>코스 이탈 알림 on/off.</b> 보내지 않으면 기존 상태 유지</td></tr>
   </table></div>
-  <pre>{ "name": "홍길동", "email": "runner@example.com", "nickname": "포포러너", "marketingAgreed": true }</pre>
+  <pre>{ "name": "홍길동", "email": "runner@example.com", "nickname": "포포러너",
+  "marketingAgreed": true, "courseDeviationAlert": false }</pre>
+  <div class="callout"><b>코스 이탈 알림은 서버가 보내지 않습니다.</b> 러닝 중 이탈 감지와 알림 표시는 <b>앱이 직접</b> 합니다 — 서버는 러닝 중 위치를 실시간으로 받지 않기 때문입니다(기록은 러닝이 끝난 뒤 한 번에 저장됩니다).<br><br>이 값은 <b>기기를 바꾸거나 앱을 다시 깔아도 설정이 유지되도록 서버가 보관</b>하는 용도입니다. 기본값은 <code>true</code>이고 <code>GET /users/me</code>로 함께 조회됩니다.</div>
   <p class="note">필수 약관(이용약관·개인정보·위치기반)은 가입 시점에 확정되며 이 API로 철회할 수 없습니다. 철회를 원하면 회원 탈퇴(<code>DELETE /users/me</code>)를 안내하세요.</p>
   <h4 class="sec">응답 data <span class="light">— 수정 후의 내 정보 (GET /users/me와 동일 스키마)</span></h4>
   <pre>{ "success": true, "message": "ok",
@@ -947,6 +957,7 @@
   <div class="tblwrap"><table>
     <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
     <tr><td class="f">type</td><td class="t">string</td><td class="req">–</td><td><code>NOTICE</code> | <code>EVENT</code>. 미지정 시 둘 다 반환</td></tr>
+    <tr><td class="f">limit</td><td class="t">int</td><td class="req">–</td><td>최신 n건만 반환 (1 이상). 미지정 시 전체 — <b>홈 화면에 6개만 노출할 때 <code>?limit=6</code></b></td></tr>
   </table></div>
   <h4 class="sec">응답 data <span class="light">— 게시물 요약 객체 배열 (없으면 [])</span></h4>
   <pre>{ "success": true, "message": "ok",
@@ -976,6 +987,82 @@
 </section>
 
 <!-- ═══════════ 백오피스 ═══════════ -->
+<h2 class="domain" id="d-notification">🔔 알림 (Notification)</h2>
+<p class="note">공지·이벤트 등록, 회원가입 완료, 스탬프 획득 같은 <b>시스템 알림</b>입니다. 러닝 중 알림(코스 이탈·1km 남음 등)은 앱이 직접 띄우므로 여기 포함되지 않습니다.</p>
+
+<div class="callout"><b>알림 객체</b><br>
+<code>notificationId</code> 알림 ID (읽음 처리·커서에 사용) · <code>type</code> <code>NOTICE</code>|<code>EVENT</code>|<code>STAMP</code>|<code>SIGNUP</code> · <code>title</code> 제목 · <code>body</code> 본문 요약(없으면 null) · <code>targetId</code> 공지·이벤트면 <code>noticeId</code>(탭 시 상세로 이동), 개인 알림이면 null · <code>read</code> 읽음 여부 · <code>createdAt</code> 생성 시각<br><br>
+<b>알림이 만들어지는 시점</b><br>
+· 공지·이벤트를 <b>초안에서 게시로 바꿀 때</b> 그 시점의 전 회원에게 1건씩. 이미 게시된 글을 수정해도 다시 만들지 않습니다.<br>
+· <b>가입 완료 시</b> 본인에게 1건.<br>
+· 이후 가입자는 <b>과거 공지의 알림을 받지 않습니다</b> (가입하자마자 수십 건이 쌓이는 것을 막기 위함).<br>
+· 탈퇴하면 알림도 함께 삭제됩니다.</div>
+
+<section class="ep" id="notifications-unread">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/notifications/unread</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">읽지 않은 알림을 최신순으로 <b>전부</b> 반환합니다 (페이징 없음).</p>
+  <div class="callout"><b>홈 상단 알림 아이콘의 빨간 표시는 이 응답이 비었는지로 판단</b>하면 됩니다. 별도 개수 API는 없습니다.</div>
+  <h4 class="sec">응답 data <span class="light">— 알림 객체 배열 (없으면 [])</span></h4>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "notificationId": 12, "type": "NOTICE", "title": "새 공지가 등록되었습니다",
+      "body": "9월 이벤트 안내", "targetId": 3, "read": false,
+      "createdAt": "2026-08-27T14:22:10" },
+    { "notificationId": 1, "type": "SIGNUP", "title": "포포런 가입을 환영합니다",
+      "body": "포포러너님, 부산 갈맷길을 함께 달려요!", "targetId": null, "read": false,
+      "createdAt": "2026-08-20T09:10:00" }
+  ] }</pre>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증</p>
+</section>
+
+<section class="ep" id="notifications-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/notifications</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">읽음 여부와 무관하게 <b>전체 알림</b>을 최신순으로 반환합니다. 무한 스크롤용.</p>
+  <h4 class="sec">요청 Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">cursor</td><td class="t">int</td><td class="req">–</td><td>직전 응답의 <code>nextCursor</code>. <b>첫 호출에는 넣지 않습니다</b></td></tr>
+    <tr><td class="f">size</td><td class="t">int</td><td class="req">–</td><td>한 번에 가져올 개수 (기본 20)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">notifications</td><td class="t">array</td><td>알림 객체 배열 (최신순)</td></tr>
+    <tr><td class="f">nextCursor</td><td class="t">int</td><td>다음 요청에 넘길 커서. 더 없으면 null</td></tr>
+    <tr><td class="f">hasNext</td><td class="t">boolean</td><td>더 불러올 알림이 있는지</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "notifications": [ { "notificationId": 12, "type": "NOTICE", "title": "새 공지가 등록되었습니다",
+                         "body": "9월 이벤트 안내", "targetId": 3, "read": true,
+                         "createdAt": "2026-08-27T14:22:10" } ],
+    "nextCursor": 8,
+    "hasNext": true } }</pre>
+  <div class="callout"><b>왜 페이지 번호가 아니라 커서인가</b> — 스크롤 도중 새 알림이 들어와도 목록이 밀리지 않습니다. 첫 호출은 <code>cursor</code> 없이, 이후에는 직전 응답의 <code>nextCursor</code>를 그대로 넘기면 됩니다. <code>hasNext</code>가 false면 마지막입니다.</div>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증</p>
+</section>
+
+<section class="ep" id="notifications-read">
+  <div class="ep-head"><span class="m patch">PATCH</span><span class="path">/notifications/{notificationId}/read</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">알림 하나를 읽음 처리합니다. <b>알림을 눌러 상세로 들어갈 때</b> 호출하세요.</p>
+  <h4 class="sec">요청</h4>
+  <p class="note">본문 없음.</p>
+  <h4 class="sec">응답 data</h4>
+  <pre>{ "success": true, "message": "ok", "data": null }</pre>
+  <p class="note">이미 읽은 알림을 다시 호출해도 성공하며 <b>최초 읽은 시각이 유지</b>됩니다. 알림이 삭제되지는 않아 <code>GET /notifications</code>에는 계속 나오고, <code>GET /notifications/unread</code>에서만 빠집니다.</p>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>404</code> 없는 알림 · <b>남의 알림</b></p>
+</section>
+
+<section class="ep" id="notifications-read-all">
+  <div class="ep-head"><span class="m patch">PATCH</span><span class="path">/notifications/read-all</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">읽지 않은 알림을 <b>모두</b> 읽음 처리합니다. "모두 읽음" 버튼용.</p>
+  <h4 class="sec">요청</h4>
+  <p class="note">본문 없음 (토큰으로 본인 식별).</p>
+  <h4 class="sec">응답 data</h4>
+  <pre>{ "success": true, "message": "ok", "data": null }</pre>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증</p>
+</section>
+
 <h2 class="domain" id="d-admin">🛠 백오피스 (Admin)</h2>
 
 <div class="callout"><b>모든 백오피스 API는 ADMIN 권한이 필요합니다.</b> 일반 회원 토큰이면 <code>403</code>, 토큰이 없으면 <code>401</code>입니다. 관리자 지정 방법은 위 상단 "ADMIN 권한" 안내를 참고하세요.</div>

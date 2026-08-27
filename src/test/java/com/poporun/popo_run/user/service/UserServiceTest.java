@@ -58,6 +58,9 @@ class UserServiceTest {
     private WithdrawnUserRepository withdrawnUserRepository;
 
     @Mock
+    private com.poporun.popo_run.notification.repository.NotificationRepository notificationRepository;
+
+    @Mock
     private KakaoApiClient kakaoApiClient;
 
     @InjectMocks
@@ -80,7 +83,7 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         UserMeResponse response = userService.updateMe(1L,
-                new UserUpdateRequest("홍길동", "new@example.com", "포포러너", null));
+                new UserUpdateRequest("홍길동", "new@example.com", "포포러너", null, null));
 
         assertEquals("홍길동", response.name());
         assertEquals("new@example.com", response.email());
@@ -93,7 +96,7 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         UserMeResponse response = userService.updateMe(1L,
-                new UserUpdateRequest(null, null, "포포러너", null));
+                new UserUpdateRequest(null, null, "포포러너", null, null));
 
         assertEquals("포포러너", response.nickname());
         assertEquals("kakao@example.com", response.email());
@@ -106,7 +109,7 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         UserMeResponse response = userService.updateMe(1L,
-                new UserUpdateRequest("홍길동", " ", "", null));
+                new UserUpdateRequest("홍길동", " ", "", null, null));
 
         assertEquals("홍길동", response.name());
         assertEquals("kakao@example.com", response.email());
@@ -119,9 +122,9 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         assertTrue(userService.updateMe(1L,
-                new UserUpdateRequest(null, null, null, true)).marketingAgreed());
+                new UserUpdateRequest(null, null, null, true, null)).marketingAgreed());
         assertFalse(userService.updateMe(1L,
-                new UserUpdateRequest(null, null, null, false)).marketingAgreed());
+                new UserUpdateRequest(null, null, null, false, null)).marketingAgreed());
     }
 
     @Test
@@ -131,7 +134,7 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         UserMeResponse response = userService.updateMe(1L,
-                new UserUpdateRequest("홍길동", null, null, null));
+                new UserUpdateRequest("홍길동", null, null, null, null));
 
         assertTrue(response.marketingAgreed());
     }
@@ -141,7 +144,7 @@ class UserServiceTest {
         when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
         BusinessException e = assertThrows(BusinessException.class,
-                () -> userService.updateMe(99L, new UserUpdateRequest("홍길동", null, null, null)));
+                () -> userService.updateMe(99L, new UserUpdateRequest("홍길동", null, null, null, null)));
 
         assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
     }
