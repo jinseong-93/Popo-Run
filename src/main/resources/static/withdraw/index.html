@@ -81,6 +81,40 @@
   }
   label.check input { margin: 5px 0 0; flex: none; width: 17px; height: 17px; }
 
+  /* 탈퇴 사유 선택 */
+  .reasons { margin-bottom: 18px; }
+  .reasons h2 { font-size: 14px; margin: 0 0 10px; }
+  label.reason {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 14.5px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    word-break: keep-all;
+  }
+  label.reason input { margin: 4px 0 0; flex: none; width: 16px; height: 16px; }
+  label.reason:has(input:checked) { border-color: var(--accent); background: var(--card); }
+
+  textarea {
+    width: 100%;
+    min-height: 74px;
+    padding: 11px 12px;
+    font-size: 14.5px;
+    font-family: inherit;
+    line-height: 1.6;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    resize: vertical;
+  }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .counter { font-size: 12.5px; color: var(--muted); text-align: right; margin: 6px 0 0; }
+
   button {
     width: 100%;
     padding: 14px;
@@ -154,6 +188,38 @@
     <div class="warn">
       <b>회원 탈퇴 시 되돌릴 수 없습니다.</b> 러닝 기록과 즐겨찾기가 즉시 영구 삭제되며,
       7일이 지나야 다시 가입할 수 있습니다.
+    </div>
+
+    <div class="reasons">
+      <h2>탈퇴하시는 이유를 알려주세요</h2>
+      <label class="reason">
+        <input type="radio" name="reason" value="NOT_USING_OFTEN">
+        <span>앱을 자주 사용하지 않아요</span>
+      </label>
+      <label class="reason">
+        <input type="radio" name="reason" value="MISSING_FEATURE">
+        <span>원하는 기능이 없어요</span>
+      </label>
+      <label class="reason">
+        <input type="radio" name="reason" value="INACCURATE_TRACKING">
+        <span>GPS·기록 측정이 부정확해요</span>
+      </label>
+      <label class="reason">
+        <input type="radio" name="reason" value="USING_OTHER_APP">
+        <span>다른 러닝 앱을 사용하게 됐어요</span>
+      </label>
+      <label class="reason">
+        <input type="radio" name="reason" value="TOO_MANY_BUGS">
+        <span>앱 오류·버그가 자주 발생해요</span>
+      </label>
+      <label class="reason">
+        <input type="radio" name="reason" value="OTHER">
+        <span>기타 (직접 입력)</span>
+      </label>
+      <div id="detail-wrap" class="hide">
+        <textarea id="detail" maxlength="100" placeholder="어떤 점이 아쉬웠는지 알려주시면 큰 도움이 됩니다."></textarea>
+        <p class="counter"><span id="detail-count">0</span> / 100</p>
+      </div>
     </div>
 
     <label class="check">
@@ -264,19 +330,42 @@
       .catch(function (e) { error(e.message); });
   }
 
+  // ── 2단계: 탈퇴 사유 ─────────────────────────────────────
+  function selectedReason() {
+    var checked = document.querySelector('input[name="reason"]:checked');
+    return checked ? checked.value : null;
+  }
+
+  // 사유를 골라야 탈퇴 버튼이 열린다 (동의 체크와 둘 다 필요)
+  function refreshWithdrawButton() {
+    $("btn-withdraw").disabled = !($("agree").checked && selectedReason());
+  }
+
+  function onReasonChange() {
+    // 기타를 골랐을 때만 입력칸을 보여준다
+    if (selectedReason() === "OTHER") {
+      show($("detail-wrap"));
+    } else {
+      hide($("detail-wrap"));
+    }
+    refreshWithdrawButton();
+  }
+
   // ── 2단계: 탈퇴 실행 ─────────────────────────────────────
   function withdraw() {
     clearMsg();
     $("btn-withdraw").disabled = true;
     $("btn-cancel").disabled = true;
-    api("DELETE", "/users/me")
+    var reason = selectedReason();
+    var detail = (reason === "OTHER") ? $("detail").value.trim() : null;
+    api("DELETE", "/users/me", { reason: reason, detail: detail })
       .then(function () {
         token = null;
         goStep("step-done");
         window.scrollTo(0, 0);
       })
       .catch(function (e) {
-        $("btn-withdraw").disabled = false;
+        refreshWithdrawButton();
         $("btn-cancel").disabled = false;
         if (e.status === 401) {
           token = null;
@@ -292,6 +381,11 @@
   function cancel() {
     token = null;
     $("agree").checked = false;
+    var checked = document.querySelector('input[name="reason"]:checked');
+    if (checked) { checked.checked = false; }
+    $("detail").value = "";
+    $("detail-count").textContent = "0";
+    hide($("detail-wrap"));
     $("btn-withdraw").disabled = true;
     $("btn-login").disabled = false;
     clearMsg();
@@ -302,8 +396,15 @@
   $("btn-login").addEventListener("click", login);
   $("btn-cancel").addEventListener("click", cancel);
   $("btn-withdraw").addEventListener("click", withdraw);
-  $("agree").addEventListener("change", function () {
-    $("btn-withdraw").disabled = !this.checked;
+  $("agree").addEventListener("change", refreshWithdrawButton);
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="reason"]'), function (radio) {
+    radio.addEventListener("change", onReasonChange);
+  });
+
+  // maxlength가 붙어 있어 초과 입력은 브라우저가 막고, 여기서는 남은 글자만 보여준다
+  $("detail").addEventListener("input", function () {
+    $("detail-count").textContent = this.value.length;
   });
 
   consumeAuthCode();

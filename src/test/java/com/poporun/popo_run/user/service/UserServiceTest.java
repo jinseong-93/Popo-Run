@@ -8,10 +8,14 @@ import com.poporun.popo_run.favorite.repository.CourseFavoriteRepository;
 import com.poporun.popo_run.run.repository.RunningRecordRepository;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
+import com.poporun.popo_run.user.dto.UserWithdrawRequest;
 import com.poporun.popo_run.user.entity.User;
+import com.poporun.popo_run.user.entity.WithdrawalFeedback;
+import com.poporun.popo_run.user.entity.WithdrawalReason;
 import com.poporun.popo_run.user.entity.WithdrawnUser;
 import com.poporun.popo_run.user.repository.DeviceRepository;
 import com.poporun.popo_run.user.repository.UserRepository;
+import com.poporun.popo_run.user.repository.WithdrawalFeedbackRepository;
 import com.poporun.popo_run.user.repository.WithdrawnUserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -58,6 +62,9 @@ class UserServiceTest {
     private WithdrawnUserRepository withdrawnUserRepository;
 
     @Mock
+    private WithdrawalFeedbackRepository withdrawalFeedbackRepository;
+
+    @Mock
     private com.poporun.popo_run.notification.repository.NotificationRepository notificationRepository;
 
     @Mock
@@ -65,6 +72,10 @@ class UserServiceTest {
 
     @InjectMocks
     private UserService userService;
+
+    private UserWithdrawRequest withdrawRequest() {
+        return new UserWithdrawRequest(WithdrawalReason.NOT_USING_OFTEN, null);
+    }
 
     private User user() {
         User user = User.builder()
@@ -182,7 +193,7 @@ class UserServiceTest {
         user.updateProfileImage("https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg");
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        userService.deleteMe(1L);
+        userService.deleteMe(1L, withdrawRequest());
 
         verify(deviceRepository).deleteByUserId(1L);
         verify(courseFavoriteRepository).deleteByUserId(1L);
@@ -198,7 +209,7 @@ class UserServiceTest {
         User user = user();
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        userService.deleteMe(1L);
+        userService.deleteMe(1L, withdrawRequest());
 
         ArgumentCaptor<WithdrawnUser> captor = ArgumentCaptor.forClass(WithdrawnUser.class);
         verify(withdrawnUserRepository).save(captor.capture());
@@ -206,12 +217,61 @@ class UserServiceTest {
         assertNotNull(captor.getValue().getWithdrawnAt());
     }
 
+    // 탈퇴 사유는 서비스 개선용 통계 자료 — 계정을 지워도 남는다
+    @Test
+    void 탈퇴_시_사유를_기록한다() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user()));
+
+        userService.deleteMe(1L, new UserWithdrawRequest(WithdrawalReason.TOO_MANY_BUGS, null));
+
+        ArgumentCaptor<WithdrawalFeedback> captor = ArgumentCaptor.forClass(WithdrawalFeedback.class);
+        verify(withdrawalFeedbackRepository).save(captor.capture());
+        assertEquals(WithdrawalReason.TOO_MANY_BUGS, captor.getValue().getReason());
+        assertNotNull(captor.getValue().getWithdrawnAt());
+    }
+
+    @Test
+    void 기타_사유면_직접_입력한_내용을_함께_남긴다() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user()));
+
+        userService.deleteMe(1L, new UserWithdrawRequest(WithdrawalReason.OTHER, "  코스가 부산에만 있어요  "));
+
+        ArgumentCaptor<WithdrawalFeedback> captor = ArgumentCaptor.forClass(WithdrawalFeedback.class);
+        verify(withdrawalFeedbackRepository).save(captor.capture());
+        assertEquals("코스가 부산에만 있어요", captor.getValue().getDetail());
+    }
+
+    // 기타가 아닌데 detail이 딸려 오면 버린다 — 화면에서 사유를 바꿔도 이전 입력이 남지 않게
+    @Test
+    void 기타가_아니면_직접_입력은_저장하지_않는다() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user()));
+
+        userService.deleteMe(1L, new UserWithdrawRequest(WithdrawalReason.MISSING_FEATURE, "지워져야 할 내용"));
+
+        ArgumentCaptor<WithdrawalFeedback> captor = ArgumentCaptor.forClass(WithdrawalFeedback.class);
+        verify(withdrawalFeedbackRepository).save(captor.capture());
+        assertNull(captor.getValue().getDetail());
+    }
+
+    // 기타를 골랐지만 아무것도 안 적어도 탈퇴는 막지 않는다 (통계에선 "기타(미기재)")
+    @Test
+    void 기타인데_입력이_비어도_탈퇴는_진행된다() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user()));
+
+        userService.deleteMe(1L, new UserWithdrawRequest(WithdrawalReason.OTHER, "   "));
+
+        ArgumentCaptor<WithdrawalFeedback> captor = ArgumentCaptor.forClass(WithdrawalFeedback.class);
+        verify(withdrawalFeedbackRepository).save(captor.capture());
+        assertNull(captor.getValue().getDetail());
+        verify(userRepository).delete(any(User.class));
+    }
+
     @Test
     void 탈퇴_시_없는_유저면_NOT_FOUND_예외가_발생하고_아무것도_삭제하지_않는다() {
         when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
         BusinessException e = assertThrows(BusinessException.class,
-                () -> userService.deleteMe(99L));
+                () -> userService.deleteMe(99L, withdrawRequest()));
 
         assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
         verify(deviceRepository, never()).deleteByUserId(any());

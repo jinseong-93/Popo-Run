@@ -3,6 +3,7 @@ package com.poporun.popo_run.user.controller;
 import com.poporun.popo_run.common.response.ApiResponse;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
+import com.poporun.popo_run.user.dto.UserWithdrawRequest;
 import com.poporun.popo_run.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -55,11 +56,13 @@ public class UserController {
     }
 
     @Operation(summary = "회원 탈퇴",
-            description = "계정과 관련 데이터(디바이스·즐겨찾기·러닝 기록·프로필 이미지)를 모두 삭제합니다. "
-                    + "복구 불가. 탈퇴 후 같은 카카오로 다시 로그인하면 신규 회원으로 가입됩니다.")
+            description = "계정과 관련 데이터(디바이스·즐겨찾기·러닝 기록·알림·프로필 이미지)를 모두 삭제합니다. 복구 불가. "
+                    + "**탈퇴 사유(`reason`)는 필수**이며, 기타(`OTHER`)를 고르면 `detail`에 직접 입력을 담습니다. "
+                    + "사유는 개인 식별자 없이 통계용으로만 저장됩니다. 탈퇴 후 7일이 지나야 다시 가입할 수 있습니다.")
     @DeleteMapping("/me")
-    public ApiResponse<Void> deleteMe(@AuthenticationPrincipal Long userId) {
-        userService.deleteMe(userId);
+    public ApiResponse<Void> deleteMe(@AuthenticationPrincipal Long userId,
+                                      @Valid @RequestBody UserWithdrawRequest request) {
+        userService.deleteMe(userId, request);
         return ApiResponse.ok();
     }
 }

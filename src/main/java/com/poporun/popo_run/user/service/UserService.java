@@ -9,9 +9,12 @@ import com.poporun.popo_run.run.repository.RunningRecordRepository;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
 import com.poporun.popo_run.user.entity.User;
+import com.poporun.popo_run.user.dto.UserWithdrawRequest;
+import com.poporun.popo_run.user.entity.WithdrawalFeedback;
 import com.poporun.popo_run.user.entity.WithdrawnUser;
 import com.poporun.popo_run.user.repository.DeviceRepository;
 import com.poporun.popo_run.user.repository.UserRepository;
+import com.poporun.popo_run.user.repository.WithdrawalFeedbackRepository;
 import com.poporun.popo_run.user.repository.WithdrawnUserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -33,6 +36,7 @@ public class UserService {
     private final KakaoApiClient kakaoApiClient;
     private final WithdrawnUserRepository withdrawnUserRepository;
     private final NotificationRepository notificationRepository;
+    private final WithdrawalFeedbackRepository withdrawalFeedbackRepository;
 
     @Transactional(readOnly = true)
     public UserMeResponse getMe(Long userId) {
@@ -65,7 +69,7 @@ public class UserService {
 
     // 회원 탈퇴 — 개인정보 파기 원칙에 따라 완전 삭제. 자식 데이터를 먼저 지운 뒤 계정 삭제.
     @Transactional
-    public void deleteMe(Long userId) {
+    public void deleteMe(Long userId, UserWithdrawRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         // devices는 user_id FK 제약이 있어 유저보다 먼저 삭제해야 함. 즐겨찾기·러닝 기록도 함께 정리.
@@ -75,6 +79,9 @@ public class UserService {
         notificationRepository.deleteByUserId(userId);
         // 프로필 이미지가 우리 S3에 있으면 정리 (카카오 등 외부 URL은 무시, 실패해도 탈퇴는 진행)
         imageS3Uploader.deleteIfOwned(user.getProfileImage());
+        // 탈퇴 사유 기록 — 개인 식별자 없이 통계용으로만 남는다 (계정 삭제와 무관하게 보존)
+        withdrawalFeedbackRepository.save(
+                WithdrawalFeedback.of(request.reason(), request.detail(), LocalDateTime.now()));
         // 카카오 '연결된 서비스' 목록에서도 제거 (실패해도 탈퇴는 진행)
         kakaoApiClient.unlink(user.getKakaoId());
         // 재가입 제한(7일)용 이력 — 카카오 회원번호와 탈퇴 시각만 남긴다. 쿨다운이 끝나면 배치가 지운다.
