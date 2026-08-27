@@ -8,13 +8,17 @@ import com.poporun.popo_run.run.repository.RunningRecordRepository;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
 import com.poporun.popo_run.user.entity.User;
+import com.poporun.popo_run.user.entity.WithdrawnUser;
 import com.poporun.popo_run.user.repository.DeviceRepository;
 import com.poporun.popo_run.user.repository.UserRepository;
+import com.poporun.popo_run.user.repository.WithdrawnUserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.poporun.popo_run.common.s3.ImageS3Uploader;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +30,7 @@ public class UserService {
     private final CourseFavoriteRepository courseFavoriteRepository;
     private final RunningRecordRepository runningRecordRepository;
     private final KakaoApiClient kakaoApiClient;
+    private final WithdrawnUserRepository withdrawnUserRepository;
 
     @Transactional(readOnly = true)
     public UserMeResponse getMe(Long userId) {
@@ -68,6 +73,8 @@ public class UserService {
         imageS3Uploader.deleteIfOwned(user.getProfileImage());
         // 카카오 '연결된 서비스' 목록에서도 제거 (실패해도 탈퇴는 진행)
         kakaoApiClient.unlink(user.getKakaoId());
+        // 재가입 제한(7일)용 이력 — 카카오 회원번호와 탈퇴 시각만 남긴다. 쿨다운이 끝나면 배치가 지운다.
+        withdrawnUserRepository.save(WithdrawnUser.of(user.getKakaoId(), LocalDateTime.now()));
         userRepository.delete(user);
     }
 }

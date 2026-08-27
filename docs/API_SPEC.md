@@ -223,7 +223,12 @@
   "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "포포러너", "isNewUser": true } }
 ```
 
-- 에러: `401`(유효하지 않은 카카오 토큰), `400`(accessToken 누락 · 신규 가입인데 `consents` 누락 · 필수 약관 미동의), `503`(카카오 API 장애·타임아웃)
+- 에러: `401`(유효하지 않은 카카오 토큰), `400`(accessToken 누락 · 신규 가입인데 `consents` 누락 · 필수 약관 미동의 · **탈퇴 후 7일 미경과**), `503`(카카오 API 장애·타임아웃)
+
+> **재가입 제한** — 탈퇴한 계정은 **7일이 지나야 다시 가입**할 수 있습니다. 제한 중에 이 API로 가입을 시도하면
+> `400 탈퇴 후 7일이 지나야 다시 가입할 수 있습니다.`가 반환됩니다. 약관 동의를 받기 전에
+> `POST /auth/kakao/check`로 미리 확인하면 사용자가 동의 화면을 거친 뒤 거부당하는 일을 막을 수 있습니다.
+> (제한 검사는 약관 검사보다 먼저 수행됩니다.)
 
 ### POST /auth/kakao/check
 
@@ -251,9 +256,17 @@
 | 필드 | 타입 | 설명 |
 |------|------|------|
 | `registered` | boolean | `true`=이미 가입된 회원, `false`=미가입 |
+| `rejoinableAt` | string | **탈퇴 후 재가입 제한 중일 때만 내려옵니다.** 이 시각 이후에 가입 가능. 값이 있으면 약관 화면 대신 안내 화면을 띄우세요 |
 
 ```json
 { "success": true, "message": "ok", "data": { "registered": false } }
+```
+
+재가입 제한 중이면:
+
+```json
+{ "success": true, "message": "ok",
+  "data": { "registered": false, "rejoinableAt": "2026-09-03T14:22:10" } }
 ```
 
 **권장 흐름**
@@ -261,8 +274,10 @@
 ```
 카카오 SDK 로그인 → accessToken 획득
    └─ POST /auth/kakao/check
-        ├─ registered=true  → POST /auth/kakao { accessToken }                 → 로그인
-        └─ registered=false → 약관 동의 화면 → POST /auth/kakao { accessToken, consents } → 가입
+        ├─ registered=true                    → POST /auth/kakao { accessToken }   → 로그인
+        ├─ registered=false + rejoinableAt 있음 → 재가입 제한 안내 (가입 불가)
+        └─ registered=false                    → 약관 동의 화면
+                                               → POST /auth/kakao { accessToken, consents } → 가입
 ```
 
 > 이 API 없이도 `POST /auth/kakao`를 `consents` 없이 호출해 `400`이 오면 미가입으로 판단할 수 있습니다.
@@ -452,7 +467,9 @@
 { "success": true, "message": "ok", "data": null }
 ```
 
-> 개인정보 파기 원칙에 따라 소프트 삭제가 아닌 **완전 삭제**입니다. 탈퇴 후 같은 카카오 계정으로 다시 로그인하면 **신규 회원으로 가입**됩니다(`isNewUser: true`). 프론트는 탈퇴 성공 후 저장된 JWT를 폐기하세요 — 삭제된 계정의 토큰으로 인증 API를 호출하면 `404`가 반환됩니다.
+> 개인정보 파기 원칙에 따라 소프트 삭제가 아닌 **완전 삭제**입니다. 프론트는 탈퇴 성공 후 저장된 JWT를 폐기하세요 — 삭제된 계정의 토큰으로 인증 API를 호출하면 `404`가 반환됩니다.
+
+> **탈퇴 후 7일간 재가입할 수 없습니다.** 이를 위해 서버가 **카카오 회원번호와 탈퇴 시각만** 별도로 보관하며(닉네임·이메일·기록은 남기지 않음), 7일이 지나면 그 이력도 일일 배치가 삭제합니다. 7일이 지난 뒤 같은 카카오 계정으로 로그인하면 **신규 회원으로 가입**됩니다(`isNewUser: true`).
 
 > 탈퇴 시 서버가 **카카오 연결 끊기**(`/v1/user/unlink`)도 호출해 카카오 '연결된 서비스' 목록에서 앱을 제거합니다. 카카오 장애 등으로 연결 끊기가 실패해도 **탈퇴는 정상 처리**되며(서버 로그에만 경고 기록), 응답은 동일하게 성공입니다.
 

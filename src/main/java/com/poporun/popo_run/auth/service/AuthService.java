@@ -13,10 +13,12 @@ import com.poporun.popo_run.user.entity.DeviceOs;
 import com.poporun.popo_run.user.entity.User;
 import com.poporun.popo_run.user.repository.DeviceRepository;
 import com.poporun.popo_run.user.repository.UserRepository;
+import com.poporun.popo_run.user.repository.WithdrawnUserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
@@ -34,6 +36,7 @@ public class AuthService {
     private final KakaoOAuthClient kakaoOAuthClient;
     private final UserRepository userRepository;
     private final DeviceRepository deviceRepository;
+    private final WithdrawnUserRepository withdrawnUserRepository;
     private final JwtProvider jwtProvider;
 
     @Transactional
@@ -43,6 +46,9 @@ public class AuthService {
         boolean isNewUser = userRepository.findByKakaoId(kakaoUser.id()).isEmpty();
         User user;
         if (isNewUser) {
+            // 탈퇴 후 쿨다운 중이면 가입시키지 않는다. 약관 동의 검사보다 먼저 — 동의를 받아놓고
+            // 거부하면 사용자가 헛수고를 한 셈이 된다.
+            requireRejoinable(kakaoUser.id());
             // 필수 약관 동의 없이는 가입 불가 — 프론트는 이 에러를 받으면 동의 화면을 띄우고 재요청
             if (request.consents() == null) {
                 throw new BusinessException(ErrorCode.CONSENT_REQUIRED);
@@ -88,11 +94,29 @@ public class AuthService {
     }
 
     // 가입 여부만 확인한다 — 가입도 로그인도 하지 않고, lastLoginAt도 건드리지 않는다.
-    // 앱이 약관 동의 화면을 띄울지 바로 로그인할지 미리 판단하는 용도.
+    // 앱이 약관 동의 화면을 띄울지, 바로 로그인할지, 재가입 제한 안내를 띄울지 미리 판단하는 용도.
     @Transactional(readOnly = true)
     public KakaoCheckResponse checkRegistered(String kakaoAccessToken) {
         KakaoUserResponse kakaoUser = kakaoApiClient.getUserInfo(kakaoAccessToken);
-        return new KakaoCheckResponse(userRepository.findByKakaoId(kakaoUser.id()).isPresent());
+        if (userRepository.findByKakaoId(kakaoUser.id()).isPresent()) {
+            return KakaoCheckResponse.member();
+        }
+        // 미가입이어도 탈퇴 쿨다운 중일 수 있다 — 이걸 알려주지 않으면 앱이 약관 화면을 띄운 뒤
+        // 가입 호출에서야 거부당한다.
+        return withdrawnUserRepository.findById(kakaoUser.id())
+                .filter(w -> w.isBlockedAt(LocalDateTime.now()))
+                .map(w -> KakaoCheckResponse.blockedUntil(w.rejoinableAt()))
+                .orElseGet(KakaoCheckResponse::nonMember);
+    }
+
+    // 탈퇴 후 쿨다운이 지나지 않았으면 가입을 막는다. 쿨다운이 끝난 이력은 남아 있어도 통과시킨다
+    // (일일 배치가 지우지만, 배치 전이라도 기간만 지났으면 가입할 수 있어야 한다).
+    private void requireRejoinable(Long kakaoId) {
+        withdrawnUserRepository.findById(kakaoId)
+                .filter(w -> w.isBlockedAt(LocalDateTime.now()))
+                .ifPresent(w -> {
+                    throw new BusinessException(ErrorCode.REJOIN_BLOCKED);
+                });
     }
 
     // 카카오 없이 로그인하는 프론트 개발용 테스트 계정 — 고정 테스트 유저로 JWT 발급
