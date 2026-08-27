@@ -66,6 +66,25 @@
 
 ---
 
+### POST /auth/kakao/check
+
+가입 여부만 확인한다. **가입도 로그인도 하지 않는다** — 계정을 만들지 않고 `lastLoginAt`도 건드리지 않는다.
+앱이 약관 동의 화면을 띄울지 바로 로그인할지 미리 정하기 위한 용도다.
+
+```
+카카오 SDK 로그인 → accessToken 획득
+   └─ POST /auth/kakao/check   { accessToken }
+        ├─ { registered: true }  → POST /auth/kakao { accessToken }             → 로그인
+        └─ { registered: false } → 약관 동의 화면
+                                 → POST /auth/kakao { accessToken, consents }   → 가입
+```
+
+> 이 API가 없어도 `POST /auth/kakao`를 `consents` 없이 호출해 `CONSENT_REQUIRED`(400)를 받으면 미가입임을 알 수 있다.
+> 다만 ① 정상적인 화면 분기를 에러로 처리하게 되고 ② **기존 회원은 그 호출로 로그인까지 되어버린다.**
+> 확인만 하고 싶을 때 쓰라고 분리했다.
+
+---
+
 ## 백엔드 처리 순서
 
 ```

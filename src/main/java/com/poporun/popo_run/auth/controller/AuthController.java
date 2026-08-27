@@ -1,5 +1,7 @@
 package com.poporun.popo_run.auth.controller;
 
+import com.poporun.popo_run.auth.dto.KakaoCheckRequest;
+import com.poporun.popo_run.auth.dto.KakaoCheckResponse;
 import com.poporun.popo_run.auth.dto.KakaoLoginPurpose;
 import com.poporun.popo_run.auth.dto.KakaoLoginRequest;
 import com.poporun.popo_run.auth.dto.KakaoWebLoginRequest;
@@ -31,6 +33,15 @@ public class AuthController {
     @PostMapping("/kakao")
     public ApiResponse<LoginResponse> kakaoLogin(@Valid @RequestBody KakaoLoginRequest request) {
         return ApiResponse.ok(authService.kakaoLogin(request));
+    }
+
+    @Operation(summary = "카카오 가입 여부 확인",
+            description = "카카오 액세스 토큰으로 이미 가입된 회원인지만 확인합니다. **가입도 로그인도 하지 않습니다.** "
+                    + "`registered=false`면 약관 동의 화면을 띄운 뒤 `POST /auth/kakao`에 `consents`를 담아 호출하고, "
+                    + "`true`면 곧바로 `POST /auth/kakao`를 호출해 로그인하면 됩니다.")
+    @PostMapping("/kakao/check")
+    public ApiResponse<KakaoCheckResponse> kakaoCheck(@Valid @RequestBody KakaoCheckRequest request) {
+        return ApiResponse.ok(authService.checkRegistered(request.accessToken()));
     }
 
     @Operation(summary = "카카오 로그인 페이지 주소 (웹)",

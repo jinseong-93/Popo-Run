@@ -49,6 +49,30 @@
 
 # 기록
 
+## 2026-08-27 — 카카오 가입 여부 확인 API 추가
+
+**유형:** 기능 | 상태: ✅ 완료
+**관련:** `feature/kakao-check`, `POST /auth/kakao/check`, `AuthService.checkRegistered`
+
+### 배경 / 문제
+앱이 카카오 로그인 직후 **약관 동의 화면을 띄울지 바로 로그인시킬지** 정해야 하는데, 그걸 알아낼 방법이 `POST /auth/kakao`를 `consents` 없이 호출해 `CONSENT_REQUIRED`(400)가 오는지 보는 것뿐이었다.
+
+두 가지가 걸렸다 — ① **정상적인 화면 분기를 에러 응답으로 판단**하게 되고, ② **기존 회원이면 그 호출로 로그인까지 되어버린다.** 확인만 하고 싶은 순간에 부작용이 생긴다.
+
+### 진행 / 해결
+- `POST /auth/kakao/check` 신설 — `{ accessToken }`을 받아 카카오로 회원번호를 조회하고 `users`에 있는지만 확인해 `{ registered: true|false }`를 반환한다.
+- `AuthService.checkRegistered()`는 `@Transactional(readOnly = true)` — 계정을 만들지도, `lastLoginAt`을 갱신하지도 않는다.
+
+### 결정 · 트레이드오프
+- **응답을 `registered` 하나로만 뒀다.** 카카오 사용자 정보를 이미 받아오므로 닉네임·프로필 이미지도 같이 줄 수 있지만, 프론트가 요청하지 않은 필드다. 가입 화면에 "OO님 환영합니다"가 필요해지면 그때 추가한다.
+- **기존 `POST /auth/kakao`는 그대로 뒀다.** `consents` 없이 호출하면 400이 나는 동작도 유효하다 — 이미 그렇게 붙인 화면이 있을 수 있고, 이 API는 선택지를 하나 더 준 것이다.
+- **로그인 부작용이 없다는 점을 테스트로 고정했다.** `save()`·`createToken()`이 호출되지 않는지 검증한다. 나중에 이 메서드에 로그인 로직이 섞여 들어가는 것을 막는다.
+- `KakaoLoginRequest`를 재사용하지 않고 `KakaoCheckRequest`를 따로 만들었다. 재사용하면 Swagger에 `consents`·`deviceToken` 같은 무관한 필드가 노출된다.
+
+### 결과
+- 테스트 4건 추가(가입됨 / 미가입 / 부작용 없음 / 잘못된 토큰 전파) — 전체 **115건 통과**.
+- 명세는 `docs/API_SPEC.md` + `/docs/` + `docs/KAKAO_AUTH.md`에 권장 흐름도와 함께 반영.
+
 ## 2026-08-26 — 실기기 테스트용 서울 코스(T-1·T-2) 추가
 
 **유형:** 인프라 | 상태: ✅ 완료 (운영 반영) · ⏳ 제출 전 제거 예정
