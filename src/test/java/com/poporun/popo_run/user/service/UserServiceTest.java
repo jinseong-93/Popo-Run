@@ -9,10 +9,13 @@ import com.poporun.popo_run.run.repository.RunningRecordRepository;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
 import com.poporun.popo_run.user.entity.User;
+import com.poporun.popo_run.user.entity.WithdrawnUser;
 import com.poporun.popo_run.user.repository.DeviceRepository;
 import com.poporun.popo_run.user.repository.UserRepository;
+import com.poporun.popo_run.user.repository.WithdrawnUserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -24,6 +27,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -49,6 +53,9 @@ class UserServiceTest {
 
     @Mock
     private RunningRecordRepository runningRecordRepository;
+
+    @Mock
+    private WithdrawnUserRepository withdrawnUserRepository;
 
     @Mock
     private KakaoApiClient kakaoApiClient;
@@ -180,6 +187,20 @@ class UserServiceTest {
         verify(imageS3Uploader).deleteIfOwned("https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg");
         verify(kakaoApiClient).unlink(123456789L);
         verify(userRepository).delete(user);
+    }
+
+    // 재가입 제한(7일)을 걸려면 탈퇴 사실이 남아야 한다. 남기는 건 카카오 회원번호와 시각뿐이다.
+    @Test
+    void 탈퇴_시_재가입_제한용_이력을_남긴다() {
+        User user = user();
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        userService.deleteMe(1L);
+
+        ArgumentCaptor<WithdrawnUser> captor = ArgumentCaptor.forClass(WithdrawnUser.class);
+        verify(withdrawnUserRepository).save(captor.capture());
+        assertEquals(123456789L, captor.getValue().getKakaoId());
+        assertNotNull(captor.getValue().getWithdrawnAt());
     }
 
     @Test

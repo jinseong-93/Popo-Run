@@ -1,6 +1,7 @@
 package com.poporun.popo_run.auth.service;
 
 import com.poporun.popo_run.auth.dto.ConsentRequest;
+import com.poporun.popo_run.auth.dto.KakaoCheckResponse;
 import com.poporun.popo_run.auth.dto.KakaoLoginPurpose;
 import com.poporun.popo_run.auth.dto.KakaoLoginRequest;
 import com.poporun.popo_run.auth.dto.KakaoWebLoginRequest;
@@ -13,8 +14,10 @@ import com.poporun.popo_run.user.entity.Device;
 import com.poporun.popo_run.user.entity.DeviceOs;
 import com.poporun.popo_run.user.entity.User;
 import com.poporun.popo_run.user.entity.UserRole;
+import com.poporun.popo_run.user.entity.WithdrawnUser;
 import com.poporun.popo_run.user.repository.DeviceRepository;
 import com.poporun.popo_run.user.repository.UserRepository;
+import com.poporun.popo_run.user.repository.WithdrawnUserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -22,10 +25,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -46,6 +51,8 @@ class AuthServiceTest {
     private UserRepository userRepository;
     @Mock
     private DeviceRepository deviceRepository;
+    @Mock
+    private WithdrawnUserRepository withdrawnUserRepository;
     @Mock
     private JwtProvider jwtProvider;
 
@@ -334,6 +341,94 @@ class AuthServiceTest {
 
         verify(userRepository, never()).save(any(User.class));
         verify(jwtProvider, never()).createToken(any(), any());
+    }
+
+    // ── 재가입 제한(탈퇴 후 7일) ─────────────────────────────
+
+    @Test
+    void 탈퇴_후_7일이_지나지_않으면_재가입이_거부된다() {
+        when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
+        when(withdrawnUserRepository.findById(KAKAO_ID))
+                .thenReturn(Optional.of(WithdrawnUser.of(KAKAO_ID, LocalDateTime.now().minusDays(3))));
+
+        BusinessException e = assertThrows(BusinessException.class,
+                () -> authService.kakaoLogin(new KakaoLoginRequest("kakao-token", consents(false), null, null)));
+
+        assertEquals(ErrorCode.REJOIN_BLOCKED, e.getErrorCode());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void 탈퇴_후_7일이_지났으면_재가입할_수_있다() {
+        when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
+        when(withdrawnUserRepository.findById(KAKAO_ID))
+                .thenReturn(Optional.of(WithdrawnUser.of(KAKAO_ID, LocalDateTime.now().minusDays(8))));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(jwtProvider.createToken(any(), any())).thenReturn("our-jwt");
+
+        LoginResponse response = authService.kakaoLogin(
+                new KakaoLoginRequest("kakao-token", consents(false), null, null));
+
+        assertTrue(response.isNewUser());
+        verify(userRepository).save(any(User.class));
+    }
+
+    // 동의를 받아놓고 거부하면 사용자가 헛수고를 한 셈이 되므로, 쿨다운 검사가 약관 검사보다 앞서야 한다.
+    @Test
+    void 재가입_차단은_약관_동의_검사보다_먼저_이뤄진다() {
+        when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
+        when(withdrawnUserRepository.findById(KAKAO_ID))
+                .thenReturn(Optional.of(WithdrawnUser.of(KAKAO_ID, LocalDateTime.now().minusDays(1))));
+
+        // consents 없이(=원래라면 CONSENT_REQUIRED) 호출해도 재가입 차단이 먼저 나와야 한다
+        BusinessException e = assertThrows(BusinessException.class,
+                () -> authService.kakaoLogin(new KakaoLoginRequest("kakao-token", null, null, null)));
+
+        assertEquals(ErrorCode.REJOIN_BLOCKED, e.getErrorCode());
+    }
+
+    // 기존 회원 로그인은 탈퇴 이력과 무관해야 한다 (재가입 후 다시 탈퇴하기 전까지 이력이 남아 있을 수 있음)
+    @Test
+    void 이미_가입된_회원은_탈퇴_이력이_있어도_로그인된다() {
+        when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.of(existingUser()));
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
+
+        LoginResponse response = authService.kakaoLogin(
+                new KakaoLoginRequest("kakao-token", null, null, null));
+
+        assertEquals("our-jwt", response.accessToken());
+        verify(withdrawnUserRepository, never()).findById(any());
+    }
+
+    @Test
+    void 가입_여부_확인은_쿨다운_중이면_재가입_가능_시각을_알려준다() {
+        LocalDateTime withdrawnAt = LocalDateTime.now().minusDays(2);
+        when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
+        when(withdrawnUserRepository.findById(KAKAO_ID))
+                .thenReturn(Optional.of(WithdrawnUser.of(KAKAO_ID, withdrawnAt)));
+
+        KakaoCheckResponse response = authService.checkRegistered("kakao-token");
+
+        assertFalse(response.registered());
+        assertEquals(withdrawnAt.plusDays(7), response.rejoinableAt());
+    }
+
+    @Test
+    void 가입_여부_확인은_쿨다운이_끝났으면_그냥_미가입으로_본다() {
+        when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
+        when(withdrawnUserRepository.findById(KAKAO_ID))
+                .thenReturn(Optional.of(WithdrawnUser.of(KAKAO_ID, LocalDateTime.now().minusDays(8))));
+
+        KakaoCheckResponse response = authService.checkRegistered("kakao-token");
+
+        assertFalse(response.registered());
+        assertNull(response.rejoinableAt());
     }
 
     @Test

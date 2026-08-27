@@ -74,9 +74,10 @@
 ```
 카카오 SDK 로그인 → accessToken 획득
    └─ POST /auth/kakao/check   { accessToken }
-        ├─ { registered: true }  → POST /auth/kakao { accessToken }             → 로그인
-        └─ { registered: false } → 약관 동의 화면
-                                 → POST /auth/kakao { accessToken, consents }   → 가입
+        ├─ { registered: true }                      → POST /auth/kakao { accessToken }  → 로그인
+        ├─ { registered: false, rejoinableAt: "..." } → 재가입 제한 안내 (가입 불가)
+        └─ { registered: false }                     → 약관 동의 화면
+                                                     → POST /auth/kakao { accessToken, consents } → 가입
 ```
 
 > 이 API가 없어도 `POST /auth/kakao`를 `consents` 없이 호출해 `CONSENT_REQUIRED`(400)를 받으면 미가입임을 알 수 있다.
@@ -218,6 +219,25 @@ target_id_type=user_id&target_id={users.kakao_id}
 
 > 실패해도 **탈퇴는 그대로 진행**된다 (경고 로그만 기록). 카카오 장애로 탈퇴가 막히면 안 되기 때문.
 > 어드민 키가 설정되지 않은 환경(CI·테스트)에서는 호출을 건너뛴다.
+
+### 재가입 제한 (탈퇴 후 7일)
+
+탈퇴한 계정은 **7일이 지나야 다시 가입**할 수 있다. 그런데 `users` 행을 완전 삭제하므로
+"이 사람이 언제 탈퇴했는지"를 알 방법이 없다 — 그래서 최소한의 이력만 따로 남긴다.
+
+```
+withdrawn_user
+  kakao_id      BIGINT   PK   -- 카카오 회원번호 (unlink 후 재로그인해도 같은 값)
+  withdrawn_at  DATETIME      -- 탈퇴 시각
+```
+
+- **남기는 것은 이 두 값뿐이다.** 닉네임·이메일·프로필·러닝 기록은 지금처럼 완전 삭제된다.
+- 쿨다운이 끝나면 **일일 배치(04:30 KST)가 이력도 지운다.** 보관 목적이 사라지면 식별자도 남기지 않는다.
+- 검사는 **신규 가입 분기에서만** 한다. 기존 회원 로그인은 이력이 있든 없든 영향받지 않는다.
+- **약관 동의 검사보다 먼저** 검사한다 — 동의를 다 받아놓고 거부하면 사용자가 헛수고를 한 셈이 된다.
+- 배치 전이라도 **기간만 지났으면 가입할 수 있다** (이력 존재가 아니라 시각으로 판단).
+
+> ⚠️ **개인정보처리방침에 근거를 명시해야 한다** — "재가입 제한을 위해 탈퇴 회원의 카카오 회원번호를 7일간 보관한다".
 
 ### 웹 탈퇴 페이지
 
