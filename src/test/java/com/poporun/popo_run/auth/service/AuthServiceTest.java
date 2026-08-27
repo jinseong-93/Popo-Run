@@ -309,6 +309,45 @@ class AuthServiceTest {
     }
 
     @Test
+    void 가입_여부_확인은_가입된_회원이면_true를_반환한다() {
+        when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.of(existingUser()));
+
+        assertTrue(authService.checkRegistered("kakao-token").registered());
+    }
+
+    @Test
+    void 가입_여부_확인은_미가입이면_false를_반환한다() {
+        when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
+
+        assertFalse(authService.checkRegistered("kakao-token").registered());
+    }
+
+    // 확인만 하는 API라 계정을 만들거나 로그인 상태를 바꿔서는 안 된다.
+    @Test
+    void 가입_여부_확인은_가입시키지도_로그인시키지도_않는다() {
+        when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
+
+        authService.checkRegistered("kakao-token");
+
+        verify(userRepository, never()).save(any(User.class));
+        verify(jwtProvider, never()).createToken(any(), any());
+    }
+
+    @Test
+    void 가입_여부_확인에_유효하지_않은_카카오_토큰이면_예외가_전파된다() {
+        when(kakaoApiClient.getUserInfo("bad-token"))
+                .thenThrow(new BusinessException(ErrorCode.INVALID_KAKAO_TOKEN));
+
+        BusinessException e = assertThrows(BusinessException.class,
+                () -> authService.checkRegistered("bad-token"));
+
+        assertEquals(ErrorCode.INVALID_KAKAO_TOKEN, e.getErrorCode());
+    }
+
+    @Test
     void 카카오_토큰이_유효하지_않으면_예외가_전파된다() {
         when(kakaoApiClient.getUserInfo(anyString()))
                 .thenThrow(new BusinessException(ErrorCode.INVALID_KAKAO_TOKEN));

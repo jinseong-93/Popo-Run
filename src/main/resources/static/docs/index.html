@@ -219,6 +219,7 @@
   <input class="filter" id="filter" type="search" placeholder="경로 검색 (예: courses)" aria-label="API 경로 검색">
   <div class="nav-group"><div class="gtitle">인증</div>
     <a class="nav-item" href="#auth-kakao"><span class="m post">POST</span><span class="p">/auth/kakao</span></a>
+    <a class="nav-item" href="#auth-kakao-check"><span class="m post">POST</span><span class="p">/auth/kakao/check</span></a>
     <a class="nav-item" href="#auth-test-login"><span class="m post">POST</span><span class="p">/auth/test-login</span></a>
   </div>
   <div class="nav-group"><div class="gtitle">회원</div>
@@ -329,6 +330,31 @@
   "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "포포러너", "isNewUser": true } }</pre>
   <p class="note">신규 가입 시 카카오가 주는 닉네임·이메일(동의 시)을 초기값으로 저장합니다. 온보딩 초기값은 <code>GET /users/me</code>로 조회하고, 입력 결과는 <code>PATCH /users/me</code>로 저장하면 됩니다.</p>
   <p class="errors"><b>에러</b> — <code>401</code> 유효하지 않은 카카오 토큰 · <code>400</code> accessToken 누락 · 신규 가입인데 <code>consents</code> 누락 · 필수 약관 미동의 · <code>503</code> 카카오 API 장애·타임아웃</p>
+</section>
+
+<section class="ep" id="auth-kakao-check">
+  <div class="ep-head"><span class="m post">POST</span><span class="path">/auth/kakao/check</span><span class="chip pub">공개</span></div>
+  <p class="desc">카카오 액세스 토큰으로 <b>이미 가입된 회원인지만 확인</b>합니다. 약관 동의 화면을 띄울지 미리 판단할 때 쓰세요.</p>
+  <div class="callout"><b>가입도 로그인도 하지 않습니다.</b> 계정을 만들지 않고 <code>lastLoginAt</code>도 바뀌지 않습니다. 실제 로그인·가입은 그대로 <code>POST /auth/kakao</code>가 담당합니다.</div>
+  <h4 class="sec">요청 Body</h4>
+  <div class="tbl"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">accessToken</td><td class="t">string</td><td class="req">✓</td><td>카카오 SDK가 발급한 액세스 토큰</td></tr>
+  </table></div>
+  <pre>{ "accessToken": "kakao-access-token" }</pre>
+  <h4 class="sec">응답 data</h4>
+  <div class="tbl"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">registered</td><td class="t">boolean</td><td><code>true</code>=이미 가입된 회원, <code>false</code>=미가입</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok", "data": { "registered": false } }</pre>
+  <h4 class="sec">권장 흐름</h4>
+  <pre>카카오 SDK 로그인 → accessToken 획득
+   └─ POST /auth/kakao/check
+        ├─ registered=true  → POST /auth/kakao { accessToken }                 → 로그인
+        └─ registered=false → 약관 동의 화면 → POST /auth/kakao { accessToken, consents } → 가입</pre>
+  <p class="note">이 API 없이도 <code>POST /auth/kakao</code>를 <code>consents</code> 없이 호출해 <code>400</code>이 오면 미가입으로 판단할 수 있습니다. 다만 정상 분기를 에러로 처리하게 되고, 기존 회원은 그 호출로 <b>로그인까지 되어버립니다.</b> 화면 분기 목적이면 이 API를 쓰세요.</p>
+  <p class="errors"><b>에러</b> — <code>400</code> accessToken 누락 · <code>401</code> 유효하지 않은 카카오 토큰 · <code>503</code> 카카오 API 장애·타임아웃</p>
 </section>
 
 <section class="ep" id="auth-test-login">

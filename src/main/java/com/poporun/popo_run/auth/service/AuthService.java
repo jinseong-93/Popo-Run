@@ -1,5 +1,6 @@
 package com.poporun.popo_run.auth.service;
 
+import com.poporun.popo_run.auth.dto.KakaoCheckResponse;
 import com.poporun.popo_run.auth.dto.KakaoLoginPurpose;
 import com.poporun.popo_run.auth.dto.KakaoLoginRequest;
 import com.poporun.popo_run.auth.dto.KakaoUserResponse;
@@ -84,6 +85,14 @@ public class AuthService {
 
     public String kakaoAuthorizeUrl(KakaoLoginPurpose purpose) {
         return kakaoOAuthClient.buildAuthorizeUrl(purpose);
+    }
+
+    // 가입 여부만 확인한다 — 가입도 로그인도 하지 않고, lastLoginAt도 건드리지 않는다.
+    // 앱이 약관 동의 화면을 띄울지 바로 로그인할지 미리 판단하는 용도.
+    @Transactional(readOnly = true)
+    public KakaoCheckResponse checkRegistered(String kakaoAccessToken) {
+        KakaoUserResponse kakaoUser = kakaoApiClient.getUserInfo(kakaoAccessToken);
+        return new KakaoCheckResponse(userRepository.findByKakaoId(kakaoUser.id()).isPresent());
     }
 
     // 카카오 없이 로그인하는 프론트 개발용 테스트 계정 — 고정 테스트 유저로 JWT 발급

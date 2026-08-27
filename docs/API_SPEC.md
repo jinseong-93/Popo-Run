@@ -55,6 +55,7 @@
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
 | `POST /auth/kakao` | 카카오 로그인 (가입/로그인 통합) — **앱용**, SDK 액세스 토큰 전달 | 공개 |
+| `POST /auth/kakao/check` | 카카오 가입 여부 확인 — **가입도 로그인도 하지 않음** | 공개 |
 | `GET /auth/kakao/login-url` | 카카오 인가 페이지 URL — **웹용** (`purpose`로 백오피스/탈퇴 구분) | 공개 |
 | `POST /auth/kakao/web` | 카카오 웹 로그인 (인가 코드 교환) — **웹용(백오피스·탈퇴), 가입 안 됨** | 공개 |
 | `POST /auth/test-login` | 테스트 로그인 (개발용 — 운영 전 제거 예정) | 공개 |
@@ -223,6 +224,51 @@
 ```
 
 - 에러: `401`(유효하지 않은 카카오 토큰), `400`(accessToken 누락 · 신규 가입인데 `consents` 누락 · 필수 약관 미동의), `503`(카카오 API 장애·타임아웃)
+
+### POST /auth/kakao/check
+
+| 항목 | 값 |
+|------|-----|
+| URL | `POST /auth/kakao/check` |
+| 인증 | 공개 |
+| 설명 | 카카오 액세스 토큰으로 **이미 가입된 회원인지만 확인**. 가입도 로그인도 하지 않음 |
+
+> 약관 동의 화면을 띄울지 미리 판단할 때 씁니다. 이 API는 **계정을 만들지 않고 `lastLoginAt`도 건드리지 않습니다.**
+> 실제 로그인/가입은 그대로 `POST /auth/kakao`가 담당합니다.
+
+**요청 (Body)**
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `accessToken` | string | ✓ | 카카오 SDK가 발급한 액세스 토큰 |
+
+```json
+{ "accessToken": "kakao-access-token" }
+```
+
+**응답 (`data`)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `registered` | boolean | `true`=이미 가입된 회원, `false`=미가입 |
+
+```json
+{ "success": true, "message": "ok", "data": { "registered": false } }
+```
+
+**권장 흐름**
+
+```
+카카오 SDK 로그인 → accessToken 획득
+   └─ POST /auth/kakao/check
+        ├─ registered=true  → POST /auth/kakao { accessToken }                 → 로그인
+        └─ registered=false → 약관 동의 화면 → POST /auth/kakao { accessToken, consents } → 가입
+```
+
+> 이 API 없이도 `POST /auth/kakao`를 `consents` 없이 호출해 `400`이 오면 미가입으로 판단할 수 있습니다.
+> 다만 정상 분기를 에러로 처리하게 되고 기존 회원은 그 호출로 로그인까지 되어버리므로, 화면 분기 목적이면 이 API를 쓰세요.
+
+- 에러: `400`(accessToken 누락), `401`(유효하지 않은 카카오 토큰), `503`(카카오 API 장애·타임아웃)
 
 ### GET /auth/kakao/login-url
 
