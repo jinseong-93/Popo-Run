@@ -512,6 +512,8 @@
     <tr><td class="f">sectionName</td><td class="t">string</td><td>구간명 (예: <code>1-1 구간</code>)</td></tr>
     <tr><td class="f">difficulty</td><td class="t">string</td><td>난이도 (<code>하</code> | <code>중</code> | <code>상</code>)</td></tr>
     <tr><td class="f">favorite</td><td class="t">boolean</td><td>즐겨찾기 여부 (JWT 없이 호출하면 항상 <code>false</code>)</td></tr>
+    <tr><td class="f">distanceKm</td><td class="t">double</td><td>구간 <b>총 거리</b>(km). 경로 좌표로 계산한 실측값 (소수 둘째 자리)</td></tr>
+    <tr><td class="f">estimatedMinutes</td><td class="t">int</td><td><b>예상 소요시간</b>(분). <code>distanceKm</code> × 조깅 페이스 7분30초/km</td></tr>
     <tr><td class="f">track</td><td class="t">array</td><td>지도 표시용 <b>전체 경로 좌표</b> 배열 (polyline용, 원본 해상도 — 솎지 않음)</td></tr>
     <tr><td class="f">track[].lat</td><td class="t">double</td><td>위도</td></tr>
     <tr><td class="f">track[].lng</td><td class="t">double</td><td>경도</td></tr>
@@ -519,9 +521,11 @@
   <pre>{ "success": true, "message": "ok",
   "data": [
     { "sectionId": "1-1", "courseName": "1코스", "courseType": "1", "sectionName": "1-1 구간",
-      "difficulty": "하", "favorite": true,
+      "difficulty": "하", "favorite": true, "distanceKm": 11.36, "estimatedMinutes": 85,
       "track": [ { "lat": 35.315959, "lng": 129.262139 }, "..." ] }
   ] }</pre>
+  <p class="note"><code>distanceKm</code>은 <code>track</code> 좌표를 이어 계산한 값입니다. <code>routeDetail</code>의 구간별 거리는 공공데이터 반올림값이라 합계가 실측과 최대 2km 어긋나므로, <b>총 거리는 <code>distanceKm</code>을 사용하세요.</b></p>
+  <p class="note"><code>estimatedMinutes</code>는 시속 8km(7분30초/km) 조깅 기준으로 환산한 값입니다. <code>routeDetail</code>의 시간은 갈맷길이 제공하는 <b>도보 기준</b>(≈20분/km)이라 러닝 앱에는 맞지 않으므로, <b>예상 소요시간은 <code>estimatedMinutes</code>를 사용하세요.</b></p>
   <p class="errors"><b>에러</b> — <code>503</code> 공공 API 호출 실패</p>
 </section>
 
@@ -541,15 +545,20 @@
     <tr><td class="f">courseType</td><td class="t">string</td><td>코스 타입</td></tr>
     <tr><td class="f">sectionName</td><td class="t">string</td><td>구간명 (예: <code>1-1 구간</code>)</td></tr>
     <tr><td class="f">route</td><td class="t">string</td><td>전체 경유지 (예: <code>임랑해수욕장 ~ 칠암항 ~ 일광해수욕장</code>)</td></tr>
-    <tr><td class="f">routeDetail</td><td class="t">string</td><td>구간 상세 (거리/시간 포함, 예: <code>임랑 - (2.5km/50분) - 칠암</code>)</td></tr>
+    <tr><td class="f">routeDetail</td><td class="t">string</td><td>구간 상세 (경유지별 거리/시간 체인, 예: <code>임랑해수욕장 - (2.5km / 50분) - 칠암항 - ...</code>)</td></tr>
+    <tr><td class="f">distanceKm</td><td class="t">double</td><td>구간 <b>총 거리</b>(km). 경로 좌표로 계산한 실측값 (소수 둘째 자리)</td></tr>
+    <tr><td class="f">estimatedMinutes</td><td class="t">int</td><td><b>예상 소요시간</b>(분). <code>distanceKm</code> × 조깅 페이스 7분30초/km</td></tr>
     <tr><td class="f">difficulty</td><td class="t">string</td><td>난이도 (<code>하</code> | <code>중</code> | <code>상</code>)</td></tr>
     <tr><td class="f">imageUrl</td><td class="t">string</td><td>코스 대표 이미지 URL</td></tr>
   </table></div>
   <pre>{ "success": true, "message": "ok",
   "data": {
     "sectionId": "1-1", "courseName": "1코스", "courseType": "1", "sectionName": "1-1 구간",
-    "route": "임랑해수욕장 ~ 칠암항 ~ 일광해수욕장", "routeDetail": "임랑 - (2.5km/50분) - 칠암",
+    "route": "임랑해수욕장 ~ 칠암항 ~ 일광해수욕장",
+    "routeDetail": "임랑해수욕장 - (2.5km / 50분) - 칠암항 - (2.0km / 40분) - 부경대학교수산과학연구소",
+    "distanceKm": 11.36, "estimatedMinutes": 85,
     "difficulty": "하", "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101" } }</pre>
+  <p class="note"><code>routeDetail</code>의 거리·시간은 갈맷길 공공데이터 원문(도보 기준)입니다. 총 거리·예상시간은 <code>distanceKm</code>·<code>estimatedMinutes</code>를 사용하세요.</p>
   <p class="errors"><b>에러</b> — <code>404</code> 없는 구간</p>
 </section>
 

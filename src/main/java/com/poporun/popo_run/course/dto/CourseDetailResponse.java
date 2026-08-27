@@ -17,13 +17,17 @@ public record CourseDetailResponse(
         String route,
         @Schema(description = "구간 상세 (거리/시간)", example = "임랑 - (2.5km/50분) - 칠암")
         String routeDetail,
+        @Schema(description = "구간 총 거리 (km, 경로 좌표로 계산)", example = "11.36")
+        double distanceKm,
+        @Schema(description = "예상 소요시간 (분, 조깅 페이스 7분30초/km 기준)", example = "85")
+        int estimatedMinutes,
         @Schema(description = "난이도 (하/중/상)", example = "하")
         String difficulty,
         @Schema(description = "코스 이미지 URL", example = "https://.../tour0101.jpg")
         String imageUrl
 ) {
 
-    public static CourseDetailResponse from(Course course) {
+    public static CourseDetailResponse from(Course course, double distanceKm, int estimatedMinutes) {
         return new CourseDetailResponse(
                 course.getSectionId(),
                 course.getCourseName(),
@@ -31,6 +35,8 @@ public record CourseDetailResponse(
                 course.getSectionName(),
                 course.getRoute(),
                 course.getRouteDetail(),
+                distanceKm,
+                estimatedMinutes,
                 course.getDifficulty(),
                 course.getImageUrl());
     }
