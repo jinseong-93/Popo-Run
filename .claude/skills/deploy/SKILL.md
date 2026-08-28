@@ -11,6 +11,22 @@ description: EC2 운영 서버 재배포 — jar 빌드 → scp 전송 → syste
 
 1. `git status`로 미커밋 변경이 있는지 확인하고, 있으면 사용자에게 알린다 (배포되는 코드와 리포 상태가 다를 수 있음).
 2. 현재 브랜치를 확인해 사용자가 의도한 코드인지 알린다 (보통 develop).
+3. **`application-prod.yml`의 필수 키가 모두 있는지 확인한다.** 파일 존재 여부만으로는 부족하다 —
+   키가 빠져도 코드가 기본값(빈 문자열)을 쓰는 탓에 **서버는 정상 기동하고 헬스체크도 통과**한다.
+   빠진 키가 있으면 빌드하지 말고 사용자에게 알린다. (값은 절대 출력하지 않는다 — 키 이름만)
+
+```bash
+for k in '^spring:' '^[[:space:]]*url:' '^jwt:' '^[[:space:]]*secret:' \
+         '^galmaetgil:' '^[[:space:]]*service-key:' \
+         '^kakao:' '^[[:space:]]*rest-api-key:' '^[[:space:]]*client-secret:' \
+         '^[[:space:]]*redirect-uri:' '^[[:space:]]*withdraw-redirect-uri:' '^[[:space:]]*admin-key:'; do
+  grep -qE "$k" src/main/resources/application-prod.yml || echo "❌ 누락: $k"
+done
+```
+
+> **왜 넣었나 (2026-08-27):** 맥북의 `application-prod.yml`에 `kakao:` 블록이 통째로 없는 채로 빌드·배포돼
+> **회원 탈퇴 시 카카오 unlink와 웹 탈퇴 페이지가 조용히 깨졌다.** 기동·헬스체크는 모두 정상이라
+> 실제로 탈퇴를 눌러보기 전까지 아무도 몰랐다. 필요한 키 목록과 의미는 `docs/KAKAO_AUTH.md#환경변수` 참고.
 
 ## 절차
 
