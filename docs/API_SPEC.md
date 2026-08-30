@@ -747,14 +747,19 @@
 | `endedAt` | string | ✓ | 러닝 종료 시각 — `startedAt` 이후여야 함 |
 | `distanceMeters` | int | ✓ | 총 거리(m), 0 이상 |
 | `durationSeconds` | int | ✓ | 운동 시간(초), 1 이상 — 일시정지 제외 값이라 종료-시작 시각과 다를 수 있음 |
+| `cadenceSpm` | int | - | 평균 케이던스(spm, 분당 걸음 수), 1 이상. **생략 가능** — 측정하지 못했으면 안 보내면 된다 |
+| `splitPaces` | array | - | km별 페이스(초/km) 정수 배열, 최대 200개. **생략 가능** (아래 규칙 참고) |
 | `track` | array | - | 실제 달린 GPS 경로 `[{lat, lng}, ...]` (최대 50,000개). 생략 가능 |
 
 ```json
 { "sectionId": "2-2",
   "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
-  "distanceMeters": 5200, "durationSeconds": 2130,
+  "distanceMeters": 5200, "durationSeconds": 2130, "cadenceSpm": 168,
+  "splitPaces": [418, 405, 409, 412, 404, 410],
   "track": [ { "lat": 35.1537, "lng": 129.1185 }, { "lat": 35.1540, "lng": 129.1190 } ] }
 ```
+
+> **`splitPaces` 규칙** — 각 값은 **그 1km 구간의 페이스**입니다(누적 평균 아님). 배열 길이는 `ceil(distanceMeters / 1000)`이고, `distanceMeters`가 1km로 나누어떨어지지 않으면 **마지막 항목은 자투리 구간**의 환산 페이스입니다 (예: 5,200m → 6개, 마지막은 0.2km 구간). 시간 기준은 `durationSeconds`와 동일하게 **일시정지를 제외**합니다. 서버는 합계를 검증하지 않고 받은 값을 그대로 저장합니다.
 
 **응답 (`data`)**
 
@@ -791,6 +796,7 @@
 | `distanceMeters` | int | 총 거리(m) |
 | `durationSeconds` | int | 운동 시간(초) |
 | `paceSecondsPerKm` | int | 평균 페이스(초/km, 서버 계산) — **거리가 0이면 null** |
+| `cadenceSpm` | int | 평균 케이던스(spm) — **앱이 보내지 않았으면 null** |
 | `pointCount` | int | 저장된 경로 좌표 개수 (경로 미전송 시 0) |
 | `createdAt` | string | 기록 저장 시각 |
 
@@ -799,12 +805,12 @@
   "data": [
     { "runId": 2, "course": null,
       "startedAt": "2026-07-21T07:00:00", "endedAt": "2026-07-21T07:35:00",
-      "distanceMeters": 4100, "durationSeconds": 2050, "paceSecondsPerKm": 500,
+      "distanceMeters": 4100, "durationSeconds": 2050, "paceSecondsPerKm": 500, "cadenceSpm": null,
       "pointCount": 980, "createdAt": "2026-07-21T07:35:03" },
     { "runId": 1,
       "course": { "sectionId": "2-2", "courseName": "2코스", "sectionName": "2-2 구간" },
       "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
-      "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410,
+      "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410, "cadenceSpm": 168,
       "pointCount": 1240, "createdAt": "2026-07-20T08:10:05" } ] }
 ```
 
@@ -828,6 +834,7 @@
 
 | 필드 | 타입 | 설명 |
 |------|------|------|
+| `splitPaces` | array | km별 페이스(초/km) — **앱이 보내지 않았으면 `null`**. 1km를 못 채운 러닝은 빈 배열이 아니라 1개짜리 배열 |
 | `track` | array | 실제 달린 GPS 경로 `[{lat, lng}, ...]` — 저장하지 않았으면 빈 배열 |
 
 ```json
@@ -835,7 +842,8 @@
   "data": { "runId": 1,
     "course": { "sectionId": "2-2", "courseName": "2코스", "sectionName": "2-2 구간" },
     "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
-    "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410,
+    "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410, "cadenceSpm": 168,
+    "splitPaces": [418, 405, 409, 412, 404, 410],
     "pointCount": 2, "track": [ { "lat": 35.1537, "lng": 129.1185 }, { "lat": 35.1540, "lng": 129.1190 } ],
     "createdAt": "2026-07-20T08:10:05" } }
 ```

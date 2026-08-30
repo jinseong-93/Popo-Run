@@ -24,6 +24,12 @@ public record RunDetailResponse(
         int durationSeconds,
         @Schema(description = "평균 페이스(초/km) — 거리가 0이면 null", example = "410")
         Integer paceSecondsPerKm,
+        @Schema(description = "평균 케이던스(spm) — 앱이 보내지 않았으면 null", example = "168")
+        Integer cadenceSpm,
+        @Schema(description = "km별 페이스(초/km) — 각 값은 해당 1km 구간의 페이스. "
+                + "distanceMeters가 1km로 나누어떨어지지 않으면 마지막 항목은 자투리 구간. "
+                + "앱이 보내지 않았으면 null", example = "[418, 405, 409, 412, 404, 410]")
+        List<Integer> splitPaces,
         @Schema(description = "경로 좌표 개수", example = "1240")
         int pointCount,
         @Schema(description = "실제 달린 GPS 경로 좌표 — 저장하지 않았으면 빈 배열")
@@ -32,7 +38,8 @@ public record RunDetailResponse(
         LocalDateTime createdAt
 ) {
 
-    public static RunDetailResponse of(RunningRecord record, Course course, List<TrackPoint> track) {
+    public static RunDetailResponse of(RunningRecord record, Course course,
+                                       List<Integer> splitPaces, List<TrackPoint> track) {
         RunResponse summary = RunResponse.of(record, course);
         return new RunDetailResponse(
                 summary.runId(),
@@ -42,6 +49,8 @@ public record RunDetailResponse(
                 summary.distanceMeters(),
                 summary.durationSeconds(),
                 summary.paceSecondsPerKm(),
+                summary.cadenceSpm(),
+                splitPaces,
                 summary.pointCount(),
                 track,
                 summary.createdAt());

@@ -45,6 +45,8 @@ public class RunService {
                 .endedAt(request.endedAt())
                 .distanceMeters(request.distanceMeters())
                 .durationSeconds(request.durationSeconds())
+                .cadenceSpm(request.cadenceSpm())
+                .splitPacesJson(toJson(request.splitPaces()))
                 .pointCount(track == null ? 0 : track.size())
                 .trackJson(toJson(track))
                 .build());
@@ -75,7 +77,8 @@ public class RunService {
         Course course = record.getSectionId() == null
                 ? null
                 : courseRepository.findById(record.getSectionId()).orElse(null);
-        return RunDetailResponse.of(record, course, fromJson(record.getTrackJson()));
+        return RunDetailResponse.of(record, course,
+                splitPacesFromJson(record.getSplitPacesJson()), fromJson(record.getTrackJson()));
     }
 
     // 기록 삭제 — 내 기록이 아니거나 없으면 404
@@ -97,14 +100,26 @@ public class RunService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     }
 
-    private String toJson(List<TrackPoint> track) {
-        if (track == null || track.isEmpty()) {
+    private String toJson(List<?> values) {
+        if (values == null || values.isEmpty()) {
             return null;
         }
         try {
-            return objectMapper.writeValueAsString(track);
+            return objectMapper.writeValueAsString(values);
         } catch (JsonProcessingException e) {
-            throw new IllegalStateException("경로 좌표 직렬화 실패", e);
+            throw new IllegalStateException("러닝 기록 JSON 직렬화 실패", e);
+        }
+    }
+
+    // 안 보낸 경우(null)와 1km를 못 채운 경우(빈 배열)는 뜻이 달라, 없으면 빈 배열이 아니라 null로 둔다
+    private List<Integer> splitPacesFromJson(String splitPacesJson) {
+        if (splitPacesJson == null) {
+            return null;
+        }
+        try {
+            return objectMapper.readValue(splitPacesJson, new TypeReference<List<Integer>>() {});
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("km별 페이스 역직렬화 실패", e);
         }
     }
 
