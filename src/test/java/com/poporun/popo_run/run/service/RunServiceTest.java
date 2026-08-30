@@ -61,11 +61,31 @@ class RunServiceTest {
     }
 
     private RunCreateRequest request(String sectionId, List<TrackPoint> track) {
-        return new RunCreateRequest(sectionId, STARTED, ENDED, 5200, 2130, track);
+        return request(sectionId, track, null);
+    }
+
+    private RunCreateRequest request(String sectionId, List<TrackPoint> track, Integer cadenceSpm) {
+        return request(sectionId, track, cadenceSpm, null);
+    }
+
+    private RunCreateRequest request(String sectionId, List<TrackPoint> track,
+                                     Integer cadenceSpm, List<Integer> splitPaces) {
+        return new RunCreateRequest(sectionId, STARTED, ENDED, 5200, 2130, cadenceSpm, splitPaces, track);
     }
 
     private RunningRecord record(Long userId, String sectionId, String trackJson) {
+        return record(userId, sectionId, trackJson, null);
+    }
+
+    private RunningRecord record(Long userId, String sectionId, String trackJson, Integer cadenceSpm) {
+        return record(userId, sectionId, trackJson, cadenceSpm, null);
+    }
+
+    private RunningRecord record(Long userId, String sectionId, String trackJson,
+                                 Integer cadenceSpm, String splitPacesJson) {
         return RunningRecord.builder()
+                .cadenceSpm(cadenceSpm)
+                .splitPacesJson(splitPacesJson)
                 .userId(userId)
                 .sectionId(sectionId)
                 .startedAt(STARTED)
@@ -139,6 +159,87 @@ class RunServiceTest {
         verify(runningRecordRepository).save(captor.capture());
         assertEquals(2, captor.getValue().getPointCount());
         assertTrue(captor.getValue().getTrackJson().contains("35.1537"));
+    }
+
+    // 케이던스는 기기·권한에 따라 측정이 안 될 수 있어 선택 값이다 — 보내면 그대로, 없으면 null.
+    @Test
+    void 케이던스를_보내면_그대로_저장된다() {
+        when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
+        stubSaveReturnsId(1L);
+
+        runService.createRun(1L, request("2-2", null, 168));
+
+        ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
+        verify(runningRecordRepository).save(captor.capture());
+        assertEquals(168, captor.getValue().getCadenceSpm());
+    }
+
+    @Test
+    void 케이던스를_안_보내면_null로_저장된다() {
+        when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
+        stubSaveReturnsId(1L);
+
+        runService.createRun(1L, request("2-2", null));
+
+        ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
+        verify(runningRecordRepository).save(captor.capture());
+        assertNull(captor.getValue().getCadenceSpm());
+    }
+
+    @Test
+    void 기록_상세는_케이던스를_그대로_돌려준다() {
+        when(runningRecordRepository.findByIdAndUserId(10L, 1L))
+                .thenReturn(Optional.of(record(1L, null, null, 168)));
+
+        RunDetailResponse response = runService.getRun(1L, 10L);
+
+        assertEquals(168, response.cadenceSpm());
+    }
+
+    // 5.2km를 뛰면 온전한 1km 5개 + 자투리 0.2km 1개 = 6개. 마지막 항목도 단위는 초/km(환산값)다.
+    @Test
+    void km별_페이스를_보내면_JSON으로_저장된다() {
+        when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
+        stubSaveReturnsId(1L);
+
+        runService.createRun(1L, request("2-2", null, null, List.of(418, 405, 409, 412, 404, 410)));
+
+        ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
+        verify(runningRecordRepository).save(captor.capture());
+        assertEquals("[418,405,409,412,404,410]", captor.getValue().getSplitPacesJson());
+    }
+
+    @Test
+    void km별_페이스를_안_보내면_null로_저장된다() {
+        when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
+        stubSaveReturnsId(1L);
+
+        runService.createRun(1L, request("2-2", null));
+
+        ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
+        verify(runningRecordRepository).save(captor.capture());
+        assertNull(captor.getValue().getSplitPacesJson());
+    }
+
+    @Test
+    void 기록_상세는_km별_페이스를_배열로_돌려준다() {
+        when(runningRecordRepository.findByIdAndUserId(10L, 1L))
+                .thenReturn(Optional.of(record(1L, null, null, null, "[418,405,409,412,404,410]")));
+
+        RunDetailResponse response = runService.getRun(1L, 10L);
+
+        assertEquals(List.of(418, 405, 409, 412, 404, 410), response.splitPaces());
+    }
+
+    // 안 보낸 경우(null)와 1km를 못 채운 경우(빈 배열)는 앱에서 구분해야 하므로 null을 빈 배열로 바꾸지 않는다
+    @Test
+    void km별_페이스가_없는_기록의_상세는_null을_반환한다() {
+        when(runningRecordRepository.findByIdAndUserId(10L, 1L))
+                .thenReturn(Optional.of(record(1L, null, null)));
+
+        RunDetailResponse response = runService.getRun(1L, 10L);
+
+        assertNull(response.splitPaces());
     }
 
     @Test

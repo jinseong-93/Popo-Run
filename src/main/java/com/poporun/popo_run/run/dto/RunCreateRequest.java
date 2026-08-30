@@ -34,6 +34,18 @@ public record RunCreateRequest(
         @Positive(message = "durationSeconds는 1 이상이어야 합니다.")
         Integer durationSeconds,
 
+        @Schema(description = "평균 케이던스(spm, 분당 걸음 수) — 측정하지 못했으면 생략", example = "168")
+        @Positive(message = "cadenceSpm은 1 이상이어야 합니다.")
+        Integer cadenceSpm,
+
+        @Schema(description = "km별 페이스(초/km) 배열 — 각 값은 해당 1km 구간의 페이스(누적 평균 아님). "
+                + "배열 길이는 ceil(distanceMeters/1000)이고, distanceMeters가 1km로 나누어떨어지지 않으면 "
+                + "마지막 항목은 자투리 구간의 환산 페이스다. 시간 기준은 durationSeconds와 동일(일시정지 제외). "
+                + "측정하지 못했으면 생략",
+                example = "[418, 405, 409, 412, 404, 410]")
+        @Size(max = 200, message = "splitPaces는 최대 200개까지 허용됩니다.")
+        List<@Positive(message = "splitPaces의 각 값은 1 이상이어야 합니다.") Integer> splitPaces,
+
         @Schema(description = "실제 달린 GPS 경로 좌표 배열 (선택)")
         @Size(max = 50000, message = "경로 좌표는 최대 50,000개까지 허용됩니다.")
         List<@Valid TrackPoint> track

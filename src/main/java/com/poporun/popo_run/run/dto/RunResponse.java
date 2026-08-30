@@ -22,6 +22,8 @@ public record RunResponse(
         int durationSeconds,
         @Schema(description = "평균 페이스(초/km) — 거리가 0이면 null", example = "410")
         Integer paceSecondsPerKm,
+        @Schema(description = "평균 케이던스(spm) — 앱이 보내지 않았으면 null", example = "168")
+        Integer cadenceSpm,
         @Schema(description = "저장된 경로 좌표 개수", example = "1240")
         int pointCount,
         @Schema(description = "기록 저장 시각", example = "2026-07-20T08:10:05")
@@ -37,6 +39,7 @@ public record RunResponse(
                 record.getDistanceMeters(),
                 record.getDurationSeconds(),
                 calcPaceSecondsPerKm(record.getDistanceMeters(), record.getDurationSeconds()),
+                record.getCadenceSpm(),
                 record.getPointCount(),
                 record.getCreatedAt());
     }

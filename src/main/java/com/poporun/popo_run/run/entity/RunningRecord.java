@@ -47,6 +47,14 @@ public class RunningRecord {
     @Column(nullable = false)
     private int durationSeconds;
 
+    // 평균 케이던스(spm) — 앱이 안 보내면 null
+    @Column(name = "cadence_spm")
+    private Integer cadenceSpm;
+
+    // km별 페이스(초/km) JSON — "[418,405,409,412,404,410]". 앱이 안 보내면 null
+    @Column(columnDefinition = "TEXT")
+    private String splitPacesJson;
+
     @Column(nullable = false)
     private int pointCount;
 
@@ -59,13 +67,16 @@ public class RunningRecord {
 
     @Builder
     public RunningRecord(Long userId, String sectionId, LocalDateTime startedAt, LocalDateTime endedAt,
-                         int distanceMeters, int durationSeconds, int pointCount, String trackJson) {
+                         int distanceMeters, int durationSeconds, Integer cadenceSpm,
+                         String splitPacesJson, int pointCount, String trackJson) {
         this.userId = userId;
         this.sectionId = sectionId;
         this.startedAt = startedAt;
         this.endedAt = endedAt;
         this.distanceMeters = distanceMeters;
         this.durationSeconds = durationSeconds;
+        this.cadenceSpm = cadenceSpm;
+        this.splitPacesJson = splitPacesJson;
         this.pointCount = pointCount;
         this.trackJson = trackJson;
     }
