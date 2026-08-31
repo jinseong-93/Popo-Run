@@ -53,7 +53,7 @@ public class AuthService {
             }
             user = User.builder()
                     .kakaoId(kakaoUser.id())
-                    .nickname(kakaoUser.nickname() != null ? kakaoUser.nickname() : generateDefaultNickname())
+                    .nickname(availableNickname(kakaoUser.nickname()))
                     .email(kakaoUser.email())
                     .profileImage(kakaoUser.profileImageUrl())
                     .build();
@@ -134,9 +134,27 @@ public class AuthService {
         return new LoginResponse(jwt, user.getId(), user.getNickname(), isNewUser);
     }
 
-    // 예: 포포러너3847 (1000~9999)
-    private String generateDefaultNickname() {
-        return DEFAULT_NICKNAME_PREFIX + ThreadLocalRandom.current().nextInt(1000, 10000);
+    /**
+     * 가입에 쓸 닉네임을 정한다. 카카오 닉네임을 그대로 쓰되, <b>이미 쓰는 사람이 있으면 숫자를 붙여 비켜간다.</b>
+     *
+     * <p>닉네임이 유니크해진 뒤로는 흔한 이름(예: 홍길동)으로 두 번째 가입자가 막힐 수 있는데,
+     * 가입을 실패시킬 일은 아니다. 보정된 닉네임은 온보딩에서 사용자가 바꾸면 된다.
+     */
+    private String availableNickname(String kakaoNickname) {
+        String base = (kakaoNickname == null || kakaoNickname.isBlank())
+                ? DEFAULT_NICKNAME_PREFIX
+                : kakaoNickname.trim();
+        if (!DEFAULT_NICKNAME_PREFIX.equals(base) && !userRepository.existsByNickname(base)) {
+            return base;
+        }
+        // 난수가 겹칠 수 있어 몇 번 다시 뽑는다. 그래도 못 구하면 회원번호로 확실히 유일하게 만든다.
+        for (int i = 0; i < 10; i++) {
+            String candidate = base + ThreadLocalRandom.current().nextInt(1000, 10000);
+            if (!userRepository.existsByNickname(candidate)) {
+                return candidate;
+            }
+        }
+        return base + System.nanoTime();
     }
 
 }

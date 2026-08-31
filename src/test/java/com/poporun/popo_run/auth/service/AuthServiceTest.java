@@ -126,6 +126,46 @@ class AuthServiceTest {
         assertTrue(response.nickname().matches("포포러너\\d{4}"));
     }
 
+    // 닉네임이 유니크해진 뒤로는 흔한 이름이 겹칠 수 있는데, 가입을 막을 일은 아니라 숫자를 붙여 비켜간다
+    @Test
+    void 카카오_닉네임이_이미_쓰이고_있으면_숫자를_붙여_가입시킨다() {
+        when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
+        when(userRepository.existsByNickname("홍길동")).thenReturn(true);
+        when(userRepository.existsByNickname(argThat(n -> n.matches("홍길동\\d{4}")))).thenReturn(false);
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User saved = inv.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 1L);
+            return saved;
+        });
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
+
+        LoginResponse response = authService.kakaoLogin(
+                new KakaoLoginRequest("kakao-token", consents(false)));
+
+        assertTrue(response.isNewUser());
+        assertTrue(response.nickname().matches("홍길동\\d{4}"),
+                "겹치는 닉네임은 숫자를 붙여 비켜가야 한다: " + response.nickname());
+    }
+
+    @Test
+    void 카카오_닉네임이_비어있지_않고_안_겹치면_그대로_쓴다() {
+        when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
+        when(userRepository.existsByNickname("홍길동")).thenReturn(false);
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User saved = inv.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 1L);
+            return saved;
+        });
+        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
+
+        LoginResponse response = authService.kakaoLogin(
+                new KakaoLoginRequest("kakao-token", consents(false)));
+
+        assertEquals("홍길동", response.nickname());
+    }
+
     @Test
     void 기존_유저는_재로그인_처리되고_isNewUser가_false다() {
         when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());

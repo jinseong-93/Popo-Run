@@ -9,6 +9,7 @@ import com.poporun.popo_run.run.repository.RunningRecordRepository;
 import com.poporun.popo_run.stamp.repository.UserStampRepository;
 import com.poporun.popo_run.user.dto.DeviceResponse;
 import com.poporun.popo_run.user.dto.DeviceUpdateRequest;
+import com.poporun.popo_run.user.dto.NicknameCheckResponse;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
 import com.poporun.popo_run.user.entity.Device;
@@ -61,14 +62,42 @@ public class UserService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     }
 
+    /**
+     * 닉네임을 쓸 수 있는지 확인한다 (온보딩·프로필 수정 화면의 중복 확인 버튼용).
+     *
+     * <p>확인과 저장 사이에 남이 가져갈 수 있으므로 <b>이 결과만 믿으면 안 된다</b> —
+     * 실제 방어는 {@code updateMe}의 검사와 DB 유니크 제약이다. 이건 UX용이다.
+     */
+    @Transactional(readOnly = true)
+    public NicknameCheckResponse checkNickname(Long userId, String nickname) {
+        if (nickname == null || nickname.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+        String trimmed = nickname.trim();
+        // 지금 내가 쓰는 닉네임을 그대로 확인하면 "사용 가능"이어야 한다 (수정 화면에서 안 바꾸는 경우)
+        boolean available = !userRepository.existsByNicknameAndIdNot(trimmed, userId);
+        return new NicknameCheckResponse(trimmed, available);
+    }
+
     @Transactional
     public UserMeResponse updateMe(Long userId, UserUpdateRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        requireNicknameAvailable(userId, request.nickname());
         user.updateProfile(request.name(), request.email(), request.nickname());
         user.updateMarketingConsent(request.marketingAgreed());
         user.updateCourseDeviationAlert(request.courseDeviationAlert());
         return UserMeResponse.from(user);
+    }
+
+    // 닉네임을 보냈고 남이 이미 쓰고 있으면 409. 안 보냈으면(null·공백) 변경 대상이 아니라 통과.
+    private void requireNicknameAvailable(Long userId, String nickname) {
+        if (nickname == null || nickname.isBlank()) {
+            return;
+        }
+        if (userRepository.existsByNicknameAndIdNot(nickname.trim(), userId)) {
+            throw new BusinessException(ErrorCode.DUPLICATE_NICKNAME);
+        }
     }
 
     /**
