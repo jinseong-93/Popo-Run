@@ -48,3 +48,7 @@ aws:
   region: ap-northeast-2
   s3:
     bucket: runimages
+
+# 행정안전부 생활_목욕장업 (부산 목욕탕·찜질방 적재, 인증키는 galmaetgil.service-key 재사용)
+bath:
+  base-url: https://apis.data.go.kr/1741000/public_baths

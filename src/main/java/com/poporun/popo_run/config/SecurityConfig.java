@@ -37,6 +37,7 @@ public class SecurityConfig {
                         .requestMatchers("/health", "/auth/**", "/courses", "/courses/**").permitAll()
                         .requestMatchers("/facilities", "/facilities/**").permitAll()
                         .requestMatchers("/pharmacies", "/pharmacies/**").permitAll()
+                        .requestMatchers("/baths", "/baths/**").permitAll()
                         .requestMatchers("/wellness", "/wellness/**").permitAll()
                         .requestMatchers("/restaurants", "/restaurants/**").permitAll()
                         .requestMatchers("/weather", "/weather/**").permitAll()
