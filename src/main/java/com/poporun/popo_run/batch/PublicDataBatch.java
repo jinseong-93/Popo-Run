@@ -5,6 +5,7 @@ import com.poporun.popo_run.course.service.CourseService;
 import com.poporun.popo_run.facility.repository.ParkingRepository;
 import com.poporun.popo_run.facility.repository.RestroomRepository;
 import com.poporun.popo_run.facility.service.FacilityService;
+import com.poporun.popo_run.stamp.service.StampService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -20,6 +21,7 @@ public class PublicDataBatch implements ApplicationRunner {
 
     private final CourseService courseService;
     private final FacilityService facilityService;
+    private final StampService stampService;
     private final CourseRepository courseRepository;
     private final RestroomRepository restroomRepository;
     private final ParkingRepository parkingRepository;
@@ -36,6 +38,8 @@ public class PublicDataBatch implements ApplicationRunner {
         if (parkingRepository.count() == 0) {
             refreshQuietly("주차장", facilityService::refreshParkings);
         }
+        // 코스가 이미 있어도 스탬프 마스터는 비어 있을 수 있어(기능 배포 직후) 항상 동기화한다. 멱등이라 안전.
+        refreshQuietly("스탬프", stampService::syncCompletionStamps);
     }
 
     // 매일 오전 5시(KST) 공공데이터 갱신. 서버 시간대가 UTC라 zone 명시 필수.
@@ -45,6 +49,8 @@ public class PublicDataBatch implements ApplicationRunner {
         refreshQuietly("코스", courseService::refreshCourses);
         refreshQuietly("화장실", facilityService::refreshRestrooms);
         refreshQuietly("주차장", facilityService::refreshParkings);
+        // 코스가 늘면 완주 스탬프도 따라 늘어야 하므로 코스 갱신 뒤에 이어서 돌린다
+        refreshQuietly("스탬프", stampService::syncCompletionStamps);
     }
 
     // 한쪽 갱신 실패가 다른 쪽/앱 기동을 막지 않도록 격리

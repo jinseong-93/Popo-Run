@@ -8,6 +8,6 @@ public enum NotificationType {
 
     NOTICE,   // 공지사항 등록
     EVENT,    // 이벤트 등록
-    STAMP,    // 스탬프 획득 (스탬프 기능 구현 시 생성 로직 연결)
+    STAMP,    // 스탬프 획득
     SIGNUP    // 회원가입 완료
 }

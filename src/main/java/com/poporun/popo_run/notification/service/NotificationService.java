@@ -84,6 +84,17 @@ public class NotificationService {
                 .build());
     }
 
+    // 스탬프 획득 알림 — 딴 본인에게 1건
+    @Transactional
+    public void notifyStamp(Long userId, String stampName) {
+        notificationRepository.save(Notification.builder()
+                .userId(userId)
+                .type(NotificationType.STAMP)
+                .title("새 스탬프를 획득했습니다")
+                .body(stampName)
+                .build());
+    }
+
     /**
      * 공지·이벤트가 게시될 때 전 회원에게 알림을 만든다.
      *

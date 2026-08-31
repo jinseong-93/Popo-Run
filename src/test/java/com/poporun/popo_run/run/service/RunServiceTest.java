@@ -12,6 +12,9 @@ import com.poporun.popo_run.run.dto.RunResponse;
 import com.poporun.popo_run.run.dto.TrackPoint;
 import com.poporun.popo_run.run.entity.RunningRecord;
 import com.poporun.popo_run.run.repository.RunningRecordRepository;
+import com.poporun.popo_run.stamp.dto.StampResponse;
+import com.poporun.popo_run.stamp.entity.StampType;
+import com.poporun.popo_run.stamp.service.StampService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -42,6 +46,9 @@ class RunServiceTest {
     @Mock
     private CourseRepository courseRepository;
 
+    @Mock
+    private StampService stampService;
+
     private RunService runService;
 
     private static final LocalDateTime STARTED = LocalDateTime.of(2026, 7, 20, 7, 30);
@@ -49,7 +56,7 @@ class RunServiceTest {
 
     @BeforeEach
     void setUp() {
-        runService = new RunService(runningRecordRepository, courseRepository, new ObjectMapper());
+        runService = new RunService(runningRecordRepository, courseRepository, stampService, new ObjectMapper());
     }
 
     private Course course(String sectionId) {
@@ -70,7 +77,11 @@ class RunServiceTest {
 
     private RunCreateRequest request(String sectionId, List<TrackPoint> track,
                                      Integer cadenceSpm, List<Integer> splitPaces) {
-        return new RunCreateRequest(sectionId, STARTED, ENDED, 5200, 2130, cadenceSpm, splitPaces, track);
+        return new RunCreateRequest(sectionId, STARTED, ENDED, 5200, 2130, cadenceSpm, splitPaces, null, track);
+    }
+
+    private RunCreateRequest completedRequest(String sectionId) {
+        return new RunCreateRequest(sectionId, STARTED, ENDED, 5200, 2130, null, null, true, null);
     }
 
     private RunningRecord record(Long userId, String sectionId, String trackJson) {
@@ -121,6 +132,59 @@ class RunServiceTest {
         assertEquals("2-2", saved.getSectionId());
         assertEquals(5200, saved.getDistanceMeters());
         assertEquals(0, saved.getPointCount());
+    }
+
+    @Test
+    void 완주로_저장하면_스탬프를_지급하고_응답에_담는다() {
+        when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
+        stubSaveReturnsId(42L);
+        StampResponse stamp = new StampResponse(5L, StampType.COMPLETION, "2-2",
+                "2-2 구간 완주", "2코스", null, true, LocalDateTime.of(2026, 8, 31, 9, 12));
+        when(stampService.awardForRun(1L, "2-2", 42L)).thenReturn(List.of(stamp));
+
+        RunCreateResponse response = runService.createRun(1L, completedRequest("2-2"));
+
+        ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
+        verify(runningRecordRepository).save(captor.capture());
+        assertTrue(captor.getValue().isCompleted());
+        assertEquals(1, response.newStamps().size());
+        assertEquals("2-2 구간 완주", response.newStamps().get(0).name());
+    }
+
+    // 이미 가진 스탬프뿐이면 지급할 게 없다 — 빈 배열이지 null이 아니다
+    @Test
+    void 새로_딴_스탬프가_없으면_빈_배열을_반환한다() {
+        when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
+        stubSaveReturnsId(42L);
+        when(stampService.awardForRun(1L, "2-2", 42L)).thenReturn(List.of());
+
+        RunCreateResponse response = runService.createRun(1L, completedRequest("2-2"));
+
+        assertTrue(response.newStamps().isEmpty());
+    }
+
+    @Test
+    void 완주가_아니면_스탬프를_지급하지_않는다() {
+        when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
+        stubSaveReturnsId(42L);
+
+        RunCreateResponse response = runService.createRun(1L, request("2-2", null));
+
+        ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
+        verify(runningRecordRepository).save(captor.capture());
+        assertFalse(captor.getValue().isCompleted());
+        verify(stampService, never()).awardForRun(any(), any(), any());
+        assertTrue(response.newStamps().isEmpty());
+    }
+
+    // 자유 러닝은 완주할 구간 자체가 없다 — completed를 보내도 무시한다
+    @Test
+    void 자유_러닝은_완주로_보내도_스탬프를_지급하지_않는다() {
+        stubSaveReturnsId(7L);
+
+        runService.createRun(1L, completedRequest(null));
+
+        verify(stampService, never()).awardForRun(any(), any(), any());
     }
 
     @Test

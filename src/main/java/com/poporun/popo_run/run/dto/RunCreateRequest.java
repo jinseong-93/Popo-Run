@@ -46,6 +46,12 @@ public record RunCreateRequest(
         @Size(max = 200, message = "splitPaces는 최대 200개까지 허용됩니다.")
         List<@Positive(message = "splitPaces의 각 값은 1 이상이어야 합니다.") Integer> splitPaces,
 
+        @Schema(description = "구간을 끝까지 완주했는지 — true면 해당 구간의 완주 스탬프가 지급된다. "
+                + "서버는 거리로 완주를 추측하지 않으므로 코스 진행도를 아는 앱이 판단해서 보낸다. "
+                + "sectionId가 없는 자유 러닝이면 무시된다. 보내지 않으면 미완주로 본다",
+                example = "true")
+        Boolean completed,
+
         @Schema(description = "실제 달린 GPS 경로 좌표 배열 (선택)")
         @Size(max = 50000, message = "경로 좌표는 최대 50,000개까지 허용됩니다.")
         List<@Valid TrackPoint> track
