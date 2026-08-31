@@ -6,11 +6,15 @@ import com.poporun.popo_run.common.s3.ImageS3Uploader;
 import com.poporun.popo_run.common.exception.ErrorCode;
 import com.poporun.popo_run.favorite.repository.CourseFavoriteRepository;
 import com.poporun.popo_run.run.repository.RunningRecordRepository;
+import com.poporun.popo_run.user.dto.DeviceResponse;
+import com.poporun.popo_run.user.dto.DeviceUpdateRequest;
 import com.poporun.popo_run.user.dto.NicknameCheckResponse;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
 import com.poporun.popo_run.user.dto.UserWithdrawRequest;
 import com.poporun.popo_run.user.dto.WithdrawalReasonResponse;
+import com.poporun.popo_run.user.entity.Device;
+import com.poporun.popo_run.user.entity.DeviceOs;
 import com.poporun.popo_run.user.entity.User;
 import com.poporun.popo_run.user.entity.WithdrawalFeedback;
 import com.poporun.popo_run.user.entity.WithdrawalReason;
@@ -92,6 +96,52 @@ class UserServiceTest {
                 .build();
         ReflectionTestUtils.setField(user, "id", 1L);
         return user;
+    }
+
+    // ── 디바이스 (푸시용) ────────────────────────────────────
+
+    @Test
+    void 디바이스가_없으면_새로_등록한다() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user()));
+        when(deviceRepository.findByUserId(1L)).thenReturn(Optional.empty());
+        when(deviceRepository.save(any(Device.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        DeviceResponse response = userService.updateDevice(1L,
+                new DeviceUpdateRequest("fcm-token", DeviceOs.ANDROID));
+
+        ArgumentCaptor<Device> captor = ArgumentCaptor.forClass(Device.class);
+        verify(deviceRepository).save(captor.capture());
+        assertEquals("fcm-token", captor.getValue().getToken());
+        assertEquals(DeviceOs.ANDROID, captor.getValue().getOs());
+        assertTrue(response.created());
+    }
+
+    // 행을 새로 만들지 않고 기존 행을 갱신한다 (회원당 한 대만 보관)
+    @Test
+    void 디바이스가_있으면_토큰과_OS를_갱신한다() {
+        User user = user();
+        Device device = Device.builder().user(user).token("old-token").os(DeviceOs.ANDROID).build();
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(deviceRepository.findByUserId(1L)).thenReturn(Optional.of(device));
+
+        DeviceResponse response = userService.updateDevice(1L,
+                new DeviceUpdateRequest("new-token", DeviceOs.IOS));
+
+        assertEquals("new-token", device.getToken());
+        assertEquals(DeviceOs.IOS, device.getOs());
+        assertFalse(response.created());
+        verify(deviceRepository, never()).save(any(Device.class));
+    }
+
+    @Test
+    void 없는_회원의_디바이스를_갱신하면_404다() {
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+
+        BusinessException e = assertThrows(BusinessException.class, () -> userService.updateDevice(99L,
+                new DeviceUpdateRequest("fcm-token", DeviceOs.ANDROID)));
+
+        assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+        verify(deviceRepository, never()).save(any(Device.class));
     }
 
     // ── 닉네임 중복 ──────────────────────────────────────────

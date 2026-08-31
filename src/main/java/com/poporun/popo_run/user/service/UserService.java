@@ -7,9 +7,12 @@ import com.poporun.popo_run.favorite.repository.CourseFavoriteRepository;
 import com.poporun.popo_run.notification.repository.NotificationRepository;
 import com.poporun.popo_run.run.repository.RunningRecordRepository;
 import com.poporun.popo_run.stamp.repository.UserStampRepository;
+import com.poporun.popo_run.user.dto.DeviceResponse;
+import com.poporun.popo_run.user.dto.DeviceUpdateRequest;
 import com.poporun.popo_run.user.dto.NicknameCheckResponse;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
+import com.poporun.popo_run.user.entity.Device;
 import com.poporun.popo_run.user.entity.User;
 import com.poporun.popo_run.user.dto.UserWithdrawRequest;
 import com.poporun.popo_run.user.dto.WithdrawalReasonResponse;
@@ -95,6 +98,32 @@ public class UserService {
         if (userRepository.existsByNicknameAndIdNot(nickname.trim(), userId)) {
             throw new BusinessException(ErrorCode.DUPLICATE_NICKNAME);
         }
+    }
+
+    /**
+     * 푸시 알림용 디바이스 정보를 등록하거나 갱신한다 (없으면 insert, 있으면 update).
+     *
+     * <p>회원당 한 대만 보관한다 — 마지막으로 등록한 기기로 푸시를 보낸다. 여러 기기를 동시에
+     * 지원하려면 토큰 단위로 행을 나눠야 하는데, 지금은 그럴 요구가 없다.
+     *
+     * <p>FCM 토큰은 앱 재설치·데이터 삭제·장기 미사용으로 <b>수시로 바뀐다</b>. 앱은 토큰이
+     * 재발급될 때마다 이 API를 불러야 죽은 토큰으로 푸시를 보내지 않는다.
+     */
+    @Transactional
+    public DeviceResponse updateDevice(Long userId, DeviceUpdateRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        Device device = deviceRepository.findByUserId(userId).orElse(null);
+        if (device == null) {
+            Device saved = deviceRepository.save(Device.builder()
+                    .user(user)
+                    .token(request.deviceToken())
+                    .os(request.deviceOs())
+                    .build());
+            return DeviceResponse.of(saved, true);
+        }
+        device.updateToken(request.deviceToken(), request.deviceOs());
+        return DeviceResponse.of(device, false);
     }
 
     @Transactional

@@ -75,7 +75,11 @@
 | `GET /users/me` | 내 정보 조회 | JWT |
 | `PATCH /users/me` | 내 정보 수정 (온보딩 기본정보 입력 · 마이페이지 수정 공용) | JWT |
 | `POST /users/me/profile-image` | 프로필 이미지 업로드 (S3 저장 후 URL 교체) | JWT |
+<<<<<<< HEAD
+| `PUT /users/me/device` | 푸시용 디바이스 정보 등록/갱신 (upsert) | JWT |
+=======
 | `GET /users/nickname/check` | 닉네임 중복 확인 | JWT |
+>>>>>>> origin/develop
 | `GET /users/withdrawal-reasons` | 탈퇴 사유 목록 (코드 + 화면 문구) | JWT |
 | `DELETE /users/me` | 회원 탈퇴 (계정·관련 데이터 완전 삭제, **사유 필수**) | JWT |
 
@@ -211,8 +215,8 @@
 |------|------|------|------|
 | `accessToken` | string | ✓ | 카카오에서 발급받은 액세스 토큰 |
 | `consents` | object | △ | 약관 동의. **신규 가입 시 필수**, 기존 회원이면 무시 |
-| `deviceToken` | string | - | 푸시 알림용 디바이스 토큰(FCM/APNs). 없으면 디바이스 저장 생략 |
-| `deviceOs` | string | - | 디바이스 OS (`ANDROID` \| `IOS`) |
+
+> 📌 **디바이스 정보(`deviceToken`·`deviceOs`)는 이 API에서 빠졌습니다.** 푸시용 디바이스 등록은 별도 API [`PUT /users/me/device`](#put-usersmedevice)를 쓰세요.
 
 **`consents` 객체**
 
@@ -225,8 +229,7 @@
 
 ```json
 { "accessToken": "카카오 액세스 토큰",
-  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false },
-  "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }
+  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false } }
 ```
 
 > **동의 흐름** — 앱은 두 가지 방식 중 편한 쪽을 쓰면 됩니다.
@@ -498,6 +501,46 @@
 > 참고: 가입(`POST /auth/kakao`) 시에는 카카오 닉네임이 이미 쓰이고 있으면 **숫자를 붙여 자동으로 비켜갑니다**(예: `홍길동` → `홍길동3847`). 가입은 실패하지 않으며, 온보딩에서 사용자가 바꾸면 됩니다.
 
 - 에러: `400`(닉네임 미입력·공백), `401`(미인증)
+
+### PUT /users/me/device
+
+| 항목 | 값 |
+|------|-----|
+| URL | `PUT /users/me/device` |
+| 인증 | JWT (`Authorization: Bearer {JWT}`) |
+| 설명 | 푸시 알림용 디바이스 토큰을 저장. **없으면 등록하고 있으면 갱신**(upsert) |
+
+**요청 (Body)**
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `deviceToken` | string | ✓ | 푸시 디바이스 토큰(FCM 등), 최대 255자 |
+| `deviceOs` | string | ✓ | 디바이스 OS — `ANDROID` \| `IOS` |
+
+```json
+{ "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }
+```
+
+**응답 (`data`)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `deviceOs` | string | 저장된 디바이스 OS |
+| `created` | boolean | 이번 요청으로 **새로 등록**됐으면 `true`, 기존 정보를 갱신했으면 `false` |
+
+```json
+{ "success": true, "message": "ok", "data": { "deviceOs": "ANDROID", "created": true } }
+```
+
+> **언제 호출해야 하나** — FCM 토큰은 **앱 재설치·앱 데이터 삭제·장기 미사용**으로 수시로 바뀝니다. **토큰이 재발급될 때마다 이 API를 호출**해 주세요. 로그인 시에만 갱신하면 JWT가 살아 있는 동안 토큰이 바뀌어도 서버가 모르게 되어, 죽은 토큰으로 푸시를 보내게 됩니다.
+>
+> **회원당 한 대만 보관합니다.** 마지막으로 등록한 기기가 푸시 대상이 되며, 다른 기기에서 등록하면 이전 기기는 대상에서 빠집니다.
+>
+> ⚠️ **서버는 아직 푸시를 보내지 않습니다.** 토큰을 저장만 하고 있고, 발송 연동(FCM)은 미구현입니다. 현재 알림은 인앱 조회(`GET /notifications`)로만 제공됩니다.
+>
+> 응답에 **토큰을 되돌려주지 않습니다** — 앱이 이미 가진 값이라 노출할 이유가 없습니다.
+
+- 에러: `400`(`deviceToken`·`deviceOs` 누락), `401`(미인증), `404`(유저 없음)
 
 ### POST /users/me/profile-image
 
@@ -1812,4 +1855,8 @@
 | 2026-08 | 약국(Pharmacy) API 추가 — `GET /pharmacies/courses/{sectionId}`. 국립중앙의료원 전국 약국정보 조회서비스에서 **부산 1,709곳을 DB 적재**(매일 배치), 구간 매칭은 주차장과 같은 **출발/도착점 2km** 기준. 원본이 WGS84 좌표를 그대로 줘 변환이 없고, **요일별 영업시간**을 함께 반환. 행정안전부 약국 데이터도 검토했으나 좌표가 EPSG:5174라 변환이 필요하고 영업시간이 없어 배제 |
 | 2026-08 | 목욕장(Bath) API 추가 — `GET /baths/courses/{sectionId}`. 행정안전부 생활_목욕장업에서 **부산 영업중 640곳을 DB 적재**(매일 배치), 2km 구간 매칭은 약국·주차장과 동일. 원본 좌표가 EPSG:5174라 **적재 시 WGS84로 변환**해 저장한다 — 부산 약국 318곳을 행안부(TM)·국립중앙의료원(WGS84) 양쪽에서 받아 대조해 오차 중앙값 4.2m로 검증. **영업시간은 원본에 없어 제공하지 않는다** |
 | 2026-08 | 스탬프를 **반복 획득**으로 변경 — 완주할 때마다 다시 획득하고, 재획득 시 `count`(획득 횟수)가 올라가며 `acquiredAt`이 최신으로 갱신된다(스탬프북을 `구간 완주 · 5회 · 8/30`으로 그리기 위함). `POST /runs` 응답 필드명 **`newStamps` → `acquiredStamps`**(최초 획득분만 담던 필드가 매번 담기게 되어 이름이 어긋남). `GET /stamps`·저장 응답에 `count` 추가 |
+<<<<<<< HEAD
+| 2026-08 | 푸시용 디바이스 정보를 로그인에서 분리 — `POST /auth/kakao`의 `deviceToken`·`deviceOs`를 **제거**하고 `PUT /users/me/device`(upsert) 신설. FCM 토큰은 앱 재설치·장기 미사용으로 수시로 바뀌는데 로그인 때만 갱신하면 JWT가 살아 있는 동안 죽은 토큰이 남는다. 앱은 **토큰이 재발급될 때마다** 이 API를 호출해야 한다 |
+=======
 | 2026-08 | 닉네임 **중복 불가**로 변경 — `GET /users/nickname/check` 신설(확인 버튼용), `PATCH /users/me`에 중복 검사 추가(중복이면 **409**), `users.nickname`에 DB 유니크 제약. 대소문자는 DB 콜레이션(`utf8mb4_unicode_ci`)이 구분하지 않고 앞뒤 공백은 제거해 저장한다. 가입 시 카카오 닉네임이 겹치면 **숫자를 붙여 자동으로 비켜간다**(가입은 실패시키지 않음) |
+>>>>>>> origin/develop
