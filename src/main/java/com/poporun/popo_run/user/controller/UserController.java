@@ -1,6 +1,8 @@
 package com.poporun.popo_run.user.controller;
 
 import com.poporun.popo_run.common.response.ApiResponse;
+import com.poporun.popo_run.user.dto.DeviceResponse;
+import com.poporun.popo_run.user.dto.DeviceUpdateRequest;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
 import com.poporun.popo_run.user.dto.UserWithdrawRequest;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -56,6 +59,17 @@ public class UserController {
     public ApiResponse<UserMeResponse> updateProfileImage(@AuthenticationPrincipal Long userId,
                                                           @RequestPart("image") MultipartFile image) {
         return ApiResponse.ok(userService.updateProfileImage(userId, image));
+    }
+
+    @Operation(summary = "디바이스 정보 등록/갱신",
+            description = "푸시 알림용 디바이스 토큰을 저장합니다. **없으면 등록하고 있으면 갱신**합니다(upsert). "
+                    + "회원당 한 대만 보관하므로 마지막으로 등록한 기기가 푸시 대상이 됩니다.\n\n"
+                    + "FCM 토큰은 앱 재설치·데이터 삭제·장기 미사용으로 수시로 바뀌므로, "
+                    + "**앱은 토큰이 재발급될 때마다 이 API를 호출**해야 합니다. 로그인 시에만 갱신하면 죽은 토큰이 남습니다.")
+    @PutMapping("/me/device")
+    public ApiResponse<DeviceResponse> updateDevice(@AuthenticationPrincipal Long userId,
+                                                    @Valid @RequestBody DeviceUpdateRequest request) {
+        return ApiResponse.ok(userService.updateDevice(userId, request));
     }
 
     @Operation(summary = "탈퇴 사유 목록",

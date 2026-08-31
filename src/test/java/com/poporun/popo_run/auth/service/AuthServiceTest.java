@@ -10,8 +10,6 @@ import com.poporun.popo_run.auth.dto.LoginResponse;
 import com.poporun.popo_run.auth.jwt.JwtProvider;
 import com.poporun.popo_run.common.exception.BusinessException;
 import com.poporun.popo_run.common.exception.ErrorCode;
-import com.poporun.popo_run.user.entity.Device;
-import com.poporun.popo_run.user.entity.DeviceOs;
 import com.poporun.popo_run.user.entity.User;
 import com.poporun.popo_run.user.entity.UserRole;
 import com.poporun.popo_run.user.entity.WithdrawnUser;
@@ -40,6 +38,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -98,7 +97,7 @@ class AuthServiceTest {
         when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
         LoginResponse response = authService.kakaoLogin(
-                new KakaoLoginRequest("kakao-token", consents(false), null, null));
+                new KakaoLoginRequest("kakao-token", consents(false)));
 
         assertTrue(response.isNewUser());
         assertEquals(1L, response.userId());
@@ -122,7 +121,7 @@ class AuthServiceTest {
         when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
         LoginResponse response = authService.kakaoLogin(
-                new KakaoLoginRequest("kakao-token", consents(false), null, null));
+                new KakaoLoginRequest("kakao-token", consents(false)));
 
         assertTrue(response.nickname().matches("포포러너\\d{4}"));
     }
@@ -134,27 +133,23 @@ class AuthServiceTest {
         when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
         LoginResponse response = authService.kakaoLogin(
-                new KakaoLoginRequest("kakao-token", consents(false), null, null));
+                new KakaoLoginRequest("kakao-token", consents(false)));
 
         assertFalse(response.isNewUser());
         assertEquals(1L, response.userId());
         verify(userRepository, never()).save(any(User.class));
     }
 
+    // 디바이스 정보는 로그인에서 분리돼 PUT /users/me/device로 옮겼다 (UserServiceTest에서 검증)
     @Test
-    void 디바이스_토큰이_있으면_기존_디바이스를_갱신한다() {
-        User user = existingUser();
-        Device device = Device.builder().user(user).token("old-token").os(DeviceOs.ANDROID).build();
+    void 로그인은_디바이스를_건드리지_않는다() {
         when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
-        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.of(user));
-        when(deviceRepository.findByUserId(1L)).thenReturn(Optional.of(device));
+        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.of(existingUser()));
         when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
-        authService.kakaoLogin(new KakaoLoginRequest("kakao-token", consents(false), "new-token", DeviceOs.IOS));
+        authService.kakaoLogin(new KakaoLoginRequest("kakao-token", consents(false)));
 
-        assertEquals("new-token", device.getToken());
-        assertEquals(DeviceOs.IOS, device.getOs());
-        verify(deviceRepository, never()).save(any(Device.class));
+        verifyNoInteractions(deviceRepository);
     }
 
     @Test
@@ -201,7 +196,7 @@ class AuthServiceTest {
         });
         when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
-        authService.kakaoLogin(new KakaoLoginRequest("kakao-token", consents(false), null, null));
+        authService.kakaoLogin(new KakaoLoginRequest("kakao-token", consents(false)));
 
         verify(userRepository).save(argThat(saved ->
                 saved.getTermsAgreedAt() != null
@@ -221,7 +216,7 @@ class AuthServiceTest {
         });
         when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
-        authService.kakaoLogin(new KakaoLoginRequest("kakao-token", consents(true), null, null));
+        authService.kakaoLogin(new KakaoLoginRequest("kakao-token", consents(true)));
 
         verify(userRepository).save(argThat(saved -> saved.getMarketingAgreedAt() != null));
     }
@@ -232,7 +227,7 @@ class AuthServiceTest {
         when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
 
         BusinessException e = assertThrows(BusinessException.class,
-                () -> authService.kakaoLogin(new KakaoLoginRequest("kakao-token", null, null, null)));
+                () -> authService.kakaoLogin(new KakaoLoginRequest("kakao-token", null)));
 
         assertEquals(ErrorCode.CONSENT_REQUIRED, e.getErrorCode());
         verify(userRepository, never()).save(any(User.class));
@@ -245,7 +240,7 @@ class AuthServiceTest {
         when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
         LoginResponse response = authService.kakaoLogin(
-                new KakaoLoginRequest("kakao-token", null, null, null));
+                new KakaoLoginRequest("kakao-token", null));
 
         assertEquals("our-jwt", response.accessToken());
         verify(userRepository, never()).save(any(User.class));
@@ -359,7 +354,7 @@ class AuthServiceTest {
                 .thenReturn(Optional.of(WithdrawnUser.of(KAKAO_ID, LocalDateTime.now().minusDays(3))));
 
         BusinessException e = assertThrows(BusinessException.class,
-                () -> authService.kakaoLogin(new KakaoLoginRequest("kakao-token", consents(false), null, null)));
+                () -> authService.kakaoLogin(new KakaoLoginRequest("kakao-token", consents(false))));
 
         assertEquals(ErrorCode.REJOIN_BLOCKED, e.getErrorCode());
         verify(userRepository, never()).save(any(User.class));
@@ -375,7 +370,7 @@ class AuthServiceTest {
         when(jwtProvider.createToken(any(), any())).thenReturn("our-jwt");
 
         LoginResponse response = authService.kakaoLogin(
-                new KakaoLoginRequest("kakao-token", consents(false), null, null));
+                new KakaoLoginRequest("kakao-token", consents(false)));
 
         assertTrue(response.isNewUser());
         verify(userRepository).save(any(User.class));
@@ -392,7 +387,7 @@ class AuthServiceTest {
 
         // consents 없이(=원래라면 CONSENT_REQUIRED) 호출해도 재가입 차단이 먼저 나와야 한다
         BusinessException e = assertThrows(BusinessException.class,
-                () -> authService.kakaoLogin(new KakaoLoginRequest("kakao-token", null, null, null)));
+                () -> authService.kakaoLogin(new KakaoLoginRequest("kakao-token", null)));
 
         assertEquals(ErrorCode.REJOIN_BLOCKED, e.getErrorCode());
     }
@@ -409,7 +404,7 @@ class AuthServiceTest {
         when(jwtProvider.createToken(any(), any())).thenReturn("our-jwt");
 
         LoginResponse response = authService.kakaoLogin(
-                new KakaoLoginRequest("kakao-token", consents(false), null, null));
+                new KakaoLoginRequest("kakao-token", consents(false)));
 
         assertTrue(response.isNewUser());
         verify(userRepository).save(any(User.class));
@@ -423,7 +418,7 @@ class AuthServiceTest {
         when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
 
         LoginResponse response = authService.kakaoLogin(
-                new KakaoLoginRequest("kakao-token", null, null, null));
+                new KakaoLoginRequest("kakao-token", null));
 
         assertEquals("our-jwt", response.accessToken());
         verify(withdrawnUserRepository, never()).findById(any());
@@ -474,7 +469,7 @@ class AuthServiceTest {
                 .thenThrow(new BusinessException(ErrorCode.INVALID_KAKAO_TOKEN));
 
         BusinessException e = assertThrows(BusinessException.class,
-                () -> authService.kakaoLogin(new KakaoLoginRequest("bad-token", consents(false), null, null)));
+                () -> authService.kakaoLogin(new KakaoLoginRequest("bad-token", consents(false))));
 
         assertEquals(ErrorCode.INVALID_KAKAO_TOKEN, e.getErrorCode());
     }

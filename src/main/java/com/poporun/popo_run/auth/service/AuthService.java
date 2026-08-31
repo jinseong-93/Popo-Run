@@ -9,10 +9,7 @@ import com.poporun.popo_run.auth.jwt.JwtProvider;
 import com.poporun.popo_run.common.exception.BusinessException;
 import com.poporun.popo_run.common.exception.ErrorCode;
 import com.poporun.popo_run.notification.service.NotificationService;
-import com.poporun.popo_run.user.entity.Device;
-import com.poporun.popo_run.user.entity.DeviceOs;
 import com.poporun.popo_run.user.entity.User;
-import com.poporun.popo_run.user.repository.DeviceRepository;
 import com.poporun.popo_run.user.repository.UserRepository;
 import com.poporun.popo_run.user.repository.WithdrawnUserRepository;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +33,6 @@ public class AuthService {
     private final KakaoApiClient kakaoApiClient;
     private final KakaoOAuthClient kakaoOAuthClient;
     private final UserRepository userRepository;
-    private final DeviceRepository deviceRepository;
     private final WithdrawnUserRepository withdrawnUserRepository;
     private final NotificationService notificationService;
     private final JwtProvider jwtProvider;
@@ -67,10 +63,6 @@ public class AuthService {
         } else {
             user = userRepository.findByKakaoId(kakaoUser.id()).get();
             user.updateLastLogin();
-        }
-
-        if (request.deviceToken() != null && request.deviceOs() != null) {
-            upsertDevice(user, request.deviceToken(), request.deviceOs());
         }
 
         String jwt = jwtProvider.createToken(user.getId(), user.getRole());
@@ -147,14 +139,4 @@ public class AuthService {
         return DEFAULT_NICKNAME_PREFIX + ThreadLocalRandom.current().nextInt(1000, 10000);
     }
 
-    private void upsertDevice(User user, String token, DeviceOs os) {
-        deviceRepository.findByUserId(user.getId())
-                .ifPresentOrElse(
-                        device -> device.updateToken(token, os),
-                        () -> deviceRepository.save(Device.builder()
-                                .user(user)
-                                .token(token)
-                                .os(os)
-                                .build()));
-    }
 }

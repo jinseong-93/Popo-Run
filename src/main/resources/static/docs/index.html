@@ -226,6 +226,7 @@
     <a class="nav-item" href="#users-me-get"><span class="m get">GET</span><span class="p">/users/me</span></a>
     <a class="nav-item" href="#users-me-patch"><span class="m patch">PATCH</span><span class="p">/users/me</span></a>
     <a class="nav-item" href="#users-profile-image"><span class="m post">POST</span><span class="p">/users/me/profile-image</span></a>
+    <a class="nav-item" href="#users-device"><span class="m patch">PUT</span><span class="p">/users/me/device</span></a>
     <a class="nav-item" href="#users-withdrawal-reasons"><span class="m get">GET</span><span class="p">/users/withdrawal-reasons</span></a>
     <a class="nav-item" href="#users-delete"><span class="m del">DEL</span><span class="p">/users/me</span></a>
   </div>
@@ -319,9 +320,8 @@
     <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
     <tr><td class="f">accessToken</td><td class="t">string</td><td class="req">✓</td><td>카카오에서 발급받은 액세스 토큰</td></tr>
     <tr><td class="f">consents</td><td class="t">object</td><td class="req">△</td><td>약관 동의. <b>신규 가입 시 필수</b>, 기존 회원이면 무시</td></tr>
-    <tr><td class="f">deviceToken</td><td class="t">string</td><td class="req">–</td><td>푸시 알림용 디바이스 토큰(FCM/APNs). 없으면 디바이스 저장 생략</td></tr>
-    <tr><td class="f">deviceOs</td><td class="t">string</td><td class="req">–</td><td>디바이스 OS (<code>ANDROID</code> | <code>IOS</code>)</td></tr>
   </table></div>
+  <p class="note">📌 <b>디바이스 정보(<code>deviceToken</code>·<code>deviceOs</code>)는 이 API에서 빠졌습니다.</b> 푸시용 디바이스 등록은 별도 API <a href="#users-device"><code>PUT /users/me/device</code></a>를 쓰세요.</p>
   <h4 class="sec">consents 객체</h4>
   <div class="tblwrap"><table>
     <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
@@ -331,8 +331,7 @@
     <tr><td class="f">marketing</td><td class="t">boolean</td><td class="req">–</td><td>마케팅 정보 수신 동의 (선택). 가입 후 <code>PATCH /users/me</code>로 변경 가능</td></tr>
   </table></div>
   <pre>{ "accessToken": "카카오 액세스 토큰",
-  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false },
-  "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }</pre>
+  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false } }</pre>
   <div class="callout"><b>동의 흐름</b> — 둘 중 편한 쪽을 쓰세요. ① 로그인 전에 동의 화면을 띄우고 <code>consents</code>를 함께 전송(권장 — 왕복 1회). ② <code>consents</code> 없이 호출 → 신규 가입이면 <code>400</code>(<code>필수 약관에 동의해야 가입할 수 있습니다.</code>) → 동의 화면을 띄우고 <code>consents</code>를 담아 재요청. <b>기존 회원은 <code>consents</code> 없이 호출해도 정상 로그인</b>됩니다.</div>
   <h4 class="sec">응답 data</h4>
   <div class="tblwrap"><table>
@@ -441,6 +440,30 @@
   "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
             "profileImage": "https://k.kakaocdn.net/.../profile.jpg", "marketingAgreed": true } }</pre>
   <p class="errors"><b>에러</b> — <code>400</code> 이메일 형식·길이 검증 실패 · <code>401</code> 미인증 · <code>404</code> 유저 없음</p>
+</section>
+
+<section class="ep" id="users-device">
+  <div class="ep-head"><span class="m patch">PUT</span><span class="path">/users/me/device</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">푸시 알림용 디바이스 토큰을 저장합니다. <b>없으면 등록하고 있으면 갱신</b>합니다(upsert).</p>
+  <h4 class="sec">요청 Body</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">deviceToken</td><td class="t">string</td><td class="req">✓</td><td>푸시 디바이스 토큰(FCM 등), 최대 255자</td></tr>
+    <tr><td class="f">deviceOs</td><td class="t">string</td><td class="req">✓</td><td>디바이스 OS — <code>ANDROID</code> | <code>IOS</code></td></tr>
+  </table></div>
+  <pre>{ "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }</pre>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">deviceOs</td><td class="t">string</td><td>저장된 디바이스 OS</td></tr>
+    <tr><td class="f">created</td><td class="t">boolean</td><td>이번 요청으로 <b>새로 등록</b>됐으면 <code>true</code>, 기존 정보를 갱신했으면 <code>false</code></td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok", "data": { "deviceOs": "ANDROID", "created": true } }</pre>
+  <div class="callout"><b>언제 호출해야 하나</b> — FCM 토큰은 <b>앱 재설치·앱 데이터 삭제·장기 미사용</b>으로 수시로 바뀝니다. <b>토큰이 재발급될 때마다 이 API를 호출</b>해 주세요. 로그인 시에만 갱신하면 JWT가 살아 있는 동안 토큰이 바뀌어도 서버가 모르게 되어, 죽은 토큰으로 푸시를 보내게 됩니다.</div>
+  <p class="note"><b>회원당 한 대만 보관합니다.</b> 마지막으로 등록한 기기가 푸시 대상이 되며, 다른 기기에서 등록하면 이전 기기는 대상에서 빠집니다.<br><br>
+  ⚠️ <b>서버는 아직 푸시를 보내지 않습니다.</b> 토큰을 저장만 하고 있고 발송 연동(FCM)은 미구현입니다. 현재 알림은 인앱 조회(<code>GET /notifications</code>)로만 제공됩니다.<br><br>
+  응답에 <b>토큰을 되돌려주지 않습니다</b> — 앱이 이미 가진 값이라 노출할 이유가 없습니다.</p>
+  <p class="errors"><b>에러</b> — <code>400</code> <code>deviceToken</code>·<code>deviceOs</code> 누락 · <code>401</code> 미인증 · <code>404</code> 유저 없음</p>
 </section>
 
 <section class="ep" id="users-profile-image">
