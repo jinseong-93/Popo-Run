@@ -33,8 +33,8 @@ public class RunController {
             description = "러닝 종료 시 결과를 저장합니다. sectionId가 있으면 갈맷길 구간 러닝(없는 구간이면 404), "
                     + "없으면 자유 러닝으로 저장됩니다. track(실제 달린 GPS 경로)은 선택입니다. "
                     + "요약 수치는 앱이 가진 값으로 그리므로 되돌려주지 않고, runId와 "
-                    + "이 러닝으로 새로 획득한 스탬프(newStamps)만 반환합니다. "
-                    + "completed=true면 해당 구간의 완주 스탬프가 지급되며, 이미 가진 스탬프는 응답에 담기지 않습니다.")
+                    + "이 러닝으로 획득한 스탬프(acquiredStamps)만 반환합니다. "
+                    + "completed=true면 완주 스탬프가 지급되며, 같은 구간을 다시 완주하면 획득 횟수(count)가 올라갑니다.")
     @PostMapping
     public ApiResponse<RunCreateResponse> createRun(@AuthenticationPrincipal Long userId,
                                                     @Valid @RequestBody RunCreateRequest request) {

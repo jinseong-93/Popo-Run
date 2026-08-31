@@ -753,7 +753,7 @@
 |------|-----|
 | URL | `POST /runs` |
 | 인증 | JWT (`Authorization: Bearer {JWT}`) |
-| 설명 | 러닝 종료 시 결과 저장. 요약 수치는 앱이 러닝 중 가지고 있던 값으로 그리므로 되돌려주지 않고, **`runId`와 이 러닝으로 새로 딴 스탬프(`newStamps`)**만 반환 |
+| 설명 | 러닝 종료 시 결과 저장. 요약 수치는 앱이 러닝 중 가지고 있던 값으로 그리므로 되돌려주지 않고, **`runId`와 이 러닝으로 획득한 스탬프(`acquiredStamps`)**만 반환 |
 
 **요청 (Body)**
 
@@ -787,19 +787,22 @@
 | 필드 | 타입 | 설명 |
 |------|------|------|
 | `runId` | long | 저장된 기록 ID (상세 조회·삭제에 사용) |
-| `newStamps` | array | 이 러닝으로 **새로 획득한** 스탬프 — 딴 게 없으면 **빈 배열**(`null` 아님). 항목 구조는 [`GET /stamps`](#get-stamps)와 동일 |
+| `acquiredStamps` | array | 이 러닝으로 **획득한** 스탬프 — 획득한 게 없으면 **빈 배열**(`null` 아님). 항목 구조는 [`GET /stamps`](#get-stamps)와 동일 |
 
 ```json
 { "success": true, "message": "ok",
   "data": {
     "runId": 1,
-    "newStamps": [
+    "acquiredStamps": [
       { "stampId": 5, "type": "COMPLETION", "sectionId": "2-2", "name": "2-2 구간 완주",
-        "description": "2코스", "imageUrl": null, "acquired": true, "acquiredAt": "2026-08-31T09:12:00" }
+        "description": "2코스", "imageUrl": null, "acquired": true,
+        "count": 5, "acquiredAt": "2026-08-31T09:12:00" }
     ] } }
 ```
 
-> **`newStamps`는 최초 획득분만 담습니다.** 같은 구간을 다시 완주하면 스탬프가 새로 생기지 않으므로 빈 배열입니다 — 완료 화면은 "방금 딴 것"만 축하해 주면 되고, **보유 목록은 `GET /stamps`**에서 조회하세요. 지금은 완주 스탬프뿐이라 최대 1개지만, 다른 종류가 추가되면 한 러닝에서 여러 개가 나올 수 있어 배열입니다.
+> **완주할 때마다 획득합니다.** 같은 구간을 다시 완주해도 스탬프를 또 받으며, 이때 **`count`(획득 횟수)가 올라가고 `acquiredAt`이 최신으로 갱신**됩니다. 응답의 `count`는 **이번 획득까지 반영된 값**이라, 완료 화면에서 "2-2 구간 완주 · 5회"로 바로 보여줄 수 있습니다.
+>
+> 지금은 완주 스탬프뿐이라 최대 1개지만, 다른 종류가 추가되면 한 러닝에서 여러 개가 나올 수 있어 배열입니다.
 
 - 에러: `400`(필수값 누락·음수·종료가 시작보다 이르면·좌표 5만 개 초과), `401`(미인증), `404`(없는 구간)
 
@@ -904,7 +907,7 @@
 
 > 갈맷길 구간을 완주하면 그 구간의 **완주 스탬프**를 받습니다. 스탬프는 **러닝 저장(`POST /runs`)의 `completed: true`로 지급**되며, 이 도메인은 조회만 담당합니다.
 >
-> 구간마다 완주 스탬프가 1개씩 있고(구간 수만큼), 같은 구간을 여러 번 완주해도 **한 번만** 지급됩니다. 획득 시 `STAMP` 알림이 1건 생깁니다.
+> 구간마다 완주 스탬프가 1개씩 있고(구간 수만큼), **완주할 때마다 다시 획득**합니다. 재획득하면 새 스탬프가 생기는 게 아니라 **`count`(획득 횟수)가 올라가고 `acquiredAt`이 최신으로 갱신**됩니다 — 스탬프북을 `1-1 구간 완주 · 5회 · 2026. 8. 30.` 형태로 그리기 위한 구조입니다. 획득할 때마다 `STAMP` 알림이 1건 생깁니다.
 >
 > 스탬프 종류(`type`)는 지금 `COMPLETION`(구간 완주) 하나입니다. 다른 기준의 스탬프가 추가되면 `type`이 늘어나므로, 앱은 **모르는 `type`을 만나도 깨지지 않게** 처리해 주세요.
 
@@ -927,17 +930,22 @@
 | `description` | string | 설명 (완주 스탬프는 코스명, 없으면 `null`) |
 | `imageUrl` | string | 뱃지 이미지 URL — **아직 없어서 `null`** |
 | `acquired` | boolean | 내가 획득했는지 |
-| `acquiredAt` | string | 획득 시각 — **미획득이면 `null`** |
+| `count` | int | **획득 횟수** — 미획득이면 `0`. 같은 구간을 다시 완주하면 올라감 |
+| `acquiredAt` | string | **가장 최근** 획득 시각 — 미획득이면 `null` |
 
 ```json
 { "success": true, "message": "ok",
   "data": [
     { "stampId": 1, "type": "COMPLETION", "sectionId": "1-1", "name": "1-1 구간 완주",
-      "description": "1코스", "imageUrl": null, "acquired": true, "acquiredAt": "2026-08-31T09:12:00" },
+      "description": "1코스", "imageUrl": null, "acquired": true,
+      "count": 5, "acquiredAt": "2026-08-30T09:12:00" },
     { "stampId": 2, "type": "COMPLETION", "sectionId": "1-2", "name": "1-2 구간 완주",
-      "description": "1코스", "imageUrl": null, "acquired": false, "acquiredAt": null }
+      "description": "1코스", "imageUrl": null, "acquired": false,
+      "count": 0, "acquiredAt": null }
   ] }
 ```
+
+> `acquiredAt`은 **최초가 아니라 최근** 획득 시각입니다. 개별 획득 시점은 따로 저장하지 않습니다 — 필요해지면 러닝 기록(`GET /runs`)으로 되짚을 수 있습니다.
 
 - 에러: `401`(미인증)
 
@@ -1765,3 +1773,4 @@
 | 2026-08 | 스탬프(Stamp) API 추가 — 갈맷길 구간 완주 스탬프. `POST /runs`에 `completed`를 받아(앱이 완주를 판단해 전달, 서버는 거리로 추측하지 않음) 저장 시 지급하고, 같은 응답의 `newStamps`로 **최초 획득분만** 돌려준다. 보유 목록은 `GET /stamps`(전체 + 획득 여부). `stamp`(마스터)·`user_stamp`(획득 이력) 테이블 신설 — 획득 이력이 구간이 아니라 **스탬프 ID를 참조**해, 다른 종류의 스탬프가 추가돼도 이력 테이블은 그대로 쓴다 |
 | 2026-08 | 약국(Pharmacy) API 추가 — `GET /pharmacies/courses/{sectionId}`. 국립중앙의료원 전국 약국정보 조회서비스에서 **부산 1,709곳을 DB 적재**(매일 배치), 구간 매칭은 주차장과 같은 **출발/도착점 2km** 기준. 원본이 WGS84 좌표를 그대로 줘 변환이 없고, **요일별 영업시간**을 함께 반환. 행정안전부 약국 데이터도 검토했으나 좌표가 EPSG:5174라 변환이 필요하고 영업시간이 없어 배제 |
 | 2026-08 | 목욕장(Bath) API 추가 — `GET /baths/courses/{sectionId}`. 행정안전부 생활_목욕장업에서 **부산 영업중 640곳을 DB 적재**(매일 배치), 2km 구간 매칭은 약국·주차장과 동일. 원본 좌표가 EPSG:5174라 **적재 시 WGS84로 변환**해 저장한다 — 부산 약국 318곳을 행안부(TM)·국립중앙의료원(WGS84) 양쪽에서 받아 대조해 오차 중앙값 4.2m로 검증. **영업시간은 원본에 없어 제공하지 않는다** |
+| 2026-08 | 스탬프를 **반복 획득**으로 변경 — 완주할 때마다 다시 획득하고, 재획득 시 `count`(획득 횟수)가 올라가며 `acquiredAt`이 최신으로 갱신된다(스탬프북을 `구간 완주 · 5회 · 8/30`으로 그리기 위함). `POST /runs` 응답 필드명 **`newStamps` → `acquiredStamps`**(최초 획득분만 담던 필드가 매번 담기게 되어 이름이 어긋남). `GET /stamps`·저장 응답에 `count` 추가 |

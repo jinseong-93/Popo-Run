@@ -17,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -120,10 +122,10 @@ class StampServiceTest {
     // ── 지급 ─────────────────────────────────────────────────
 
     @Test
-    void 완주하면_스탬프를_주고_알림을_만들고_획득분을_반환한다() {
+    void 첫_완주면_횟수_1로_행을_만들고_알림을_보낸다() {
         when(stampRepository.findByCode("COMPLETION:2-2"))
                 .thenReturn(Optional.of(completionStamp(5L, "2-2")));
-        when(userStampRepository.existsByUserIdAndStampId(1L, 5L)).thenReturn(false);
+        when(userStampRepository.findByUserIdAndStampId(1L, 5L)).thenReturn(Optional.empty());
         when(userStampRepository.save(any(UserStamp.class))).thenAnswer(inv -> inv.getArgument(0));
 
         List<StampResponse> awarded = stampService.awardForRun(1L, "2-2", 42L);
@@ -133,27 +135,35 @@ class StampServiceTest {
         assertEquals(1L, captor.getValue().getUserId());
         assertEquals(5L, captor.getValue().getStampId());
         assertEquals(42L, captor.getValue().getRunId());
-        verify(notificationService).notifyStamp(1L, "2-2 구간 완주");
+        assertEquals(1, captor.getValue().getCount());
+        verify(notificationService).notifyStamp(1L, "2-2 구간 완주", 1);
 
         assertEquals(1, awarded.size());
-        assertEquals(5L, awarded.get(0).stampId());
-        assertEquals("2-2 구간 완주", awarded.get(0).name());
+        assertEquals(1, awarded.get(0).count());
         assertTrue(awarded.get(0).acquired());
     }
 
-    // 같은 구간을 두 번 완주해도 스탬프는 하나다. 두 번째부터는 응답에도 담기지 않는다
-    // — 완료 화면은 "방금 딴 것"만 보여주고, 보유 목록은 스탬프북에서 본다.
+    // 같은 구간을 다시 완주하면 행을 늘리지 않고 횟수를 올린다
     @Test
-    void 이미_가진_스탬프는_다시_주지도_반환하지도_않는다() {
+    void 재완주하면_횟수가_올라가고_최근_획득_정보가_갱신된다() {
+        UserStamp existing = UserStamp.builder().userId(1L).stampId(5L).runId(42L).build();
+        ReflectionTestUtils.setField(existing, "acquiredAt", LocalDateTime.of(2026, 8, 1, 9, 0));
         when(stampRepository.findByCode("COMPLETION:2-2"))
                 .thenReturn(Optional.of(completionStamp(5L, "2-2")));
-        when(userStampRepository.existsByUserIdAndStampId(1L, 5L)).thenReturn(true);
+        when(userStampRepository.findByUserIdAndStampId(1L, 5L)).thenReturn(Optional.of(existing));
 
-        List<StampResponse> awarded = stampService.awardForRun(1L, "2-2", 42L);
+        List<StampResponse> awarded = stampService.awardForRun(1L, "2-2", 99L);
 
-        assertTrue(awarded.isEmpty());
+        // 행을 새로 만들지 않는다
         verify(userStampRepository, never()).save(any());
-        verify(notificationService, never()).notifyStamp(anyLong(), anyString());
+        assertEquals(2, existing.getCount());
+        assertEquals(99L, existing.getRunId());
+        assertTrue(existing.getAcquiredAt().isAfter(LocalDateTime.of(2026, 8, 1, 9, 0)));
+        verify(notificationService).notifyStamp(1L, "2-2 구간 완주", 2);
+
+        // 재획득도 응답에 담긴다
+        assertEquals(1, awarded.size());
+        assertEquals(2, awarded.get(0).count());
     }
 
     // 마스터 동기화 전에 완주가 들어와도 러닝 저장까지 실패시키지는 않는다
@@ -165,7 +175,7 @@ class StampServiceTest {
 
         assertTrue(awarded.isEmpty());
         verify(userStampRepository, never()).save(any());
-        verify(notificationService, never()).notifyStamp(anyLong(), anyString());
+        verify(notificationService, never()).notifyStamp(anyLong(), anyString(), anyInt());
     }
 
     // ── 조회 ─────────────────────────────────────────────────
@@ -184,7 +194,10 @@ class StampServiceTest {
         assertEquals(2, stamps.size());
         assertTrue(stamps.get(0).acquired());
         assertEquals("1-1", stamps.get(0).sectionId());
+        assertEquals(1, stamps.get(0).count());
+        // 미획득은 0회 · 획득일 없음으로 내려간다 (화면에서 "미획득"으로 그릴 근거)
         assertFalse(stamps.get(1).acquired());
+        assertEquals(0, stamps.get(1).count());
         assertNull(stamps.get(1).acquiredAt());
     }
 }

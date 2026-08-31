@@ -56,11 +56,11 @@ public class RunService {
                 .pointCount(track == null ? 0 : track.size())
                 .trackJson(toJson(track))
                 .build());
-        // 구간을 완주했다면 그 구간의 완주 스탬프를 지급한다. 자유 러닝(course == null)은 대상이 아니다.
-        List<StampResponse> newStamps = (completed && course != null)
+        // 구간을 완주했다면 완주 스탬프를 지급한다(재완주면 횟수가 올라간다). 자유 러닝은 대상이 아니다.
+        List<StampResponse> acquiredStamps = (completed && course != null)
                 ? stampService.awardForRun(userId, course.getSectionId(), saved.getId())
                 : List.of();
-        return new RunCreateResponse(saved.getId(), newStamps);
+        return new RunCreateResponse(saved.getId(), acquiredStamps);
     }
 
     // 내 기록 목록 (최신 시작 시각순, 경로 좌표 제외)

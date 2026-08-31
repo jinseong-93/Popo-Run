@@ -84,14 +84,14 @@ public class NotificationService {
                 .build());
     }
 
-    // 스탬프 획득 알림 — 딴 본인에게 1건
+    // 스탬프 획득 알림 — 딴 본인에게 1건. 재획득도 알리므로 몇 회째인지 함께 보여준다
     @Transactional
-    public void notifyStamp(Long userId, String stampName) {
+    public void notifyStamp(Long userId, String stampName, int count) {
         notificationRepository.save(Notification.builder()
                 .userId(userId)
                 .type(NotificationType.STAMP)
-                .title("새 스탬프를 획득했습니다")
-                .body(stampName)
+                .title(count == 1 ? "새 스탬프를 획득했습니다" : "스탬프를 다시 획득했습니다")
+                .body(stampName + " · " + count + "회")
                 .build());
     }
 
