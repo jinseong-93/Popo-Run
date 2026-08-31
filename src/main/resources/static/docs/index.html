@@ -254,6 +254,9 @@
   <div class="nav-group"><div class="gtitle">약국</div>
     <a class="nav-item" href="#pharmacies-courses"><span class="m get">GET</span><span class="p">/pharmacies/courses/{sectionId}</span></a>
   </div>
+  <div class="nav-group"><div class="gtitle">목욕장</div>
+    <a class="nav-item" href="#baths-courses"><span class="m get">GET</span><span class="p">/baths/courses/{sectionId}</span></a>
+  </div>
   <div class="nav-group"><div class="gtitle">웰니스</div>
     <a class="nav-item" href="#wellness-courses"><span class="m get">GET</span><span class="p">/wellness/courses/{sectionId}</span></a>
     <a class="nav-item" href="#wellness-detail"><span class="m get">GET</span><span class="p">/wellness/{contentId}</span></a>
@@ -888,6 +891,43 @@
   <p class="note">⚠️ <b><code>businessHours</code>에 없는 요일은 "휴무"가 아니라 "정보 없음"입니다.</b> 원본이 휴무를 명시하지 않고 필드를 그냥 비워 보내기 때문에 둘을 구분할 수 없습니다. 화면에는 "정보 없음"으로 표시하고 <b>"영업 안 함"으로 단정하지 마세요</b> — 실제로 여는 약국인데 닫혔다고 안내하면 헛걸음이 됩니다.<br><br>
   참고: 부산 1,709곳 중 평일 시간 보유율은 99%, 토요일 94%지만 <b>일요일 19% · 공휴일 24%</b>입니다.</p>
   <p class="errors"><b>에러</b> — 없음. 없는 구간을 넣어도 <code>404</code>가 아니라 <b>빈 배열</b>입니다(편의시설과 동일)</p>
+</section>
+
+<!-- ═══════════ 목욕장 ═══════════ -->
+<h2 class="domain" id="d-bath">🛁 목욕장 (Bath)</h2>
+<p class="domain-note">행정안전부 생활_목욕장업(대중목욕탕·찜질방·사우나)에서 <b>부산 영업중 업소를 DB에 적재</b>해 서빙합니다(매일 배치 갱신). "러닝 후 회복" 용도입니다.<br><br>
+원본 좌표가 <b>EPSG:5174</b>(Bessel 중부원점TM)라 적재할 때 WGS84로 변환해 저장합니다. 부산 약국 318곳을 두 기관 데이터로 대조해 <b>오차 중앙값 4.2m</b>로 검증했습니다. 구간 매칭 기준은 약국·주차장과 동일합니다(출발/도착점 2km).</p>
+
+<section class="ep" id="baths-courses">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/baths/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">해당 구간 출발/도착점 <b>2km 이내</b>의 목욕탕·찜질방·사우나를 반환합니다. 매칭된 업소가 없으면 빈 배열입니다.</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">✓</td><td>코스-구간 (예: <code>2-2</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 배열</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td>사업장명</td></tr>
+    <tr><td class="f">roadAddress</td><td class="t">string</td><td>도로명주소</td></tr>
+    <tr><td class="f">jibunAddress</td><td class="t">string</td><td>지번주소 (없으면 <code>null</code>)</td></tr>
+    <tr><td class="f">tel</td><td class="t">string</td><td>전화번호 (없으면 <code>null</code>)</td></tr>
+    <tr><td class="f">businessType</td><td class="t">string</td><td>업태 — <code>공동탕업</code>·<code>찜질시설서비스영업</code>·<code>한증막업</code>·<code>목욕장업 기타</code> 등</td></tr>
+    <tr><td class="f">sweatRoom</td><td class="t">boolean</td><td><b>찜질시설 보유 여부</b></td></tr>
+    <tr><td class="f">sectionIds</td><td class="t">array(string)</td><td>2km 이내로 매칭된 코스-구간들</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도 (WGS84로 변환된 값)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "name": "해운대온천사우나", "roadAddress": "부산광역시 해운대구 ...",
+      "jibunAddress": "부산광역시 해운대구 ...", "tel": "051-000-0000",
+      "businessType": "공동탕업", "sweatRoom": true,
+      "sectionIds": ["2-1"], "lat": 35.1828, "lng": 129.0705 }
+  ] }</pre>
+  <p class="note">⚠️ <b>영업시간 정보가 없습니다.</b> 인허가 데이터라 영업상태(영업/폐업)만 있고 몇 시에 열고 닫는지는 원본에 없습니다. 화면에서 영업시간을 표시할 수 없으며, <b>방문 전 전화 확인을 안내</b>하는 편이 좋습니다.<br><br>
+  적재 대상은 <b>영업중 업소만</b>입니다(폐업 제외). 부산 640곳이 적재되며 구간당 평균 26곳, 최대 63곳(3-2)입니다.</p>
+  <p class="errors"><b>에러</b> — 없음. 없는 구간을 넣어도 <b>빈 배열</b>입니다</p>
 </section>
 
 <!-- ═══════════ 웰니스 ═══════════ -->
