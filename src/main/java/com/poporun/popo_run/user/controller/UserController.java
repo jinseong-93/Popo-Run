@@ -1,6 +1,7 @@
 package com.poporun.popo_run.user.controller;
 
 import com.poporun.popo_run.common.response.ApiResponse;
+import com.poporun.popo_run.user.dto.NicknameCheckResponse;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
 import com.poporun.popo_run.user.dto.UserWithdrawRequest;
@@ -15,6 +16,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -65,6 +67,17 @@ public class UserController {
     @GetMapping("/withdrawal-reasons")
     public ApiResponse<List<WithdrawalReasonResponse>> getWithdrawalReasons() {
         return ApiResponse.ok(userService.getWithdrawalReasons());
+    }
+
+    @Operation(summary = "닉네임 중복 확인",
+            description = "닉네임을 쓸 수 있는지 확인합니다. 앞뒤 공백은 무시하고, **대소문자도 구분하지 않습니다**"
+                    + "(Runner와 runner는 같은 닉네임). 지금 내가 쓰고 있는 닉네임은 `available: true`로 응답합니다.\n\n"
+                    + "⚠️ 이 결과는 **참고용**입니다 — 확인과 저장 사이에 다른 사람이 가져갈 수 있어, "
+                    + "실제 저장(`PATCH /users/me`)이 409로 실패할 수 있습니다. 그 경우도 화면에서 처리해 주세요.")
+    @GetMapping("/nickname/check")
+    public ApiResponse<NicknameCheckResponse> checkNickname(@AuthenticationPrincipal Long userId,
+                                                           @RequestParam String nickname) {
+        return ApiResponse.ok(userService.checkNickname(userId, nickname));
     }
 
     @Operation(summary = "회원 탈퇴",

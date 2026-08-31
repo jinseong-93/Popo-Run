@@ -29,7 +29,8 @@ public class User {
     @Column(nullable = false, unique = true)
     private Long kakaoId;
 
-    @Column(nullable = false)
+    // 대소문자 무시는 DB 콜레이션(utf8mb4_unicode_ci)이 처리한다 — Runner와 runner는 같은 닉네임으로 본다
+    @Column(nullable = false, unique = true)
     private String nickname;
 
     // 온보딩(기본정보 입력) 전에는 비어 있을 수 있음
@@ -116,7 +117,7 @@ public class User {
         this.courseDeviationAlert = enabled;
     }
 
-    // 보낸 필드만 갱신 (null·빈 문자열은 무시)
+    // 보낸 필드만 갱신 (null·빈 문자열은 무시). 닉네임 중복 검사는 서비스에서 미리 한다
     public void updateProfile(String name, String email, String nickname) {
         if (name != null && !name.isBlank()) {
             this.name = name;
@@ -125,7 +126,8 @@ public class User {
             this.email = email;
         }
         if (nickname != null && !nickname.isBlank()) {
-            this.nickname = nickname;
+            // 앞뒤 공백은 저장하지 않는다 — " 러너"와 "러너"가 다른 닉네임이 되면 사용자가 헷갈린다
+            this.nickname = nickname.trim();
         }
     }
 }

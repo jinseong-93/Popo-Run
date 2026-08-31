@@ -6,6 +6,7 @@ import com.poporun.popo_run.common.s3.ImageS3Uploader;
 import com.poporun.popo_run.common.exception.ErrorCode;
 import com.poporun.popo_run.favorite.repository.CourseFavoriteRepository;
 import com.poporun.popo_run.run.repository.RunningRecordRepository;
+import com.poporun.popo_run.user.dto.NicknameCheckResponse;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
 import com.poporun.popo_run.user.dto.UserWithdrawRequest;
@@ -92,6 +93,60 @@ class UserServiceTest {
         ReflectionTestUtils.setField(user, "id", 1L);
         return user;
     }
+
+    // ── 닉네임 중복 ──────────────────────────────────────────
+
+    @Test
+    void 남이_쓰는_닉네임이면_409로_막는다() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user()));
+        when(userRepository.existsByNicknameAndIdNot("포포러너", 1L)).thenReturn(true);
+
+        BusinessException e = assertThrows(BusinessException.class, () -> userService.updateMe(1L,
+                new UserUpdateRequest(null, null, "포포러너", null, null)));
+
+        assertEquals(ErrorCode.DUPLICATE_NICKNAME, e.getErrorCode());
+    }
+
+    // 앞뒤 공백은 저장 전에 떼어낸다 — " 러너"와 "러너"가 다른 닉네임이 되면 안 된다
+    @Test
+    void 닉네임_앞뒤_공백은_제거하고_검사도_그_값으로_한다() {
+        User user = user();
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.existsByNicknameAndIdNot("포포러너", 1L)).thenReturn(false);
+
+        UserMeResponse response = userService.updateMe(1L,
+                new UserUpdateRequest(null, null, "  포포러너  ", null, null));
+
+        assertEquals("포포러너", response.nickname());
+    }
+
+    @Test
+    void 닉네임_중복확인은_사용_가능_여부와_다듬은_값을_반환한다() {
+        when(userRepository.existsByNicknameAndIdNot("포포러너", 1L)).thenReturn(false);
+
+        NicknameCheckResponse response = userService.checkNickname(1L, "  포포러너 ");
+
+        assertEquals("포포러너", response.nickname());
+        assertTrue(response.available());
+    }
+
+    // 수정 화면에서 닉네임을 안 바꾸고 확인을 눌러도 "사용 가능"이어야 한다
+    @Test
+    void 내가_쓰는_닉네임은_사용_가능으로_본다() {
+        when(userRepository.existsByNicknameAndIdNot("카카오닉네임", 1L)).thenReturn(false);
+
+        assertTrue(userService.checkNickname(1L, "카카오닉네임").available());
+    }
+
+    @Test
+    void 빈_닉네임으로_중복확인하면_400이다() {
+        BusinessException e = assertThrows(BusinessException.class,
+                () -> userService.checkNickname(1L, "   "));
+
+        assertEquals(ErrorCode.INVALID_INPUT, e.getErrorCode());
+    }
+
+    // ── 프로필 수정 ──────────────────────────────────────────
 
     @Test
     void 세_필드를_모두_보내면_모두_갱신된다() {

@@ -21,6 +21,9 @@ public enum ErrorCode {
     REJOIN_BLOCKED(400, "탈퇴 후 7일이 지나야 다시 가입할 수 있습니다."),
     KAKAO_WEB_LOGIN_NOT_CONFIGURED(503, "카카오 웹 로그인이 설정되지 않았습니다. 관리자에게 문의해주세요."),
 
+    // 회원
+    DUPLICATE_NICKNAME(409, "이미 사용 중인 닉네임입니다."),
+
     // 외부 API
     EXTERNAL_API_ERROR(503, "외부 데이터를 불러올 수 없습니다. 잠시 후 다시 시도해주세요."),
 
