@@ -41,7 +41,7 @@
 - [x] **탈퇴 시 카카오 연결 끊기** — ✅ 2026-08-13 완료 (`feature/kakao-unlink`). 운영 반영 시 `application-prod.yml`에 `kakao.admin-key` 추가 필요.
 - [x] **웹 회원탈퇴 페이지** — ✅ 2026-08-26 완료 (`feature/withdraw-page`). `static/withdraw/index.html` — 카카오 로그인 → 확인 → `DELETE /users/me`. 주소는 `https://popo-run.ddns.net/withdraw/`.
   - `kakao.redirect-uri` 고정 문제는 `purpose`(`BACKOFFICE`|`WITHDRAW`) 파라미터로 해결. `GET /auth/kakao/login-url?purpose=`·`POST /auth/kakao/web`이 용도별 redirect_uri를 쓴다.
-  - ⚠️ **남은 수동 작업:** 카카오 콘솔에 Redirect URI 등록(`https://popo-run.ddns.net/withdraw/`, 로컬 테스트용 `http://localhost:8080/withdraw/`) + 운영 `application-prod.yml`에 `kakao.withdraw-redirect-uri` 추가 후 재배포. 등록 전에는 카카오가 인가 단계에서 거부한다.
+  - ✅ **수동 작업 완료 (2026-08-28)** — 카카오 콘솔 Redirect URI 등록 + 운영 재배포. 재배포 전에는 `purpose=WITHDRAW`·`BACKOFFICE` 모두 503이었다(운영 jar가 다른 경로에서 빌드돼 gitignore 파일인 `application-prod.yml`의 kakao 키가 통째로 누락). 원인·해결은 `DEV_LOG.md` 2026-08-28 항목 참고.
   - ⚠️ **Play Console 데이터 안전 섹션에 이 주소를 제출**해야 요건이 충족된다.
 - [ ] **앱 내 네이티브 탈퇴 화면** — 프론트 작업. Apple은 앱 안에서 탈퇴를 시작할 수 있어야 하며 웹페이지 링크만으로는 불충족. **웹뷰로 감싸지 않는다** — 웹뷰는 앱의 로그인 상태를 물려받지 못해 재로그인이나 토큰 주입 브릿지가 필요한데, 앱은 이미 JWT가 있어 네이티브 호출이 더 단순하다.
 - [ ] **api_call_log 개인정보 정리** — `ApiCallLog`가 요청 본문 전체와 응답 본문을 저장해 카카오 액세스 토큰·이름·이메일·IP가 남는다. 보관기간도 정리 배치도 없고 `userId` 컬럼이 없어 탈퇴 시 선별 삭제도 불가능.

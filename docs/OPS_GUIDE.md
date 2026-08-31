@@ -24,7 +24,7 @@ ssh -i ~/key/popo-run-key.pem ubuntu@13.125.247.155
 **Windows (PowerShell)**
 ```powershell
 ./gradlew bootJar
-scp -i "C:\key\popo-run-key.pem" "C:\Users\user\Desktop\김진성\Popo-Run\build\libs\popo-run.jar" ubuntu@13.125.247.155:~/
+scp -i "C:\key\popo-run-key.pem" "C:\Users\user\Desktop\KJS\Popo-Run\build\libs\popo-run.jar" ubuntu@13.125.247.155:~/
 ```
 
 **macOS / Linux**
