@@ -6,6 +6,7 @@ import com.poporun.popo_run.common.exception.ErrorCode;
 import com.poporun.popo_run.favorite.repository.CourseFavoriteRepository;
 import com.poporun.popo_run.notification.repository.NotificationRepository;
 import com.poporun.popo_run.run.repository.RunningRecordRepository;
+import com.poporun.popo_run.stamp.repository.UserStampRepository;
 import com.poporun.popo_run.user.dto.UserMeResponse;
 import com.poporun.popo_run.user.dto.UserUpdateRequest;
 import com.poporun.popo_run.user.entity.User;
@@ -37,6 +38,7 @@ public class UserService {
     private final DeviceRepository deviceRepository;
     private final CourseFavoriteRepository courseFavoriteRepository;
     private final RunningRecordRepository runningRecordRepository;
+    private final UserStampRepository userStampRepository;
     private final KakaoApiClient kakaoApiClient;
     private final WithdrawnUserRepository withdrawnUserRepository;
     private final NotificationRepository notificationRepository;
@@ -87,6 +89,7 @@ public class UserService {
         deviceRepository.deleteByUserId(userId);
         courseFavoriteRepository.deleteByUserId(userId);
         runningRecordRepository.deleteByUserId(userId);
+        userStampRepository.deleteByUserId(userId);
         notificationRepository.deleteByUserId(userId);
         // 프로필 이미지가 우리 S3에 있으면 정리 (카카오 등 외부 URL은 무시, 실패해도 탈퇴는 진행)
         imageS3Uploader.deleteIfOwned(user.getProfileImage());

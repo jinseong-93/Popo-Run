@@ -12,6 +12,7 @@ import com.poporun.popo_run.run.dto.RunResponse;
 import com.poporun.popo_run.run.dto.TrackPoint;
 import com.poporun.popo_run.run.entity.RunningRecord;
 import com.poporun.popo_run.run.repository.RunningRecordRepository;
+import com.poporun.popo_run.stamp.service.StampService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -42,6 +44,9 @@ class RunServiceTest {
     @Mock
     private CourseRepository courseRepository;
 
+    @Mock
+    private StampService stampService;
+
     private RunService runService;
 
     private static final LocalDateTime STARTED = LocalDateTime.of(2026, 7, 20, 7, 30);
@@ -49,7 +54,7 @@ class RunServiceTest {
 
     @BeforeEach
     void setUp() {
-        runService = new RunService(runningRecordRepository, courseRepository, new ObjectMapper());
+        runService = new RunService(runningRecordRepository, courseRepository, stampService, new ObjectMapper());
     }
 
     private Course course(String sectionId) {
@@ -70,7 +75,11 @@ class RunServiceTest {
 
     private RunCreateRequest request(String sectionId, List<TrackPoint> track,
                                      Integer cadenceSpm, List<Integer> splitPaces) {
-        return new RunCreateRequest(sectionId, STARTED, ENDED, 5200, 2130, cadenceSpm, splitPaces, track);
+        return new RunCreateRequest(sectionId, STARTED, ENDED, 5200, 2130, cadenceSpm, splitPaces, null, track);
+    }
+
+    private RunCreateRequest completedRequest(String sectionId) {
+        return new RunCreateRequest(sectionId, STARTED, ENDED, 5200, 2130, null, null, true, null);
     }
 
     private RunningRecord record(Long userId, String sectionId, String trackJson) {
@@ -121,6 +130,42 @@ class RunServiceTest {
         assertEquals("2-2", saved.getSectionId());
         assertEquals(5200, saved.getDistanceMeters());
         assertEquals(0, saved.getPointCount());
+    }
+
+    @Test
+    void 완주로_저장하면_해당_구간의_완주_스탬프를_지급한다() {
+        when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
+        stubSaveReturnsId(42L);
+
+        runService.createRun(1L, completedRequest("2-2"));
+
+        ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
+        verify(runningRecordRepository).save(captor.capture());
+        assertTrue(captor.getValue().isCompleted());
+        verify(stampService).awardCompletion(1L, "2-2", 42L);
+    }
+
+    @Test
+    void 완주가_아니면_스탬프를_지급하지_않는다() {
+        when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
+        stubSaveReturnsId(42L);
+
+        runService.createRun(1L, request("2-2", null));
+
+        ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
+        verify(runningRecordRepository).save(captor.capture());
+        assertFalse(captor.getValue().isCompleted());
+        verify(stampService, never()).awardCompletion(any(), any(), any());
+    }
+
+    // 자유 러닝은 완주할 구간 자체가 없다 — completed를 보내도 무시한다
+    @Test
+    void 자유_러닝은_완주로_보내도_스탬프를_지급하지_않는다() {
+        stubSaveReturnsId(7L);
+
+        runService.createRun(1L, completedRequest(null));
+
+        verify(stampService, never()).awardCompletion(any(), any(), any());
     }
 
     @Test

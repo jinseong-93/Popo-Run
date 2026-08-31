@@ -14,6 +14,7 @@ import com.poporun.popo_run.run.dto.RunResponse;
 import com.poporun.popo_run.run.dto.TrackPoint;
 import com.poporun.popo_run.run.entity.RunningRecord;
 import com.poporun.popo_run.run.repository.RunningRecordRepository;
+import com.poporun.popo_run.stamp.service.StampService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ public class RunService {
 
     private final RunningRecordRepository runningRecordRepository;
     private final CourseRepository courseRepository;
+    private final StampService stampService;
     private final ObjectMapper objectMapper;
 
     // 기록 저장 — sectionId가 있으면 구간 존재 검증(없으면 404), 없으면 자유 러닝.
@@ -38,6 +40,7 @@ public class RunService {
     public RunCreateResponse createRun(Long userId, RunCreateRequest request) {
         Course course = findCourse(request.sectionId());
         List<TrackPoint> track = request.track();
+        boolean completed = Boolean.TRUE.equals(request.completed());
         RunningRecord saved = runningRecordRepository.save(RunningRecord.builder()
                 .userId(userId)
                 .sectionId(course == null ? null : course.getSectionId())
@@ -47,9 +50,14 @@ public class RunService {
                 .durationSeconds(request.durationSeconds())
                 .cadenceSpm(request.cadenceSpm())
                 .splitPacesJson(toJson(request.splitPaces()))
+                .completed(completed)
                 .pointCount(track == null ? 0 : track.size())
                 .trackJson(toJson(track))
                 .build());
+        // 구간을 완주했다면 그 구간의 완주 스탬프를 지급한다. 자유 러닝(course == null)은 대상이 아니다.
+        if (completed && course != null) {
+            stampService.awardCompletion(userId, course.getSectionId(), saved.getId());
+        }
         return new RunCreateResponse(saved.getId());
     }
 

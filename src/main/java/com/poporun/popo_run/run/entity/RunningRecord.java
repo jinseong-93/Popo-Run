@@ -55,6 +55,10 @@ public class RunningRecord {
     @Column(columnDefinition = "TEXT")
     private String splitPacesJson;
 
+    // 구간을 끝까지 완주했는지 (앱이 판단해 보낸 값) — 안 보내면 false
+    @Column(nullable = false)
+    private boolean completed;
+
     @Column(nullable = false)
     private int pointCount;
 
@@ -68,7 +72,7 @@ public class RunningRecord {
     @Builder
     public RunningRecord(Long userId, String sectionId, LocalDateTime startedAt, LocalDateTime endedAt,
                          int distanceMeters, int durationSeconds, Integer cadenceSpm,
-                         String splitPacesJson, int pointCount, String trackJson) {
+                         String splitPacesJson, boolean completed, int pointCount, String trackJson) {
         this.userId = userId;
         this.sectionId = sectionId;
         this.startedAt = startedAt;
@@ -77,6 +81,7 @@ public class RunningRecord {
         this.durationSeconds = durationSeconds;
         this.cadenceSpm = cadenceSpm;
         this.splitPacesJson = splitPacesJson;
+        this.completed = completed;
         this.pointCount = pointCount;
         this.trackJson = trackJson;
     }

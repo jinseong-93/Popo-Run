@@ -61,6 +61,9 @@ class UserServiceTest {
     private RunningRecordRepository runningRecordRepository;
 
     @Mock
+    private com.poporun.popo_run.stamp.repository.UserStampRepository userStampRepository;
+
+    @Mock
     private WithdrawnUserRepository withdrawnUserRepository;
 
     @Mock
@@ -200,6 +203,7 @@ class UserServiceTest {
         verify(deviceRepository).deleteByUserId(1L);
         verify(courseFavoriteRepository).deleteByUserId(1L);
         verify(runningRecordRepository).deleteByUserId(1L);
+        verify(userStampRepository).deleteByUserId(1L);
         verify(imageS3Uploader).deleteIfOwned("https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg");
         verify(kakaoApiClient).unlink(123456789L);
         verify(userRepository).delete(user);

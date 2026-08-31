@@ -98,6 +98,11 @@
 | `GET /runs/{runId}` | 러닝 기록 상세 (경로 좌표 포함) | JWT |
 | `DELETE /runs/{runId}` | 러닝 기록 삭제 | JWT |
 
+### 🏅 스탬프 (Stamp)
+| 메서드 · 경로 | 설명 | 인증 |
+|---------------|------|------|
+| `GET /stamps` | 스탬프 목록 (전체 + 내 획득 여부) | JWT |
+
 ### 🚻 편의시설 (Facility)
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
@@ -146,7 +151,7 @@
 | 도메인 | 예정 API |
 |--------|----------|
 | 🗺️ 관광 (Tour) | 명소·혼잡도 |
-| 🏅 스탬프·랭킹 (Stamp/Rank) | 스탬프 획득, 순위 |
+| 🏆 랭킹 (Rank) | 순위 |
 
 ## 인증 등급
 
@@ -749,6 +754,7 @@
 | `durationSeconds` | int | ✓ | 운동 시간(초), 1 이상 — 일시정지 제외 값이라 종료-시작 시각과 다를 수 있음 |
 | `cadenceSpm` | int | - | 평균 케이던스(spm, 분당 걸음 수), 1 이상. **생략 가능** — 측정하지 못했으면 안 보내면 된다 |
 | `splitPaces` | array | - | km별 페이스(초/km) 정수 배열, 최대 200개. **생략 가능** (아래 규칙 참고) |
+| `completed` | boolean | - | 구간을 끝까지 완주했는지. `true`면 **해당 구간의 완주 스탬프가 지급**된다. 생략하면 미완주 |
 | `track` | array | - | 실제 달린 GPS 경로 `[{lat, lng}, ...]` (최대 50,000개). 생략 가능 |
 
 ```json
@@ -756,8 +762,11 @@
   "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
   "distanceMeters": 5200, "durationSeconds": 2130, "cadenceSpm": 168,
   "splitPaces": [418, 405, 409, 412, 404, 410],
+  "completed": true,
   "track": [ { "lat": 35.1537, "lng": 129.1185 }, { "lat": 35.1540, "lng": 129.1190 } ] }
 ```
+
+> **`completed` 규칙** — 서버는 거리로 완주를 추측하지 않습니다. GPS 오차·일시정지 때문에 실측 거리와 코스 거리는 늘 어긋나서, 임계값으로 가르면 실제로 완주한 사람이 스탬프를 못 받는 일이 생깁니다. 코스 진행도를 아는 **앱이 판단해서 보냅니다**. `sectionId`가 없는 자유 러닝이면 무시되고, 같은 구간을 다시 완주해도 스탬프는 한 번만 지급됩니다(획득 시 `STAMP` 알림 1건 생성).
 
 > **`splitPaces` 규칙** — 각 값은 **그 1km 구간의 페이스**입니다(누적 평균 아님). 배열 길이는 `ceil(distanceMeters / 1000)`이고, `distanceMeters`가 1km로 나누어떨어지지 않으면 **마지막 항목은 자투리 구간**의 환산 페이스입니다 (예: 5,200m → 6개, 마지막은 0.2km 구간). 시간 기준은 `durationSeconds`와 동일하게 **일시정지를 제외**합니다. 서버는 합계를 검증하지 않고 받은 값을 그대로 저장합니다.
 
@@ -867,6 +876,49 @@
 ```
 
 - 에러: `401`(미인증), `404`(없는 기록이거나 남의 기록)
+
+---
+
+## 🏅 스탬프 (Stamp)
+
+> 갈맷길 구간을 완주하면 그 구간의 **완주 스탬프**를 받습니다. 스탬프는 **러닝 저장(`POST /runs`)의 `completed: true`로 지급**되며, 이 도메인은 조회만 담당합니다.
+>
+> 구간마다 완주 스탬프가 1개씩 있고(구간 수만큼), 같은 구간을 여러 번 완주해도 **한 번만** 지급됩니다. 획득 시 `STAMP` 알림이 1건 생깁니다.
+>
+> 스탬프 종류(`type`)는 지금 `COMPLETION`(구간 완주) 하나입니다. 다른 기준의 스탬프가 추가되면 `type`이 늘어나므로, 앱은 **모르는 `type`을 만나도 깨지지 않게** 처리해 주세요.
+
+### GET /stamps
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /stamps` |
+| 인증 | JWT (`Authorization: Bearer {JWT}`) |
+| 설명 | 전체 스탬프를 내 획득 여부와 함께 반환. **미획득 스탬프도 포함**되므로 스탬프북 화면을 그대로 그릴 수 있음 |
+
+**응답 (`data`: 배열)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `stampId` | long | 스탬프 ID |
+| `type` | string | 스탬프 종류 — 현재 `COMPLETION`(구간 완주) |
+| `sectionId` | string | 묶인 갈맷길 구간 (예: `1-1`). 구간과 무관한 스탬프면 `null` |
+| `name` | string | 이름 (예: `1-1 구간 완주`) |
+| `description` | string | 설명 (완주 스탬프는 코스명, 없으면 `null`) |
+| `imageUrl` | string | 뱃지 이미지 URL — **아직 없어서 `null`** |
+| `acquired` | boolean | 내가 획득했는지 |
+| `acquiredAt` | string | 획득 시각 — **미획득이면 `null`** |
+
+```json
+{ "success": true, "message": "ok",
+  "data": [
+    { "stampId": 1, "type": "COMPLETION", "sectionId": "1-1", "name": "1-1 구간 완주",
+      "description": "1코스", "imageUrl": null, "acquired": true, "acquiredAt": "2026-08-31T09:12:00" },
+    { "stampId": 2, "type": "COMPLETION", "sectionId": "1-2", "name": "1-2 구간 완주",
+      "description": "1코스", "imageUrl": null, "acquired": false, "acquiredAt": null }
+  ] }
+```
+
+- 에러: `401`(미인증)
 
 ---
 
@@ -1589,3 +1641,4 @@
 | 2026-08 | 공지·이벤트 대표 이미지 업로드(`POST /admin/notices/image`) 추가 — 기존 프로필 이미지 업로더를 `common/s3/ImageS3Uploader`로 일반화해 재사용(키 경로만 주입). 백오피스 화면에 파일 선택·미리보기 추가 |
 | 2026-08 | 백오피스 웹 로그인 추가 — `GET /auth/kakao/login-url`·`POST /auth/kakao/web`(인가 코드 교환). 카카오 JS SDK v2가 팝업 로그인을 제거해 인가 코드 방식으로 전환, 코드→토큰 교환은 REST API 키로 서버가 수행. 백오피스는 **가입 창구가 아니므로** 미가입 계정은 400 |
 | 2026-08 | 공지·이벤트(Notice) API + 백오피스 추가 — 공지와 이벤트를 `type`으로 구분한 단일 게시물 테이블(`notice`). 앱은 게시된 것만 조회(`GET /notices`·`/notices/{id}`), 관리자는 초안 포함 CRUD(`/admin/notices`). `users.role`(USER/ADMIN) 신설, JWT `role` 클레임으로 `/admin/**` 접근 제어(권한 부족 시 403) |
+| 2026-08 | 스탬프(Stamp) API 추가 — 갈맷길 구간 완주 스탬프. `POST /runs`에 `completed` 추가(앱이 완주 여부를 판단해 전달, 서버는 거리로 추측하지 않음)해 저장 시 지급하고, `GET /stamps`로 스탬프북 조회. `stamp`(마스터)·`user_stamp`(획득 이력) 테이블 신설 — 획득 이력이 구간이 아니라 **스탬프 ID를 참조**해, 다른 종류의 스탬프가 추가돼도 이력 테이블은 그대로 쓴다 |
