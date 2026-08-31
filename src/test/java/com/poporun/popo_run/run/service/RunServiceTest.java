@@ -139,7 +139,7 @@ class RunServiceTest {
         when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
         stubSaveReturnsId(42L);
         StampResponse stamp = new StampResponse(5L, StampType.COMPLETION, "2-2",
-                "2-2 구간 완주", "2코스", null, true, LocalDateTime.of(2026, 8, 31, 9, 12));
+                "2-2 구간 완주", "2코스", null, true, 1, LocalDateTime.of(2026, 8, 31, 9, 12));
         when(stampService.awardForRun(1L, "2-2", 42L)).thenReturn(List.of(stamp));
 
         RunCreateResponse response = runService.createRun(1L, completedRequest("2-2"));
@@ -147,20 +147,23 @@ class RunServiceTest {
         ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
         verify(runningRecordRepository).save(captor.capture());
         assertTrue(captor.getValue().isCompleted());
-        assertEquals(1, response.newStamps().size());
-        assertEquals("2-2 구간 완주", response.newStamps().get(0).name());
+        assertEquals(1, response.acquiredStamps().size());
+        assertEquals("2-2 구간 완주", response.acquiredStamps().get(0).name());
     }
 
-    // 이미 가진 스탬프뿐이면 지급할 게 없다 — 빈 배열이지 null이 아니다
+    // 재완주도 응답에 담긴다 — count가 이번 획득까지 반영된 값으로 온다
     @Test
-    void 새로_딴_스탬프가_없으면_빈_배열을_반환한다() {
+    void 재완주하면_올라간_횟수가_응답에_담긴다() {
         when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
-        stubSaveReturnsId(42L);
-        when(stampService.awardForRun(1L, "2-2", 42L)).thenReturn(List.of());
+        stubSaveReturnsId(43L);
+        StampResponse stamp = new StampResponse(5L, StampType.COMPLETION, "2-2",
+                "2-2 구간 완주", "2코스", null, true, 5, LocalDateTime.of(2026, 8, 31, 10, 0));
+        when(stampService.awardForRun(1L, "2-2", 43L)).thenReturn(List.of(stamp));
 
         RunCreateResponse response = runService.createRun(1L, completedRequest("2-2"));
 
-        assertTrue(response.newStamps().isEmpty());
+        assertEquals(1, response.acquiredStamps().size());
+        assertEquals(5, response.acquiredStamps().get(0).count());
     }
 
     @Test
@@ -174,7 +177,7 @@ class RunServiceTest {
         verify(runningRecordRepository).save(captor.capture());
         assertFalse(captor.getValue().isCompleted());
         verify(stampService, never()).awardForRun(any(), any(), any());
-        assertTrue(response.newStamps().isEmpty());
+        assertTrue(response.acquiredStamps().isEmpty());
     }
 
     // 자유 러닝은 완주할 구간 자체가 없다 — completed를 보내도 무시한다

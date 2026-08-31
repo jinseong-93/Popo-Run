@@ -22,9 +22,9 @@ public class StampController {
     private final StampService stampService;
 
     @Operation(summary = "스탬프 목록",
-            description = "전체 스탬프를 내 획득 여부(acquired)와 함께 반환합니다. "
+            description = "전체 스탬프를 내 획득 현황(획득 여부·횟수·최근 획득 시각)과 함께 반환합니다. "
                     + "미획득 스탬프도 포함되므로 스탬프북 화면을 그대로 그릴 수 있습니다. "
-                    + "스탬프는 러닝 저장 시 completed=true로 지급되며, 이 API는 조회만 합니다.")
+                    + "스탬프는 러닝 저장 시 completed=true로 지급되며(완주할 때마다 count가 올라감), 이 API는 조회만 합니다.")
     @GetMapping
     public ApiResponse<List<StampResponse>> getStamps(@AuthenticationPrincipal Long userId) {
         return ApiResponse.ok(stampService.getMyStamps(userId));

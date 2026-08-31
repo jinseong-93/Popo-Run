@@ -53,8 +53,10 @@ public class StampService {
     }
 
     /**
-     * 이 러닝으로 <b>새로 획득한</b> 스탬프를 지급하고 반환한다. 이미 가지고 있던 것은 포함하지 않는다
-     * — 완료 화면은 "방금 딴 것"만 보여주면 되고, 보유 목록은 스탬프북({@code GET /stamps})에서 본다.
+     * 이 러닝으로 획득한 스탬프를 지급하고 반환한다.
+     *
+     * <p><b>완주할 때마다 획득한다.</b> 이미 가진 스탬프면 행을 새로 만들지 않고 횟수를 1 올리고
+     * 최근 획득 시각을 갱신한다 — 스탬프북이 "구간 완주 · 5회 · 최근 8/30"으로 보여주기 때문이다.
      *
      * <p>지금은 구간 완주 하나뿐이라 최대 1건이지만, 다른 종류가 추가되면 한 러닝에서 여러 개가
      * 나올 수 있어 목록으로 돌려준다.
@@ -71,15 +73,18 @@ public class StampService {
             log.warn("완주 스탬프 마스터 없음 (sectionId={})", sectionId);
             return List.of();
         }
-        if (userStampRepository.existsByUserIdAndStampId(userId, stamp.getId())) {
-            return List.of();
+        UserStamp acquired = userStampRepository.findByUserIdAndStampId(userId, stamp.getId())
+                .orElse(null);
+        if (acquired == null) {
+            acquired = userStampRepository.save(UserStamp.builder()
+                    .userId(userId)
+                    .stampId(stamp.getId())
+                    .runId(runId)
+                    .build());
+        } else {
+            acquired.acquireAgain(runId);
         }
-        UserStamp acquired = userStampRepository.save(UserStamp.builder()
-                .userId(userId)
-                .stampId(stamp.getId())
-                .runId(runId)
-                .build());
-        notificationService.notifyStamp(userId, stamp.getName());
+        notificationService.notifyStamp(userId, stamp.getName(), acquired.getCount());
         return List.of(StampResponse.of(stamp, acquired));
     }
 
