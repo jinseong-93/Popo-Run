@@ -16,17 +16,34 @@ description: EC2 운영 서버 재배포 — jar 빌드 → scp 전송 → syste
    빠진 키가 있으면 빌드하지 말고 사용자에게 알린다. (값은 절대 출력하지 않는다 — 키 이름만)
 
 ```bash
-for k in '^spring:' '^[[:space:]]*url:' '^jwt:' '^[[:space:]]*secret:' \
-         '^galmaetgil:' '^[[:space:]]*service-key:' \
-         '^kakao:' '^[[:space:]]*rest-api-key:' '^[[:space:]]*client-secret:' \
-         '^[[:space:]]*redirect-uri:' '^[[:space:]]*withdraw-redirect-uri:' '^[[:space:]]*admin-key:'; do
-  grep -qE "$k" src/main/resources/application-prod.yml || echo "❌ 누락: $k"
+Y=src/main/resources/application-prod.yml
+for b in spring jwt galmaetgil kakao nmc; do
+  grep -qE "^$b:" "$Y" || echo "❌ 누락: $b 블록"
 done
+# base-url·service-key는 galmaetgil과 nmc 양쪽에 있다. 파일 전체를 검색하면
+# 한쪽이 빠져도 다른 쪽이 잡혀 통과하므로, 블록을 잘라내 그 안에서만 확인한다.
+while IFS= read -r line; do
+  set -- $line; b=$1; shift
+  body=$(awk -v p="^$b:" '$0~p{f=1;next} /^[^[:space:]#]/{f=0} f' "$Y")
+  for k in "$@"; do
+    printf '%s\n' "$body" | grep -qE "^[[:space:]]*$k:" || echo "❌ 누락: $b.$k"
+  done
+done <<'BLOCKS'
+spring url
+jwt secret
+galmaetgil base-url service-key
+kakao rest-api-key client-secret redirect-uri withdraw-redirect-uri admin-key
+nmc base-url service-key
+BLOCKS
 ```
 
 > **왜 넣었나 (2026-08-27):** 맥북의 `application-prod.yml`에 `kakao:` 블록이 통째로 없는 채로 빌드·배포돼
 > **회원 탈퇴 시 카카오 unlink와 웹 탈퇴 페이지가 조용히 깨졌다.** 기동·헬스체크는 모두 정상이라
 > 실제로 탈퇴를 눌러보기 전까지 아무도 몰랐다. 필요한 키 목록과 의미는 `docs/KAKAO_AUTH.md#환경변수` 참고.
+>
+> **블록 단위로 바꾼 이유 (2026-08-31):** 약국 API(`nmc`)를 추가하면서 `base-url`·`service-key`가
+> `galmaetgil`과 이름이 겹쳤다. 기존처럼 파일 전체를 검색하면 **`nmc.service-key`가 없어도
+> `galmaetgil` 것이 잡혀 통과**한다 — 검사가 있는데 못 걸러내는 게 더 위험해서 블록 단위로 고쳤다.
 
 ## 절차
 
