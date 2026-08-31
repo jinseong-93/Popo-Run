@@ -120,12 +120,13 @@ class StampServiceTest {
     // ── 지급 ─────────────────────────────────────────────────
 
     @Test
-    void 완주하면_스탬프를_주고_알림을_만든다() {
+    void 완주하면_스탬프를_주고_알림을_만들고_획득분을_반환한다() {
         when(stampRepository.findByCode("COMPLETION:2-2"))
                 .thenReturn(Optional.of(completionStamp(5L, "2-2")));
         when(userStampRepository.existsByUserIdAndStampId(1L, 5L)).thenReturn(false);
+        when(userStampRepository.save(any(UserStamp.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        stampService.awardCompletion(1L, "2-2", 42L);
+        List<StampResponse> awarded = stampService.awardForRun(1L, "2-2", 42L);
 
         ArgumentCaptor<UserStamp> captor = ArgumentCaptor.forClass(UserStamp.class);
         verify(userStampRepository).save(captor.capture());
@@ -133,17 +134,24 @@ class StampServiceTest {
         assertEquals(5L, captor.getValue().getStampId());
         assertEquals(42L, captor.getValue().getRunId());
         verify(notificationService).notifyStamp(1L, "2-2 구간 완주");
+
+        assertEquals(1, awarded.size());
+        assertEquals(5L, awarded.get(0).stampId());
+        assertEquals("2-2 구간 완주", awarded.get(0).name());
+        assertTrue(awarded.get(0).acquired());
     }
 
-    // 같은 구간을 두 번 완주해도 스탬프는 하나다
+    // 같은 구간을 두 번 완주해도 스탬프는 하나다. 두 번째부터는 응답에도 담기지 않는다
+    // — 완료 화면은 "방금 딴 것"만 보여주고, 보유 목록은 스탬프북에서 본다.
     @Test
-    void 이미_가진_스탬프는_다시_주지_않는다() {
+    void 이미_가진_스탬프는_다시_주지도_반환하지도_않는다() {
         when(stampRepository.findByCode("COMPLETION:2-2"))
                 .thenReturn(Optional.of(completionStamp(5L, "2-2")));
         when(userStampRepository.existsByUserIdAndStampId(1L, 5L)).thenReturn(true);
 
-        stampService.awardCompletion(1L, "2-2", 42L);
+        List<StampResponse> awarded = stampService.awardForRun(1L, "2-2", 42L);
 
+        assertTrue(awarded.isEmpty());
         verify(userStampRepository, never()).save(any());
         verify(notificationService, never()).notifyStamp(anyLong(), anyString());
     }
@@ -153,8 +161,9 @@ class StampServiceTest {
     void 스탬프_마스터가_없으면_조용히_넘어간다() {
         when(stampRepository.findByCode("COMPLETION:9-9")).thenReturn(Optional.empty());
 
-        stampService.awardCompletion(1L, "9-9", 42L);
+        List<StampResponse> awarded = stampService.awardForRun(1L, "9-9", 42L);
 
+        assertTrue(awarded.isEmpty());
         verify(userStampRepository, never()).save(any());
         verify(notificationService, never()).notifyStamp(anyLong(), anyString());
     }

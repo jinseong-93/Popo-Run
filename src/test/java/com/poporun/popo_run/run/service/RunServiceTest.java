@@ -12,6 +12,8 @@ import com.poporun.popo_run.run.dto.RunResponse;
 import com.poporun.popo_run.run.dto.TrackPoint;
 import com.poporun.popo_run.run.entity.RunningRecord;
 import com.poporun.popo_run.run.repository.RunningRecordRepository;
+import com.poporun.popo_run.stamp.dto.StampResponse;
+import com.poporun.popo_run.stamp.entity.StampType;
 import com.poporun.popo_run.stamp.service.StampService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -133,16 +135,32 @@ class RunServiceTest {
     }
 
     @Test
-    void 완주로_저장하면_해당_구간의_완주_스탬프를_지급한다() {
+    void 완주로_저장하면_스탬프를_지급하고_응답에_담는다() {
         when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
         stubSaveReturnsId(42L);
+        StampResponse stamp = new StampResponse(5L, StampType.COMPLETION, "2-2",
+                "2-2 구간 완주", "2코스", null, true, LocalDateTime.of(2026, 8, 31, 9, 12));
+        when(stampService.awardForRun(1L, "2-2", 42L)).thenReturn(List.of(stamp));
 
-        runService.createRun(1L, completedRequest("2-2"));
+        RunCreateResponse response = runService.createRun(1L, completedRequest("2-2"));
 
         ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
         verify(runningRecordRepository).save(captor.capture());
         assertTrue(captor.getValue().isCompleted());
-        verify(stampService).awardCompletion(1L, "2-2", 42L);
+        assertEquals(1, response.newStamps().size());
+        assertEquals("2-2 구간 완주", response.newStamps().get(0).name());
+    }
+
+    // 이미 가진 스탬프뿐이면 지급할 게 없다 — 빈 배열이지 null이 아니다
+    @Test
+    void 새로_딴_스탬프가_없으면_빈_배열을_반환한다() {
+        when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
+        stubSaveReturnsId(42L);
+        when(stampService.awardForRun(1L, "2-2", 42L)).thenReturn(List.of());
+
+        RunCreateResponse response = runService.createRun(1L, completedRequest("2-2"));
+
+        assertTrue(response.newStamps().isEmpty());
     }
 
     @Test
@@ -150,12 +168,13 @@ class RunServiceTest {
         when(courseRepository.findById("2-2")).thenReturn(Optional.of(course("2-2")));
         stubSaveReturnsId(42L);
 
-        runService.createRun(1L, request("2-2", null));
+        RunCreateResponse response = runService.createRun(1L, request("2-2", null));
 
         ArgumentCaptor<RunningRecord> captor = ArgumentCaptor.forClass(RunningRecord.class);
         verify(runningRecordRepository).save(captor.capture());
         assertFalse(captor.getValue().isCompleted());
-        verify(stampService, never()).awardCompletion(any(), any(), any());
+        verify(stampService, never()).awardForRun(any(), any(), any());
+        assertTrue(response.newStamps().isEmpty());
     }
 
     // 자유 러닝은 완주할 구간 자체가 없다 — completed를 보내도 무시한다
@@ -165,7 +184,7 @@ class RunServiceTest {
 
         runService.createRun(1L, completedRequest(null));
 
-        verify(stampService, never()).awardCompletion(any(), any(), any());
+        verify(stampService, never()).awardForRun(any(), any(), any());
     }
 
     @Test

@@ -14,6 +14,7 @@ import com.poporun.popo_run.run.dto.RunResponse;
 import com.poporun.popo_run.run.dto.TrackPoint;
 import com.poporun.popo_run.run.entity.RunningRecord;
 import com.poporun.popo_run.run.repository.RunningRecordRepository;
+import com.poporun.popo_run.stamp.dto.StampResponse;
 import com.poporun.popo_run.stamp.service.StampService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -35,7 +36,8 @@ public class RunService {
     private final ObjectMapper objectMapper;
 
     // 기록 저장 — sectionId가 있으면 구간 존재 검증(없으면 404), 없으면 자유 러닝.
-    // 요약 화면은 앱이 가진 값으로 그리므로 응답은 생성된 기록의 키(runId)만 반환한다.
+    // 요약 수치는 앱이 가진 값으로 그리므로 되돌려주지 않고, 기록의 키(runId)와
+    // 이 러닝으로 새로 딴 스탬프만 반환한다.
     @Transactional
     public RunCreateResponse createRun(Long userId, RunCreateRequest request) {
         Course course = findCourse(request.sectionId());
@@ -55,10 +57,10 @@ public class RunService {
                 .trackJson(toJson(track))
                 .build());
         // 구간을 완주했다면 그 구간의 완주 스탬프를 지급한다. 자유 러닝(course == null)은 대상이 아니다.
-        if (completed && course != null) {
-            stampService.awardCompletion(userId, course.getSectionId(), saved.getId());
-        }
-        return new RunCreateResponse(saved.getId());
+        List<StampResponse> newStamps = (completed && course != null)
+                ? stampService.awardForRun(userId, course.getSectionId(), saved.getId())
+                : List.of();
+        return new RunCreateResponse(saved.getId(), newStamps);
     }
 
     // 내 기록 목록 (최신 시작 시각순, 경로 좌표 제외)
