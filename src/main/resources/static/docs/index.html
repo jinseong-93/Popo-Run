@@ -251,6 +251,9 @@
     <a class="nav-item" href="#facilities-restrooms"><span class="m get">GET</span><span class="p">/facilities/restrooms</span></a>
     <a class="nav-item" href="#facilities-courses"><span class="m get">GET</span><span class="p">/facilities/courses/{sectionId}</span></a>
   </div>
+  <div class="nav-group"><div class="gtitle">약국</div>
+    <a class="nav-item" href="#pharmacies-courses"><span class="m get">GET</span><span class="p">/pharmacies/courses/{sectionId}</span></a>
+  </div>
   <div class="nav-group"><div class="gtitle">웰니스</div>
     <a class="nav-item" href="#wellness-courses"><span class="m get">GET</span><span class="p">/wellness/courses/{sectionId}</span></a>
     <a class="nav-item" href="#wellness-detail"><span class="m get">GET</span><span class="p">/wellness/{contentId}</span></a>
@@ -845,6 +848,46 @@
     "parkings": [
       { "name": "광안리해수욕장공영주차장", "type": "노외", "capacity": 54, "sectionIds": ["2-1", "2-2"], "lat": 35.155, "lng": 129.116 }
     ] } }</pre>
+</section>
+
+<!-- ═══════════ 약국 ═══════════ -->
+<h2 class="domain" id="d-pharmacy">💊 약국 (Pharmacy)</h2>
+<p class="domain-note">국립중앙의료원 전국 약국정보 조회서비스에서 <b>부산 약국을 DB에 적재</b>해 서빙합니다(매일 배치 갱신). 원본이 WGS84 위경도를 그대로 주므로 좌표 변환이 없습니다.<br><br>
+구간 매칭 기준은 <b>주차장과 동일</b> — 구간 출발점·도착점 중 <b>가까운 쪽이 2km 이내</b>면 그 구간에 포함됩니다. 러너가 어느 방향으로 뛰든 커버하기 위함이며, 한 약국이 여러 구간에 중복 매칭될 수 있습니다.</p>
+
+<section class="ep" id="pharmacies-courses">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/pharmacies/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">해당 구간 출발/도착점 <b>2km 이내</b>의 약국을 반환합니다. 매칭된 약국이 없으면 빈 배열입니다.</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">✓</td><td>코스-구간 (예: <code>2-2</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 배열</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td>약국명</td></tr>
+    <tr><td class="f">address</td><td class="t">string</td><td>주소</td></tr>
+    <tr><td class="f">tel</td><td class="t">string</td><td>전화번호 (없으면 <code>null</code>)</td></tr>
+    <tr><td class="f">direction</td><td class="t">string</td><td>길 안내 (없으면 <code>null</code>)</td></tr>
+    <tr><td class="f">sectionIds</td><td class="t">array(string)</td><td>2km 이내로 매칭된 코스-구간들 (여러 구간에 걸칠 수 있음)</td></tr>
+    <tr><td class="f">businessHours</td><td class="t">object</td><td>요일별 영업시간 — 키는 <code>mon</code>·<code>tue</code>·<code>wed</code>·<code>thu</code>·<code>fri</code>·<code>sat</code>·<code>sun</code>·<code>holiday</code>, 값은 <code>{start, end}</code> 4자리 시각(<code>HHmm</code>)</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도 (WGS84)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "name": "123약국", "address": "부산광역시 서구 까치고개로 216-1 (아미동1가)",
+      "tel": "051-241-0123", "direction": "1호선 토성역 8번출구",
+      "sectionIds": ["3-2"],
+      "businessHours": {
+        "mon": { "start": "0900", "end": "1800" },
+        "sat": { "start": "0900", "end": "1300" }
+      },
+      "lat": 35.0996, "lng": 129.0195 }
+  ] }</pre>
+  <p class="note">⚠️ <b><code>businessHours</code>에 없는 요일은 "휴무"가 아니라 "정보 없음"입니다.</b> 원본이 휴무를 명시하지 않고 필드를 그냥 비워 보내기 때문에 둘을 구분할 수 없습니다. 화면에는 "정보 없음"으로 표시하고 <b>"영업 안 함"으로 단정하지 마세요</b> — 실제로 여는 약국인데 닫혔다고 안내하면 헛걸음이 됩니다.<br><br>
+  참고: 부산 1,709곳 중 평일 시간 보유율은 99%, 토요일 94%지만 <b>일요일 19% · 공휴일 24%</b>입니다.</p>
+  <p class="errors"><b>에러</b> — 없음. 없는 구간을 넣어도 <code>404</code>가 아니라 <b>빈 배열</b>입니다(편의시설과 동일)</p>
 </section>
 
 <!-- ═══════════ 웰니스 ═══════════ -->
