@@ -111,6 +111,41 @@ sudo tail -f /var/log/nginx/error.log
 
 ---
 
+## ⚠️ ddl-auto가 해주지 않는 스키마 변경
+
+> 운영은 `ddl-auto: update`로 돌아간다. **테이블·컬럼 추가는 자동으로 되지만, 아래 세 가지는 자동으로 반영되지 않는다.**
+> 엔티티만 고치고 배포하면 **에러 없이 조용히 누락**되므로, 해당 변경을 했다면 배포 후 직접 확인해야 한다.
+
+| 변경 | 자동 반영? | 대응 |
+|------|-----------|------|
+| 테이블·컬럼 추가 | ✅ 된다 | 없음 |
+| **기존 컬럼에 유니크 제약 추가** | ❌ **안 된다** | 아래 `ALTER` 수동 실행 |
+| 컬럼 타입 변경 | ❌ 안 된다 | `ALTER` 수동 실행 (예: 2026-08 `notice.start_at` DATETIME→DATE) |
+| 컬럼·테이블 삭제 | ❌ 안 된다 (의도된 안전장치) | 필요하면 수동 |
+
+**확인 방법**
+
+```bash
+# 인덱스·제약 확인
+sudo mariadb -e "USE poporun; SHOW INDEX FROM users;"
+# 컬럼 타입 확인
+sudo mariadb -e "USE poporun; DESCRIBE users;"
+```
+
+**실제 사례 (2026-08-31, 닉네임 유니크)** — 엔티티에 `@Column(unique = true)`를 넣고 배포했지만 인덱스가 생기지 않아, 애플리케이션 검사(409)만 동작하고 **동시 요청 방어가 빠진 상태**였다. 아래로 수동 적용했다.
+
+```sql
+-- 적용 전 중복이 없는지 먼저 확인 (있으면 ALTER가 실패한다)
+SELECT nickname, COUNT(*) c FROM users GROUP BY nickname HAVING c > 1;
+
+ALTER TABLE users ADD CONSTRAINT uk_users_nickname UNIQUE (nickname);
+-- 되돌리려면: DROP INDEX uk_users_nickname ON users;
+```
+
+> 콜레이션이 `utf8mb4_unicode_ci`라 이 유니크 제약은 **대소문자를 구분하지 않는다** (`Runner`와 `runner`가 충돌).
+
+---
+
 ## DB 백업 / 복원
 
 > `poporun` DB를 매일 새벽 mysqldump로 떠서 **비공개 S3 버킷**에 올린다. EC2 한 대에 앱+DB가 같이 있어 인스턴스 장애 시 회원·러닝 기록이 유실되므로, 오프-인스턴스 백업을 둔다.
