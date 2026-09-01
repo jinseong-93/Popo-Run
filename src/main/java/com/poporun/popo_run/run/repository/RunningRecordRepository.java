@@ -1,5 +1,6 @@
 package com.poporun.popo_run.run.repository;
 
+import com.poporun.popo_run.run.dto.RunTotals;
 import com.poporun.popo_run.run.entity.RunningRecord;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -35,6 +36,22 @@ public interface RunningRecordRepository extends JpaRepository<RunningRecord, Lo
                                  @Param("cursorStartedAt") LocalDateTime cursorStartedAt,
                                  @Param("cursorId") Long cursorId,
                                  Pageable pageable);
+
+    /**
+     * 기간 전체 집계 — 페이지·커서와 무관하게 그 기간의 총 건수와 총 거리를 구한다.
+     * 화면 상단의 "8월 12회 · 128.4km"처럼 스크롤해도 바뀌지 않아야 하는 값이라 목록과 따로 센다.
+     */
+    @Query("""
+            SELECT new com.poporun.popo_run.run.dto.RunTotals(
+                       COUNT(r), COALESCE(SUM(r.distanceMeters), 0))
+            FROM RunningRecord r
+            WHERE r.userId = :userId
+              AND (:from IS NULL OR r.startedAt >= :from)
+              AND (:to IS NULL OR r.startedAt < :to)
+            """)
+    RunTotals findTotals(@Param("userId") Long userId,
+                         @Param("from") LocalDateTime from,
+                         @Param("to") LocalDateTime to);
 
     Optional<RunningRecord> findByIdAndUserId(Long id, Long userId);
 

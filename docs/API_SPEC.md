@@ -913,6 +913,7 @@
 | `cursor` | long | - | 직전 응답의 `nextCursor`. **첫 호출은 생략** |
 | `size` | int | - | 한 번에 가져올 개수 (기본 `20`) |
 
+- `totalCount`·`totalDistanceMeters`는 **그 기간 전체**의 집계다. 스크롤로 페이지를 넘겨도 값이 바뀌지 않아, "8월 35회 · 128.4km"처럼 화면 상단에 고정 표시하는 용도다
 - 기간은 **러닝 시작 시각(`startedAt`) 기준**으로 거른다
 - 형식이 맞지 않거나 없는 날짜(`202613`, `20260231`)면 `400`
 - 끝나는 날 당일 기록이 빠지지 않도록 **종료일 다음 날 0시 직전까지** 포함한다
@@ -924,6 +925,8 @@
 | `runs` | array | 러닝 기록 목록 (최신 시작 시각순) |
 | `nextCursor` | long | 다음 페이지 요청 시 `cursor`로 넘길 값. **더 없으면 null** |
 | `hasNext` | boolean | 더 불러올 기록이 있는지 |
+| `totalCount` | long | **조회 기간 전체**의 기록 수 — 페이지와 무관 |
+| `totalDistanceMeters` | long | **조회 기간 전체**의 총 거리(m) — 페이지와 무관 |
 
 **`runs[]` 항목 필드**
 
@@ -956,7 +959,9 @@
         "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410, "cadenceSpm": 168,
         "pointCount": 1240, "createdAt": "2026-07-20T08:10:05" } ],
     "nextCursor": 1,
-    "hasNext": true } }
+    "hasNext": true,
+    "totalCount": 35,
+    "totalDistanceMeters": 128400 } }
 ```
 
 **호출 예시**

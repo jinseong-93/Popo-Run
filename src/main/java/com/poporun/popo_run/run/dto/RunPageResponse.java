@@ -13,12 +13,19 @@ public record RunPageResponse(
         Long nextCursor,
 
         @Schema(description = "더 불러올 기록이 있는지", example = "true")
-        boolean hasNext
+        boolean hasNext,
+
+        @Schema(description = "조회 기간의 **전체** 기록 수 (페이지와 무관)", example = "35")
+        long totalCount,
+
+        @Schema(description = "조회 기간의 **전체** 총 거리(m) (페이지와 무관)", example = "128400")
+        long totalDistanceMeters
 ) {
-    public static RunPageResponse of(List<RunResponse> runs, boolean hasNext) {
+    public static RunPageResponse of(List<RunResponse> runs, boolean hasNext, RunTotals totals) {
         Long nextCursor = (hasNext && !runs.isEmpty())
                 ? runs.get(runs.size() - 1).runId()
                 : null;
-        return new RunPageResponse(runs, nextCursor, hasNext);
+        return new RunPageResponse(runs, nextCursor, hasNext,
+                totals.totalCount(), totals.totalDistanceMeters());
     }
 }
