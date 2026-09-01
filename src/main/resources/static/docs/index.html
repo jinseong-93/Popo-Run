@@ -724,11 +724,31 @@
 </section>
 
 <section class="ep" id="runs-list">
-  <div class="ep-head"><span class="m get">GET</span><span class="path">/runs</span><span class="chip jwt">JWT</span></div>
-  <p class="desc">내 러닝 기록 목록을 <b>최신 시작 시각순</b>으로 반환합니다. 목록은 가볍게 <b>경로 좌표 제외</b> — 경로는 상세에서 받으세요.</p>
-  <h4 class="sec">요청</h4>
-  <p class="note">파라미터 없음 — 헤더의 JWT로 사용자를 식별합니다.</p>
-  <h4 class="sec">응답 data <span class="light">— 배열, 항목 필드</span></h4>
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/runs?period={기간}&amp;cursor={runId}&amp;size=20</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">내 러닝 기록 목록을 <b>최신 시작 시각순</b>으로 반환합니다. <b>커서 기반 무한 스크롤(기본 20개)</b>이며 기간 필터를 지원합니다. 목록은 가볍게 <b>경로 좌표 제외</b> — 경로는 상세에서 받으세요.</p>
+  <div class="callout"><b>⚠️ 응답 구조가 배열 → 객체로 바뀌었습니다.</b> 기존 <code>data[]</code>를 바로 순회하던 코드는 <code>data.runs[]</code>로 바꿔주세요.</div>
+  <h4 class="sec">요청 Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">period</td><td class="t">string</td><td class="req">–</td><td>기간 필터. <b>생략하면 전체</b>. <code>2026</code>(연) · <code>202608</code>(월) · <code>20260823~20260830</code>(기간, <b>양끝 날짜 포함</b>)</td></tr>
+    <tr><td class="f">cursor</td><td class="t">long</td><td class="req">–</td><td>직전 응답의 <code>nextCursor</code>. <b>첫 호출은 생략</b></td></tr>
+    <tr><td class="f">size</td><td class="t">int</td><td class="req">–</td><td>한 번에 가져올 개수 (기본 <code>20</code>)</td></tr>
+  </table></div>
+  <p class="note">기간은 <b>러닝 시작 시각(<code>startedAt</code>) 기준</b>으로 거릅니다. 종료일 당일 기록이 빠지지 않도록 <b>종료일 다음 날 0시 직전까지</b> 포함합니다. 형식이 맞지 않거나 없는 날짜(<code>202613</code>, <code>20260231</code>)면 <code>400</code>입니다.</p>
+  <pre>GET /runs                              전체, 최신 20개
+GET /runs?cursor=1                     이어서 다음 20개
+GET /runs?period=202608                2026년 8월 기록
+GET /runs?period=2026                  2026년 기록
+GET /runs?period=20260823~20260830     그 주 기록 (8/23~8/30 포함)
+GET /runs?period=202608&amp;cursor=1       필터를 유지한 채 다음 묶음</pre>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">runs</td><td class="t">array</td><td>러닝 기록 목록 (최신 시작 시각순)</td></tr>
+    <tr><td class="f">nextCursor</td><td class="t">long</td><td>다음 페이지 요청 시 <code>cursor</code>로 넘길 값. <b>더 없으면 null</b></td></tr>
+    <tr><td class="f">hasNext</td><td class="t">boolean</td><td>더 불러올 기록이 있는지</td></tr>
+  </table></div>
+  <h4 class="sec">runs[] 항목 필드</h4>
   <div class="tblwrap"><table>
     <tr><th>필드</th><th>타입</th><th>설명</th></tr>
     <tr><td class="f">runId</td><td class="t">long</td><td>기록 ID (상세·삭제에 사용)</td></tr>
@@ -745,17 +765,20 @@
     <tr><td class="f">createdAt</td><td class="t">string</td><td>기록 저장 시각</td></tr>
   </table></div>
   <pre>{ "success": true, "message": "ok",
-  "data": [
-    { "runId": 2, "course": null,
-      "startedAt": "2026-07-21T07:00:00", "endedAt": "2026-07-21T07:35:00",
-      "distanceMeters": 4100, "durationSeconds": 2050, "paceSecondsPerKm": 500, "cadenceSpm": null,
-      "pointCount": 980, "createdAt": "2026-07-21T07:35:03" },
-    { "runId": 1,
-      "course": { "sectionId": "2-2", "courseName": "2코스", "sectionName": "2-2 구간" },
-      "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
-      "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410, "cadenceSpm": 168,
-      "pointCount": 1240, "createdAt": "2026-07-20T08:10:05" } ] }</pre>
-  <p class="errors"><b>에러</b> — <code>401</code> 미인증</p>
+  "data": {
+    "runs": [
+      { "runId": 2, "course": null,
+        "startedAt": "2026-07-21T07:00:00", "endedAt": "2026-07-21T07:35:00",
+        "distanceMeters": 4100, "durationSeconds": 2050, "paceSecondsPerKm": 500, "cadenceSpm": null,
+        "pointCount": 980, "createdAt": "2026-07-21T07:35:03" },
+      { "runId": 1,
+        "course": { "sectionId": "2-2", "courseName": "2코스", "sectionName": "2-2 구간" },
+        "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
+        "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410, "cadenceSpm": 168,
+        "pointCount": 1240, "createdAt": "2026-07-20T08:10:05" } ],
+    "nextCursor": 1,
+    "hasNext": true } }</pre>
+  <p class="errors"><b>에러</b> — <code>400</code> period 형식 오류 · <code>401</code> 미인증 · <code>404</code> cursor가 내 기록이 아니거나 없음</p>
 </section>
 
 <section class="ep" id="runs-detail">

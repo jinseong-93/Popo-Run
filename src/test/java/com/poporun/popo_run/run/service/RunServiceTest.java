@@ -8,6 +8,7 @@ import com.poporun.popo_run.course.repository.CourseRepository;
 import com.poporun.popo_run.run.dto.RunCreateRequest;
 import com.poporun.popo_run.run.dto.RunCreateResponse;
 import com.poporun.popo_run.run.dto.RunDetailResponse;
+import com.poporun.popo_run.run.dto.RunPageResponse;
 import com.poporun.popo_run.run.dto.RunResponse;
 import com.poporun.popo_run.run.dto.TrackPoint;
 import com.poporun.popo_run.run.entity.RunningRecord;
@@ -33,6 +34,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -106,6 +109,12 @@ class RunServiceTest {
                 .pointCount(trackJson == null ? 0 : 2)
                 .trackJson(trackJson)
                 .build();
+    }
+
+    private RunningRecord recordWithId(Long userId, Long id) {
+        RunningRecord record = record(userId, null, null);
+        ReflectionTestUtils.setField(record, "id", id);
+        return record;
     }
 
     // save가 DB에서 id를 채워 반환하는 상황을 재현 (기록 엔티티의 id는 생성 전략이라 리플렉션으로 주입)
@@ -314,11 +323,11 @@ class RunServiceTest {
         RunningRecord zeroDistance = RunningRecord.builder()
                 .userId(1L).startedAt(STARTED).endedAt(ENDED)
                 .distanceMeters(0).durationSeconds(600).pointCount(0).build();
-        when(runningRecordRepository.findByUserIdOrderByStartedAtDesc(1L))
+        when(runningRecordRepository.findPage(eq(1L), isNull(), isNull(), isNull(), isNull(), any()))
                 .thenReturn(List.of(record(1L, "2-2", null), zeroDistance));
         when(courseRepository.findAllById(List.of("2-2"))).thenReturn(List.of(course("2-2")));
 
-        List<RunResponse> responses = runService.getRuns(1L);
+        List<RunResponse> responses = runService.getRuns(1L, null, null, 20).runs();
 
         assertEquals(2, responses.size());
         assertEquals("2-2", responses.get(0).course().sectionId());
@@ -326,6 +335,88 @@ class RunServiceTest {
         assertEquals(410, responses.get(0).paceSecondsPerKm());
         assertNull(responses.get(1).course());
         assertNull(responses.get(1).paceSecondsPerKm());  // 거리 0이면 페이스 계산 불가
+    }
+
+    // size+1건을 가져와 hasNext를 판단하고 초과분은 잘라낸다
+    @Test
+    void 목록은_size보다_많이_있으면_잘라내고_다음_커서를_준다() {
+        when(runningRecordRepository.findPage(eq(1L), isNull(), isNull(), isNull(), isNull(), any()))
+                .thenReturn(List.of(recordWithId(1L, 3L), recordWithId(1L, 2L), recordWithId(1L, 1L)));
+
+        RunPageResponse response = runService.getRuns(1L, null, null, 2);
+
+        assertEquals(2, response.runs().size());
+        assertTrue(response.hasNext());
+        assertEquals(2L, response.nextCursor());  // 잘라낸 뒤 마지막 항목의 runId
+    }
+
+    @Test
+    void 마지막_페이지면_커서가_null이다() {
+        when(runningRecordRepository.findPage(eq(1L), isNull(), isNull(), isNull(), isNull(), any()))
+                .thenReturn(List.of(recordWithId(1L, 3L)));
+
+        RunPageResponse response = runService.getRuns(1L, null, null, 20);
+
+        assertFalse(response.hasNext());
+        assertNull(response.nextCursor());
+    }
+
+    // 정렬이 시작 시각순이라 커서 기록의 시작 시각까지 함께 넘겨야 같은 시각 기록이 건너뛰이지 않는다
+    @Test
+    void 커서를_주면_그_기록의_시작시각과_함께_조회한다() {
+        when(runningRecordRepository.findByIdAndUserId(5L, 1L))
+                .thenReturn(Optional.of(recordWithId(1L, 5L)));
+        when(runningRecordRepository.findPage(eq(1L), isNull(), isNull(), eq(STARTED), eq(5L), any()))
+                .thenReturn(List.of());
+
+        RunPageResponse response = runService.getRuns(1L, null, 5L, 20);
+
+        assertEquals(0, response.runs().size());
+        verify(runningRecordRepository).findPage(eq(1L), isNull(), isNull(), eq(STARTED), eq(5L), any());
+    }
+
+    @Test
+    void 남의_기록을_커서로_주면_NOT_FOUND_예외가_발생한다() {
+        when(runningRecordRepository.findByIdAndUserId(99L, 1L)).thenReturn(Optional.empty());
+
+        BusinessException e = assertThrows(BusinessException.class,
+                () -> runService.getRuns(1L, null, 99L, 20));
+
+        assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+    }
+
+    // 앱은 연(2026)·월(202608)·기간(20260823~20260830) 세 형식으로 보낸다
+    @Test
+    void 월_필터는_그_달_범위로_조회한다() {
+        when(runningRecordRepository.findPage(eq(1L),
+                eq(LocalDateTime.of(2026, 8, 1, 0, 0)),
+                eq(LocalDateTime.of(2026, 9, 1, 0, 0)),
+                isNull(), isNull(), any()))
+                .thenReturn(List.of());
+
+        runService.getRuns(1L, "202608", null, 20);
+
+        verify(runningRecordRepository).findPage(eq(1L),
+                eq(LocalDateTime.of(2026, 8, 1, 0, 0)),
+                eq(LocalDateTime.of(2026, 9, 1, 0, 0)),
+                isNull(), isNull(), any());
+    }
+
+    // 종료일 당일 기록이 빠지지 않도록 끝을 다음 날 0시로 잡는다
+    @Test
+    void 주_필터는_종료일_다음날_0시까지_조회한다() {
+        when(runningRecordRepository.findPage(eq(1L),
+                eq(LocalDateTime.of(2026, 8, 23, 0, 0)),
+                eq(LocalDateTime.of(2026, 8, 31, 0, 0)),
+                isNull(), isNull(), any()))
+                .thenReturn(List.of());
+
+        runService.getRuns(1L, "20260823~20260830", null, 20);
+
+        verify(runningRecordRepository).findPage(eq(1L),
+                eq(LocalDateTime.of(2026, 8, 23, 0, 0)),
+                eq(LocalDateTime.of(2026, 8, 31, 0, 0)),
+                isNull(), isNull(), any());
     }
 
     @Test

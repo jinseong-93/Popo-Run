@@ -100,7 +100,7 @@
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
 | `POST /runs` | 러닝 기록 저장 (구간 러닝 또는 자유 러닝, GPS 경로 선택) | JWT |
-| `GET /runs` | 내 러닝 기록 목록 (최신순, 경로 좌표 제외) | JWT |
+| `GET /runs` | 내 러닝 기록 목록 — 커서 기반 무한 스크롤(기본 20개) + 연/월/기간 필터 | JWT |
 | `GET /runs/{runId}` | 러닝 기록 상세 (경로 좌표 포함) | JWT |
 | `DELETE /runs/{runId}` | 러닝 기록 삭제 | JWT |
 
@@ -891,13 +891,33 @@
 
 | 항목 | 값 |
 |------|-----|
-| URL | `GET /runs` |
+| URL | `GET /runs?period={기간}&cursor={runId}&size=20` |
 | 인증 | JWT (`Authorization: Bearer {JWT}`) |
-| 설명 | 내 러닝 기록 목록을 **최신 시작 시각순**으로 반환. 목록은 가볍게 **경로 좌표 제외** (경로는 상세에서) |
+| 설명 | 내 러닝 기록 목록을 **최신 시작 시각순**으로 반환. **커서 기반 무한 스크롤(기본 20개)**, 기간 필터 지원. 목록은 가볍게 **경로 좌표 제외** (경로는 상세에서) |
 
-**요청**: 파라미터 없음 (헤더의 JWT로 사용자 식별)
+> ⚠️ **응답 구조가 배열 → 객체로 바뀌었습니다.** 기존 `data[]`를 바로 순회하던 코드는 `data.runs[]`로 바꿔야 합니다.
 
-**응답 (`data` = 배열, 항목 필드)**
+**요청 (Query)**
+
+| 파라미터 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `period` | string | - | 기간 필터. **생략하면 전체**. `2026`(연) · `202608`(월) · `20260823~20260830`(기간, **양끝 날짜 포함**) |
+| `cursor` | long | - | 직전 응답의 `nextCursor`. **첫 호출은 생략** |
+| `size` | int | - | 한 번에 가져올 개수 (기본 `20`) |
+
+- 기간은 **러닝 시작 시각(`startedAt`) 기준**으로 거른다
+- 형식이 맞지 않거나 없는 날짜(`202613`, `20260231`)면 `400`
+- 끝나는 날 당일 기록이 빠지지 않도록 **종료일 다음 날 0시 직전까지** 포함한다
+
+**응답 (`data`)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `runs` | array | 러닝 기록 목록 (최신 시작 시각순) |
+| `nextCursor` | long | 다음 페이지 요청 시 `cursor`로 넘길 값. **더 없으면 null** |
+| `hasNext` | boolean | 더 불러올 기록이 있는지 |
+
+**`runs[]` 항목 필드**
 
 | 필드 | 타입 | 설명 |
 |------|------|------|
@@ -916,19 +936,33 @@
 
 ```json
 { "success": true, "message": "ok",
-  "data": [
-    { "runId": 2, "course": null,
-      "startedAt": "2026-07-21T07:00:00", "endedAt": "2026-07-21T07:35:00",
-      "distanceMeters": 4100, "durationSeconds": 2050, "paceSecondsPerKm": 500, "cadenceSpm": null,
-      "pointCount": 980, "createdAt": "2026-07-21T07:35:03" },
-    { "runId": 1,
-      "course": { "sectionId": "2-2", "courseName": "2코스", "sectionName": "2-2 구간" },
-      "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
-      "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410, "cadenceSpm": 168,
-      "pointCount": 1240, "createdAt": "2026-07-20T08:10:05" } ] }
+  "data": {
+    "runs": [
+      { "runId": 2, "course": null,
+        "startedAt": "2026-07-21T07:00:00", "endedAt": "2026-07-21T07:35:00",
+        "distanceMeters": 4100, "durationSeconds": 2050, "paceSecondsPerKm": 500, "cadenceSpm": null,
+        "pointCount": 980, "createdAt": "2026-07-21T07:35:03" },
+      { "runId": 1,
+        "course": { "sectionId": "2-2", "courseName": "2코스", "sectionName": "2-2 구간" },
+        "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
+        "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410, "cadenceSpm": 168,
+        "pointCount": 1240, "createdAt": "2026-07-20T08:10:05" } ],
+    "nextCursor": 1,
+    "hasNext": true } }
 ```
 
-- 에러: `401`(미인증)
+**호출 예시**
+
+```
+GET /runs                              전체, 최신 20개
+GET /runs?cursor=1                     이어서 다음 20개
+GET /runs?period=202608                2026년 8월 기록
+GET /runs?period=2026                  2026년 기록
+GET /runs?period=20260823~20260830     그 주 기록 (8/23~8/30 포함)
+GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
+```
+
+- 에러: `400`(period 형식 오류), `401`(미인증), `404`(cursor가 내 기록이 아니거나 없음)
 
 ### GET /runs/{runId}
 
