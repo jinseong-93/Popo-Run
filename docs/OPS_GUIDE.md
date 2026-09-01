@@ -111,6 +111,38 @@ sudo tail -f /var/log/nginx/error.log
 
 ---
 
+## API 호출 이력 (api_call_log)
+
+> 모든 API 호출을 필터가 가로채 비동기로 적재한다. 경로·상태코드·응답시간·호출 IP·요청 파라미터·응답 본문을 남긴다.
+> 제외 경로: `/actuator`, `/health`, `/swagger-ui`, `/v3/api-docs`, `/favicon.ico`
+> `/auth/**` 요청 본문은 카카오 토큰이 담기므로 `***masked***`로 저장한다.
+
+**보관기간 30일** — `ApiCallLogCleanupBatch`가 매일 04:40(KST)에 지운다. 호출 IP와 응답 본문(닉네임 등)이 한 행에 함께 있어 결합하면 개인 식별이 가능하므로 무기한 보관하지 않는다.
+
+> ⚠️ **개인정보처리방침의 보관기간과 이 값(30일)이 어긋나지 않게 함께 관리할 것.** 기간을 바꾸려면 `ApiCallLogCleanupBatch.RETENTION_DAYS`와 방침을 같이 고쳐야 한다.
+
+### 호출 IP가 127.0.0.1로 찍힐 때 (2026-09-01 해결)
+
+Nginx 리버스 프록시 뒤라 앱의 `getRemoteAddr()`는 **프록시 자신(127.0.0.1)**이다. 실제 호출자를 알려면 Nginx가 헤더를 붙여줘야 한다.
+
+```nginx
+# /etc/nginx/sites-available/popo-run — location 블록 안
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;   # ← 이게 빠져 있었다
+```
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx   # 앱 재배포 불필요
+```
+
+> 2026-08까지 `X-Real-IP`만 설정돼 있어 **13만 건이 전부 127.0.0.1로 기록됐다.** 앱도 `X-Real-IP` 폴백을 보도록 고쳐서, 설정이 다시 빠져도 IP를 잃지 않는다.
+
+**확인**
+```bash
+sudo mariadb -e "USE poporun; SELECT client_ip, COUNT(*) c FROM api_call_log GROUP BY client_ip ORDER BY c DESC LIMIT 5;"
+```
+
+---
+
 ## ⚠️ ddl-auto가 해주지 않는 스키마 변경
 
 > 운영은 `ddl-auto: update`로 돌아간다. **테이블·컬럼 추가는 자동으로 되지만, 아래 세 가지는 자동으로 반영되지 않는다.**
