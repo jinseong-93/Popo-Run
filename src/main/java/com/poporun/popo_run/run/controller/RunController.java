@@ -4,7 +4,7 @@ import com.poporun.popo_run.common.response.ApiResponse;
 import com.poporun.popo_run.run.dto.RunCreateRequest;
 import com.poporun.popo_run.run.dto.RunCreateResponse;
 import com.poporun.popo_run.run.dto.RunDetailResponse;
-import com.poporun.popo_run.run.dto.RunResponse;
+import com.poporun.popo_run.run.dto.RunPageResponse;
 import com.poporun.popo_run.run.service.RunService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -17,15 +17,17 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 
 @Tag(name = "러닝 기록", description = "러닝 기록 저장/조회/삭제")
 @RestController
 @RequestMapping("/runs")
 @RequiredArgsConstructor
 public class RunController {
+
+    private static final int DEFAULT_SIZE = 20;
 
     private final RunService runService;
 
@@ -41,11 +43,19 @@ public class RunController {
         return ApiResponse.ok(runService.createRun(userId, request));
     }
 
-    @Operation(summary = "내 러닝 기록 목록",
-            description = "내 러닝 기록을 최신 시작 시각순으로 반환합니다 (경로 좌표 제외, 구간 러닝은 코스 정보 포함).")
+    @Operation(summary = "내 러닝 기록 목록 (무한 스크롤)",
+            description = "내 러닝 기록을 최신 시작 시각순으로 반환합니다 (경로 좌표 제외, 구간 러닝은 코스 정보 포함). "
+                    + "첫 호출은 `cursor` 없이, 이후에는 직전 응답의 `nextCursor`를 넘기면 다음 묶음이 옵니다. "
+                    + "`hasNext`가 false면 마지막입니다. "
+                    + "`period`로 기간을 거를 수 있습니다 — `2026`(연), `202608`(월), `20260823~20260830`(기간, 양끝 포함). "
+                    + "생략하면 전체이고, 형식이 맞지 않거나 없는 날짜면 400입니다.")
     @GetMapping
-    public ApiResponse<List<RunResponse>> getRuns(@AuthenticationPrincipal Long userId) {
-        return ApiResponse.ok(runService.getRuns(userId));
+    public ApiResponse<RunPageResponse> getRuns(
+            @AuthenticationPrincipal Long userId,
+            @RequestParam(required = false) String period,
+            @RequestParam(required = false) Long cursor,
+            @RequestParam(defaultValue = "" + DEFAULT_SIZE) int size) {
+        return ApiResponse.ok(runService.getRuns(userId, period, cursor, size));
     }
 
     @Operation(summary = "러닝 기록 상세",

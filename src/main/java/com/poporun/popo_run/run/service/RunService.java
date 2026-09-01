@@ -7,9 +7,11 @@ import com.poporun.popo_run.common.exception.BusinessException;
 import com.poporun.popo_run.common.exception.ErrorCode;
 import com.poporun.popo_run.course.entity.Course;
 import com.poporun.popo_run.course.repository.CourseRepository;
+import com.poporun.popo_run.run.RunPeriod;
 import com.poporun.popo_run.run.dto.RunCreateRequest;
 import com.poporun.popo_run.run.dto.RunCreateResponse;
 import com.poporun.popo_run.run.dto.RunDetailResponse;
+import com.poporun.popo_run.run.dto.RunPageResponse;
 import com.poporun.popo_run.run.dto.RunResponse;
 import com.poporun.popo_run.run.dto.TrackPoint;
 import com.poporun.popo_run.run.entity.RunningRecord;
@@ -17,6 +19,7 @@ import com.poporun.popo_run.run.repository.RunningRecordRepository;
 import com.poporun.popo_run.stamp.dto.StampResponse;
 import com.poporun.popo_run.stamp.service.StampService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,10 +66,22 @@ public class RunService {
         return new RunCreateResponse(saved.getId(), acquiredStamps);
     }
 
-    // 내 기록 목록 (최신 시작 시각순, 경로 좌표 제외)
+    // 내 기록 목록 (최신 시작 시각순, 경로 좌표 제외) — 기간 필터 + 커서 기반 무한 스크롤.
+    // size+1건을 가져와 hasNext를 판단하고 초과분은 잘라낸다 (별도 count 쿼리를 피하기 위함).
     @Transactional(readOnly = true)
-    public List<RunResponse> getRuns(Long userId) {
-        List<RunningRecord> records = runningRecordRepository.findByUserIdOrderByStartedAtDesc(userId);
+    public RunPageResponse getRuns(Long userId, String period, Long cursor, int size) {
+        RunPeriod range = RunPeriod.parse(period);
+        RunningRecord cursorRecord = (cursor == null) ? null : findMyRecord(userId, cursor);
+        List<RunningRecord> found = runningRecordRepository.findPage(
+                userId,
+                range == null ? null : range.from(),
+                range == null ? null : range.toExclusive(),
+                cursorRecord == null ? null : cursorRecord.getStartedAt(),
+                cursor,
+                PageRequest.of(0, size + 1));
+
+        boolean hasNext = found.size() > size;
+        List<RunningRecord> records = found.stream().limit(size).toList();
         List<String> sectionIds = records.stream()
                 .map(RunningRecord::getSectionId)
                 .filter(Objects::nonNull)
@@ -74,10 +89,11 @@ public class RunService {
                 .toList();
         Map<String, Course> courses = courseRepository.findAllById(sectionIds).stream()
                 .collect(Collectors.toMap(Course::getSectionId, Function.identity()));
-        return records.stream()
+        List<RunResponse> page = records.stream()
                 .map(record -> RunResponse.of(record,
                         record.getSectionId() == null ? null : courses.get(record.getSectionId())))
                 .toList();
+        return RunPageResponse.of(page, hasNext);
     }
 
     // 기록 상세 (경로 좌표 포함) — 내 기록이 아니면 404 (존재 여부 노출 방지)
