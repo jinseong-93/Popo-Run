@@ -752,6 +752,8 @@ GET /runs?period=202608&amp;cursor=1       필터를 유지한 채 다음 묶음
     <tr><td class="f">runs</td><td class="t">array</td><td>러닝 기록 목록 (최신 시작 시각순)</td></tr>
     <tr><td class="f">nextCursor</td><td class="t">long</td><td>다음 페이지 요청 시 <code>cursor</code>로 넘길 값. <b>더 없으면 null</b></td></tr>
     <tr><td class="f">hasNext</td><td class="t">boolean</td><td>더 불러올 기록이 있는지</td></tr>
+    <tr><td class="f">totalCount</td><td class="t">long</td><td><b>조회 기간 전체</b>의 기록 수 — 페이지와 무관</td></tr>
+    <tr><td class="f">totalDistanceMeters</td><td class="t">long</td><td><b>조회 기간 전체</b>의 총 거리(m) — 페이지와 무관</td></tr>
   </table></div>
   <h4 class="sec">runs[] 항목 필드</h4>
   <div class="tblwrap"><table>
@@ -782,7 +784,10 @@ GET /runs?period=202608&amp;cursor=1       필터를 유지한 채 다음 묶음
         "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410, "cadenceSpm": 168,
         "pointCount": 1240, "createdAt": "2026-07-20T08:10:05" } ],
     "nextCursor": 1,
-    "hasNext": true } }</pre>
+    "hasNext": true,
+    "totalCount": 35,
+    "totalDistanceMeters": 128400 } }</pre>
+  <p class="note"><code>totalCount</code>·<code>totalDistanceMeters</code>는 <b>그 기간 전체</b>의 집계입니다. 스크롤로 페이지를 넘겨도 값이 바뀌지 않아, <b>"8월 35회 · 128.4km"</b>처럼 화면 상단에 고정 표시하는 용도입니다.</p>
   <p class="errors"><b>에러</b> — <code>400</code> period 형식 오류 · <code>401</code> 미인증 · <code>404</code> cursor가 내 기록이 아니거나 없음</p>
 </section>
 

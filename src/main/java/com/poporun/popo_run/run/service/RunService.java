@@ -13,6 +13,7 @@ import com.poporun.popo_run.run.dto.RunCreateResponse;
 import com.poporun.popo_run.run.dto.RunDetailResponse;
 import com.poporun.popo_run.run.dto.RunPageResponse;
 import com.poporun.popo_run.run.dto.RunResponse;
+import com.poporun.popo_run.run.dto.RunTotals;
 import com.poporun.popo_run.run.dto.TrackPoint;
 import com.poporun.popo_run.run.entity.RunningRecord;
 import com.poporun.popo_run.run.repository.RunningRecordRepository;
@@ -93,7 +94,10 @@ public class RunService {
                 .map(record -> RunResponse.of(record,
                         record.getSectionId() == null ? null : courses.get(record.getSectionId())))
                 .toList();
-        return RunPageResponse.of(page, hasNext);
+        RunTotals totals = runningRecordRepository.findTotals(userId,
+                range == null ? null : range.from(),
+                range == null ? null : range.toExclusive());
+        return RunPageResponse.of(page, hasNext, totals);
     }
 
     // 기록 상세 (경로 좌표 포함) — 내 기록이 아니면 404 (존재 여부 노출 방지)

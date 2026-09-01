@@ -9,6 +9,7 @@ import com.poporun.popo_run.run.dto.RunCreateRequest;
 import com.poporun.popo_run.run.dto.RunCreateResponse;
 import com.poporun.popo_run.run.dto.RunDetailResponse;
 import com.poporun.popo_run.run.dto.RunPageResponse;
+import com.poporun.popo_run.run.dto.RunTotals;
 import com.poporun.popo_run.run.dto.RunResponse;
 import com.poporun.popo_run.run.dto.TrackPoint;
 import com.poporun.popo_run.run.entity.RunningRecord;
@@ -118,6 +119,12 @@ class RunServiceTest {
     }
 
     // save가 DB에서 id를 채워 반환하는 상황을 재현 (기록 엔티티의 id는 생성 전략이라 리플렉션으로 주입)
+    // 목록 조회는 페이지와 별개로 기간 전체 집계를 한 번 더 조회한다
+    private void stubTotals(long count, long meters) {
+        when(runningRecordRepository.findTotals(eq(1L), any(), any()))
+                .thenReturn(new RunTotals(count, meters));
+    }
+
     private void stubSaveReturnsId(long id) {
         when(runningRecordRepository.save(any(RunningRecord.class))).thenAnswer(inv -> {
             RunningRecord saved = inv.getArgument(0);
@@ -325,6 +332,7 @@ class RunServiceTest {
                 .distanceMeters(0).durationSeconds(600).pointCount(0).build();
         when(runningRecordRepository.findPage(eq(1L), isNull(), isNull(), isNull(), isNull(), any()))
                 .thenReturn(List.of(record(1L, "2-2", null), zeroDistance));
+        stubTotals(2, 9300);
         when(courseRepository.findAllById(List.of("2-2"))).thenReturn(List.of(course("2-2")));
 
         List<RunResponse> responses = runService.getRuns(1L, null, null, 20).runs();
@@ -342,6 +350,7 @@ class RunServiceTest {
     void 목록은_size보다_많이_있으면_잘라내고_다음_커서를_준다() {
         when(runningRecordRepository.findPage(eq(1L), isNull(), isNull(), isNull(), isNull(), any()))
                 .thenReturn(List.of(recordWithId(1L, 3L), recordWithId(1L, 2L), recordWithId(1L, 1L)));
+        stubTotals(2, 9300);
 
         RunPageResponse response = runService.getRuns(1L, null, null, 2);
 
@@ -354,6 +363,7 @@ class RunServiceTest {
     void 마지막_페이지면_커서가_null이다() {
         when(runningRecordRepository.findPage(eq(1L), isNull(), isNull(), isNull(), isNull(), any()))
                 .thenReturn(List.of(recordWithId(1L, 3L)));
+        stubTotals(2, 9300);
 
         RunPageResponse response = runService.getRuns(1L, null, null, 20);
 
@@ -368,6 +378,7 @@ class RunServiceTest {
                 .thenReturn(Optional.of(recordWithId(1L, 5L)));
         when(runningRecordRepository.findPage(eq(1L), isNull(), isNull(), eq(STARTED), eq(5L), any()))
                 .thenReturn(List.of());
+        stubTotals(0, 0);
 
         RunPageResponse response = runService.getRuns(1L, null, 5L, 20);
 
@@ -393,6 +404,7 @@ class RunServiceTest {
                 eq(LocalDateTime.of(2026, 9, 1, 0, 0)),
                 isNull(), isNull(), any()))
                 .thenReturn(List.of());
+        stubTotals(0, 0);
 
         runService.getRuns(1L, "202608", null, 20);
 
@@ -410,6 +422,7 @@ class RunServiceTest {
                 eq(LocalDateTime.of(2026, 8, 31, 0, 0)),
                 isNull(), isNull(), any()))
                 .thenReturn(List.of());
+        stubTotals(0, 0);
 
         runService.getRuns(1L, "20260823~20260830", null, 20);
 
@@ -417,6 +430,39 @@ class RunServiceTest {
                 eq(LocalDateTime.of(2026, 8, 23, 0, 0)),
                 eq(LocalDateTime.of(2026, 8, 31, 0, 0)),
                 isNull(), isNull(), any());
+    }
+
+    // 화면 상단의 "8월 12회 · 128.4km"용 — 스크롤(페이지)과 무관하게 기간 전체를 센다
+    @Test
+    void 집계는_페이지_크기와_무관하게_기간_전체를_반영한다() {
+        when(runningRecordRepository.findPage(eq(1L),
+                eq(LocalDateTime.of(2026, 8, 1, 0, 0)),
+                eq(LocalDateTime.of(2026, 9, 1, 0, 0)),
+                isNull(), isNull(), any()))
+                .thenReturn(List.of(recordWithId(1L, 3L), recordWithId(1L, 2L), recordWithId(1L, 1L)));
+        when(runningRecordRepository.findTotals(1L,
+                LocalDateTime.of(2026, 8, 1, 0, 0),
+                LocalDateTime.of(2026, 9, 1, 0, 0)))
+                .thenReturn(new RunTotals(35, 128400));
+
+        RunPageResponse response = runService.getRuns(1L, "202608", null, 2);
+
+        assertEquals(2, response.runs().size());   // 페이지는 2건만
+        assertTrue(response.hasNext());
+        assertEquals(35, response.totalCount());            // 집계는 기간 전체
+        assertEquals(128400, response.totalDistanceMeters());
+    }
+
+    @Test
+    void 기록이_없으면_집계는_0이다() {
+        when(runningRecordRepository.findPage(eq(1L), isNull(), isNull(), isNull(), isNull(), any()))
+                .thenReturn(List.of());
+        stubTotals(0, 0);
+
+        RunPageResponse response = runService.getRuns(1L, null, null, 20);
+
+        assertEquals(0, response.totalCount());
+        assertEquals(0, response.totalDistanceMeters());
     }
 
     @Test
