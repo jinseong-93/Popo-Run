@@ -263,6 +263,11 @@
     <a class="nav-item" href="#wellness-courses"><span class="m get">GET</span><span class="p">/wellness/courses/{sectionId}</span></a>
     <a class="nav-item" href="#wellness-detail"><span class="m get">GET</span><span class="p">/wellness/{contentId}</span></a>
   </div>
+  <div class="nav-group"><div class="gtitle">관광지</div>
+    <a class="nav-item" href="#attractions-list"><span class="m get">GET</span><span class="p">/attractions</span></a>
+    <a class="nav-item" href="#attractions-courses"><span class="m get">GET</span><span class="p">/attractions/courses/{sectionId}</span></a>
+    <a class="nav-item" href="#attractions-detail"><span class="m get">GET</span><span class="p">/attractions/{contentId}</span></a>
+  </div>
   <div class="nav-group"><div class="gtitle">맛집</div>
     <a class="nav-item" href="#restaurants-courses"><span class="m get">GET</span><span class="p">/restaurants/courses/{sectionId}</span></a>
     <a class="nav-item" href="#restaurants-detail"><span class="m get">GET</span><span class="p">/restaurants/{contentId}</span></a>
@@ -868,7 +873,6 @@ GET /runs?period=202608&amp;cursor=1       필터를 유지한 채 다음 묶음
     <tr><td class="f">roadAddress</td><td class="t">string</td><td>도로명주소</td></tr>
     <tr><td class="f">jibunAddress</td><td class="t">string</td><td>지번주소</td></tr>
     <tr><td class="f">unisex</td><td class="t">boolean</td><td>남녀공용 여부</td></tr>
-    <tr><td class="f">tel</td><td class="t">string</td><td>전화번호</td></tr>
     <tr><td class="f">openTime</td><td class="t">string</td><td>이용가능시간 (예: <code>24시</code>)</td></tr>
     <tr><td class="f">alarmBell</td><td class="t">string</td><td>비상벨 설치 여부/위치 (예: <code>여자</code>)</td></tr>
     <tr><td class="f">sectionId</td><td class="t">string</td><td>속한 코스-구간 (없으면 <code>null</code>)</td></tr>
@@ -1073,6 +1077,88 @@ GET /runs?period=202608&amp;cursor=1       필터를 유지한 채 다음 묶음
     "overview": "해운대 온천센터는 ...", "homepage": "&lt;a href=\"http://www.haeundaespa.com/\"&gt;...&lt;/a&gt;",
     "image": "http://tong.visitkorea.or.kr/...", "infocenter": "051-740-7000", "parking": "가능",
     "usetime": "- 평일 04:00~23:59 ...", "restdate": "매주 수요일" } }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 콘텐츠 · <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<!-- ═══════════ 관광지 ═══════════ -->
+<h2 class="domain" id="d-attraction">🗺 관광지 (Attraction)</h2>
+<p class="domain-note">한국관광공사 국문 관광정보 서비스(관광지, <code>contentTypeId=12</code>)를 <b>실시간 호출</b>합니다 (DB 저장 안 함). 부산 관광지는 <b>140곳</b>입니다(2026-09 기준).<br><br>
+<b>매칭 기준이 다른 도메인과 다릅니다.</b> 약국·주차장·목욕장·맛집은 구간 <b>출발/도착점</b> 기준인데, 관광지는 <b>달리는 길 전체</b>가 기준입니다. 관광지는 러닝 중 지나치는 곳이라 경로 중간에 있는 경우가 대부분이기 때문입니다 — 출발/도착점 기준이면 부산 140곳 중 <b>34%</b>만 걸리고, 경로 기준이면 <b>82%</b>가 걸립니다.</p>
+
+<section class="ep" id="attractions-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/attractions</span><span class="chip pub">공개</span></div>
+  <p class="desc">부산 지역 관광지를 <b>전체</b> 반환합니다. 거리 기준점이 없으므로 <code>distanceM</code>은 <code>null</code>입니다.</p>
+  <h4 class="sec">요청</h4>
+  <p class="note">파라미터 없음</p>
+  <h4 class="sec">응답 data <span class="light">— 배열, 항목 필드</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td>콘텐츠 ID</td></tr>
+    <tr><td class="f">title</td><td class="t">string</td><td>이름</td></tr>
+    <tr><td class="f">address</td><td class="t">string</td><td>주소</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도 (WGS84)</td></tr>
+    <tr><td class="f">distanceM</td><td class="t">int</td><td>코스 경로에서의 최단 거리(m) — <b>전체 조회에서는 <code>null</code></b></td></tr>
+    <tr><td class="f">thumbImage</td><td class="t">string</td><td>썸네일 이미지 URL (없으면 <code>null</code>)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "contentId": "126508", "title": "해운대해수욕장",
+      "address": "부산광역시 해운대구 해운대해변로 264",
+      "lat": 35.1587, "lng": 129.1604,
+      "distanceM": null, "thumbImage": "http://tong.visitkorea.or.kr/..." }
+  ] }</pre>
+  <p class="errors"><b>에러</b> — <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<section class="ep" id="attractions-courses">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/attractions/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">구간의 <b>경로 전체</b>에서 반경 내에 있는 관광지를 <b>가까운 순</b>으로 반환합니다. 반경 내에 없으면 빈 배열입니다.</p>
+  <h4 class="sec">요청 Path · Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>위치</th><th>타입</th><th>필수</th><th>기본값</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">path</td><td class="t">string</td><td class="req">✓</td><td>–</td><td>코스-구간 식별자 (예: <code>2-2</code>)</td></tr>
+    <tr><td class="f">radius</td><td class="t">query</td><td class="t">int</td><td class="req">–</td><td class="num">2000</td><td><b>경로에서의</b> 반경(m)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— GET /attractions와 같은 필드</span></h4>
+  <p class="note"><code>distanceM</code>은 <b>경로에서의 최단 거리</b>입니다. 좌표가 없는 관광지는 거리 판정이 불가능해 목록에서 제외됩니다.</p>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "contentId": "126508", "title": "해운대해수욕장",
+      "address": "부산광역시 해운대구 해운대해변로 264",
+      "lat": 35.1587, "lng": 129.1604,
+      "distanceM": 340, "thumbImage": "http://tong.visitkorea.or.kr/..." }
+  ] }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 구간 · <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<section class="ep" id="attractions-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/attractions/{contentId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">콘텐츠 ID로 상세 정보를 반환합니다. <b>목록에 없는 정보</b>(개요·이용시간·주차·문의처)를 담당하니, 관광지 카드를 눌렀을 때 호출하세요.</p>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td>콘텐츠 ID</td></tr>
+    <tr><td class="f">title</td><td class="t">string</td><td>이름</td></tr>
+    <tr><td class="f">address</td><td class="t">string</td><td>주소</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도</td></tr>
+    <tr><td class="f">overview</td><td class="t">string</td><td>개요</td></tr>
+    <tr><td class="f">homepage</td><td class="t">string</td><td>홈페이지 (HTML <code>&lt;a&gt;</code> 링크 형태)</td></tr>
+    <tr><td class="f">image</td><td class="t">string</td><td>이미지 URL (원본 우선)</td></tr>
+    <tr><td class="f">useTime</td><td class="t">string</td><td>이용시간 (예: <code>상시 개방</code>)</td></tr>
+    <tr><td class="f">restDate</td><td class="t">string</td><td>쉬는날 (예: <code>연중무휴</code>)</td></tr>
+    <tr><td class="f">parking</td><td class="t">string</td><td>주차 (예: <code>가능&lt;br&gt;요금 (무료)</code>)</td></tr>
+    <tr><td class="f">infoCenter</td><td class="t">string</td><td>문의·안내 전화 (예: <code>051-971-9710</code>)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "contentId": "129156", "title": "가덕도 등대",
+    "address": "부산광역시 강서구 외양포로 10",
+    "lat": 35.0006471157, "lng": 128.8295937487,
+    "overview": "조선 말기에 건설된 유인등대 중 하나로서 1909년 12월에 점등을 시작했으며...",
+    "image": "http://tong.visitkorea.or.kr/cms/resource/81/3342781_image2_1.jpg",
+    "useTime": "상시 개방", "restDate": "연중무휴",
+    "parking": "가능&lt;br&gt;요금 (무료)", "infoCenter": "051-971-9710" } }</pre>
+  <p class="note">소개정보가 없는 관광지는 <code>useTime</code>·<code>restDate</code>·<code>parking</code>·<code>infoCenter</code>가 <code>null</code>입니다.</p>
   <p class="errors"><b>에러</b> — <code>404</code> 없는 콘텐츠 · <code>503</code> 공공 API 호출 실패</p>
 </section>
 

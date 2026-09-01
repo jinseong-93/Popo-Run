@@ -137,6 +137,13 @@
 | `GET /restaurants/courses/{sectionId}` | 구간 출발/종료 지점 양쪽 인근 음식점 (가까운 쪽 거리순) | 공개 |
 | `GET /restaurants/{contentId}` | 음식점 상세 | 공개 |
 
+### 🗺 관광지 (Attraction)
+| 메서드 · 경로 | 설명 | 인증 |
+|---------------|------|------|
+| `GET /attractions` | 부산 관광지 전체 | 공개 |
+| `GET /attractions/courses/{sectionId}` | 구간 **경로 전체** 반경 내 관광지 (가까운 순) | 공개 |
+| `GET /attractions/{contentId}` | 관광지 상세 (개요·이용시간·주차·문의처) | 공개 |
+
 ### 🌤 날씨 (Weather)
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
@@ -191,6 +198,7 @@
 | 목욕장 | 행정안전부 생활_목욕장업 | DB 적재 · 매일 배치 갱신 (부산 영업중만, 좌표를 EPSG:5174 → WGS84 변환 후 저장, 2km 매칭) |
 | 웰니스 | 한국관광공사 웰니스 관광정보 | 실시간 호출 (DB 미저장) |
 | 맛집 | 한국관광공사 국문 관광정보 서비스(음식점) | 실시간 호출 (DB 미저장) |
+| 관광지 | 한국관광공사 국문 관광정보 서비스(관광지) | 실시간 호출 (DB 미저장, 부산 140곳, **구간 경로 전체** 2km 매칭) |
 | 날씨 | 기상청 단기예보 | DB 적재 · **시간당** 배치 갱신 (출발점 격자) |
 | 미세먼지 | 에어코리아 대기오염정보/측정소정보 | DB 적재 · **시간당** 배치 갱신 (출발점 최근접 측정소) |
 | 러닝 기록 | 자체 (앱 GPS 데이터) | DB 저장 |
@@ -1079,7 +1087,6 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 | `roadAddress` | string | 도로명주소 |
 | `jibunAddress` | string | 지번주소 |
 | `unisex` | boolean | 남녀공용 여부 |
-| `tel` | string | 전화번호 |
 | `openTime` | string | 이용가능시간 (예: `24시`) |
 | `alarmBell` | string | 비상벨 설치 여부/위치 (예: `여자`) |
 | `sectionId` | string | 속한 코스-구간 (없으면 `null`) |
@@ -1360,6 +1367,117 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
     "usetime": "- 평일 04:00~23:59 ...", "restdate": "매주 수요일" } }
 ```
 
+- 에러: `404`(없는 콘텐츠), `503`(공공 API 호출 실패)
+
+---
+
+## 🗺 관광지 (Attraction)
+
+> 한국관광공사 **국문 관광정보 서비스**(관광지, `contentTypeId=12`)를 **실시간 호출**합니다 (DB 저장 안 함).
+> 공모전 취지상 한국관광공사 데이터는 적재하지 않고 매 요청마다 원본을 호출합니다. 부산 관광지는 **140곳**입니다(2026-09 기준).
+
+### GET /attractions
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /attractions` |
+| 인증 | 없음 |
+| 설명 | 부산 지역 관광지 **전체**를 반환. 거리 기준점이 없으므로 `distanceM`은 `null` |
+
+**요청**: 파라미터 없음
+
+**응답 (`data` = 배열, 항목 필드)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `contentId` | string | 콘텐츠 ID |
+| `title` | string | 이름 |
+| `address` | string | 주소 |
+| `lat` / `lng` | double | 위도 / 경도 (WGS84) |
+| `distanceM` | int | 코스 경로에서의 최단 거리(m) — **전체 조회에서는 `null`** |
+| `thumbImage` | string | 썸네일 이미지 URL (없으면 `null`) |
+
+```json
+{ "success": true, "message": "ok",
+  "data": [
+    { "contentId": "126508", "title": "해운대해수욕장",
+      "address": "부산광역시 해운대구 해운대해변로 264",
+      "lat": 35.1587, "lng": 129.1604,
+      "distanceM": null, "thumbImage": "http://tong.visitkorea.or.kr/..." } ] }
+```
+
+- 에러: `503`(공공 API 호출 실패)
+
+### GET /attractions/courses/{sectionId}
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /attractions/courses/{sectionId}?radius=2000` |
+| 인증 | 없음 |
+| 설명 | 구간의 **경로 전체**에서 반경 내에 있는 관광지를 **가까운 순**으로 반환 |
+
+> **다른 도메인과 매칭 기준이 다릅니다.** 약국·주차장·목욕장·맛집은 구간 **출발/도착점** 기준인데, 관광지는 **달리는 길 전체**가 기준입니다. 관광지는 러닝 중 지나치는 곳이라 경로 중간에 있는 경우가 대부분이기 때문입니다 — 출발/도착점 기준이면 부산 140곳 중 34%만 걸리고, 경로 기준이면 82%가 걸립니다.
+
+**요청 (Path·Query)**
+
+| 파라미터 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `sectionId` | string | ✓ | 갈맷길 구간 (예: `2-2`). 없는 구간이면 404 |
+| `radius` | int | - | 경로에서의 반경(m). 기본 `2000` |
+
+**응답 (`data` = 배열)** — `GET /attractions`와 같은 필드. `distanceM`은 **경로에서의 최단 거리**
+
+```json
+{ "success": true, "message": "ok",
+  "data": [
+    { "contentId": "126508", "title": "해운대해수욕장",
+      "address": "부산광역시 해운대구 해운대해변로 264",
+      "lat": 35.1587, "lng": 129.1604,
+      "distanceM": 340, "thumbImage": "http://tong.visitkorea.or.kr/..." } ] }
+```
+
+- 반경 내에 없으면 빈 배열
+- 좌표가 없는 관광지는 거리 판정이 불가능해 목록에서 제외
+- 에러: `404`(없는 구간), `503`(공공 API 호출 실패)
+
+### GET /attractions/{contentId}
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /attractions/{contentId}` |
+| 인증 | 없음 |
+| 설명 | 콘텐츠 ID로 상세 정보를 반환. **목록에 없는 정보**(개요·이용시간·주차·문의처)를 담당 |
+
+**응답 (`data`)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `contentId` | string | 콘텐츠 ID |
+| `title` | string | 이름 |
+| `address` | string | 주소 |
+| `lat` / `lng` | double | 위도 / 경도 |
+| `overview` | string | 개요 |
+| `homepage` | string | 홈페이지 (HTML `<a>` 링크 형태) |
+| `image` | string | 이미지 URL (원본 우선) |
+| `useTime` | string | 이용시간 (예: `상시 개방`) |
+| `restDate` | string | 쉬는날 (예: `연중무휴`) |
+| `parking` | string | 주차 (예: `가능<br>요금 (무료)`) |
+| `infoCenter` | string | 문의·안내 전화 (예: `051-971-9710`) |
+
+```json
+{ "success": true, "message": "ok",
+  "data": {
+    "contentId": "129156", "title": "가덕도 등대",
+    "address": "부산광역시 강서구 외양포로 10",
+    "lat": 35.0006471157, "lng": 128.8295937487,
+    "overview": "조선 말기에 건설된 유인등대 중 하나로서 1909년 12월에 점등을 시작했으며...",
+    "homepage": "<a href=\"https://www.bsgangseo.go.kr/...\">...</a>",
+    "image": "http://tong.visitkorea.or.kr/cms/resource/81/3342781_image2_1.jpg",
+    "useTime": "상시 개방", "restDate": "연중무휴",
+    "parking": "가능<br>요금 (무료)", "infoCenter": "051-971-9710" } }
+```
+
+- 소개정보가 없는 관광지는 `useTime`·`restDate`·`parking`·`infoCenter`가 `null`
 - 에러: `404`(없는 콘텐츠), `503`(공공 API 호출 실패)
 
 ---

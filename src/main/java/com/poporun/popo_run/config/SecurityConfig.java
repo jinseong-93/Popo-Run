@@ -40,6 +40,7 @@ public class SecurityConfig {
                         .requestMatchers("/baths", "/baths/**").permitAll()
                         .requestMatchers("/wellness", "/wellness/**").permitAll()
                         .requestMatchers("/restaurants", "/restaurants/**").permitAll()
+                        .requestMatchers("/attractions", "/attractions/**").permitAll()
                         .requestMatchers("/weather", "/weather/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/notices", "/notices/**").permitAll()
                         // 백오피스 — ADMIN 권한(JWT role 클레임)만 접근

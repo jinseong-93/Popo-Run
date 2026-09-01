@@ -34,6 +34,10 @@ wellness:
 restaurant:
   base-url: http://apis.data.go.kr/B551011/KorService2
 
+# 관광지 — 맛집과 같은 KorService2 (contentTypeId만 다름). 인증키도 galmaetgil.service-key 재사용
+attraction:
+  base-url: http://apis.data.go.kr/B551011/KorService2
+
 # 기상청 단기예보 (인증키는 galmaetgil.service-key 재사용)
 kma:
   base-url: http://apis.data.go.kr/1360000/VilageFcstInfoService_2.0
