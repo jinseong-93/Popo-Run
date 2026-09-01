@@ -81,11 +81,22 @@ public class ApiCallLogFilter extends OncePerRequestFilter {
                 .build());
     }
 
-    // Nginx 리버스 프록시 뒤이므로 X-Forwarded-For 우선
+    /**
+     * 실제 호출자 IP. Nginx 리버스 프록시 뒤라 {@code getRemoteAddr()}는 프록시 자신(127.0.0.1)이 된다.
+     *
+     * <p>표준인 {@code X-Forwarded-For}를 먼저 보고, 없으면 {@code X-Real-IP}로 폴백한다 —
+     * 2026-08까지 Nginx가 {@code X-Real-IP}만 붙이고 있어 <b>모든 로그의 IP가 127.0.0.1로 기록됐다.</b>
+     * Nginx 설정을 고쳤지만, 설정이 다시 빠져도 IP를 잃지 않도록 두 헤더를 모두 본다.
+     */
     private String clientIp(HttpServletRequest request) {
         String forwarded = request.getHeader("X-Forwarded-For");
         if (StringUtils.hasText(forwarded)) {
+            // 프록시를 여러 번 거치면 "실제IP, 프록시1, 프록시2" 형태라 맨 앞이 원 호출자다
             return forwarded.split(",")[0].trim();
+        }
+        String realIp = request.getHeader("X-Real-IP");
+        if (StringUtils.hasText(realIp)) {
+            return realIp.trim();
         }
         return request.getRemoteAddr();
     }

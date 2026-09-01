@@ -33,6 +33,43 @@ class ApiCallLogFilterTest {
     @InjectMocks
     private ApiCallLogFilter filter;
 
+    // ── 호출자 IP ────────────────────────────────────────────
+    // Nginx 뒤라 getRemoteAddr()는 프록시 자신(127.0.0.1)이 된다. 헤더를 봐야 실제 호출자를 안다.
+
+    @Test
+    void X_Forwarded_For가_있으면_맨_앞_IP를_쓴다() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/courses");
+        request.addHeader("X-Forwarded-For", "203.0.113.7, 10.0.0.1, 10.0.0.2");
+        request.addHeader("X-Real-IP", "10.0.0.1");
+        request.setRemoteAddr("127.0.0.1");
+
+        filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> {});
+
+        assertEquals("203.0.113.7", capturedLog().getClientIp());
+    }
+
+    // Nginx가 X-Forwarded-For를 안 붙이던 시기가 있어(2026-08까지) 폴백이 필요하다
+    @Test
+    void X_Forwarded_For가_없으면_X_Real_IP를_쓴다() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/courses");
+        request.addHeader("X-Real-IP", "203.0.113.9");
+        request.setRemoteAddr("127.0.0.1");
+
+        filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> {});
+
+        assertEquals("203.0.113.9", capturedLog().getClientIp());
+    }
+
+    @Test
+    void 두_헤더가_모두_없으면_원격주소를_쓴다() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/courses");
+        request.setRemoteAddr("10.0.0.5");
+
+        filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> {});
+
+        assertEquals("10.0.0.5", capturedLog().getClientIp());
+    }
+
     @Test
     void 일반_요청을_캡처해_저장하고_응답은_그대로_전달한다() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/courses");
