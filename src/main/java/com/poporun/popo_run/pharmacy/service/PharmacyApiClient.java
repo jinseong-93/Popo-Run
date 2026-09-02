@@ -33,7 +33,7 @@ public class PharmacyApiClient {
     public PharmacyApiClient(
             RestClient.Builder builder,
             @Value("${nmc.base-url}") String baseUrl,
-            @Value("${nmc.service-key}") String serviceKey) {
+            @Value("${galmaetgil.service-key}") String serviceKey) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(3));
         // 1,700건을 한 번에 받아 다른 API보다 응답이 길다

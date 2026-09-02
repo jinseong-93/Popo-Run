@@ -48,6 +48,5 @@ kakao:
   # admin-key: 카카오 개발자 콘솔 -> 앱 키 -> Admin 키. 회원 탈퇴 시 연결 끊기에 사용.
   admin-key:
 
-nmc:
-  base-url:
-  service-key:
+# nmc(약국): base-url은 커밋되는 application.yml에 있고 인증키는 galmaetgil.service-key를
+# 재사용하므로, 이 파일에 따로 넣을 키가 없다. (2026-09-02 이후)

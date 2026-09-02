@@ -49,6 +49,26 @@
 
 # 기록
 
+## 2026-09-02 — 약국(nmc) 설정 키 누락으로 다른 PC 배포 실패
+
+**유형:** 이슈 | 상태: ✅ 완료
+**관련:** `PharmacyApiClient`, `application.yml`, `application-prod.yml.example`
+
+### 증상
+다른 PC에서 받아 빌드·배포하면 앱이 **기동조차 안 됨**. `PharmacyApiClient`가 `@Value("${nmc.base-url}")`·`${nmc.service-key}`를 요구하는데 해당 프로퍼티가 없어 빈 생성 실패.
+
+### 원인
+`nmc:` 블록이 **gitignore되는 `application-local.yml`/`application-prod.yml`에만** 있었다. 이 두 파일은 저장소로 전파되지 않으므로, 처음 받는 PC의 yml에는 `nmc` 키가 없다. (`application-prod.yml.example`에 2026-09-01 같은 사고가 이미 적혀 있었으나 재발.)
+
+### 해결
+약국 API도 다른 data.go.kr 서비스처럼 **공용 키를 재사용**하도록 정리 — 사실 두 env 파일 모두 `nmc.service-key` 값이 `galmaetgil.service-key`와 완전히 동일했다.
+- `PharmacyApiClient`: `${nmc.service-key}` → `${galmaetgil.service-key}` (주차장·목욕장·맛집·관광지 등 8개 클라이언트와 동일 패턴)
+- `nmc.base-url`(비밀 아님)은 커밋되는 `application.yml`로 이동 — 다른 `*.base-url`과 같은 위치
+- `application-prod.yml.example`에서 `nmc:` 블록 제거
+
+### 결과
+새 PC가 별도로 넣어야 할 약국 전용 키가 **0개**가 됐다 (`galmaetgil.service-key`는 원래 모든 환경에 있는 기반 키). `./gradlew build` 통과. 운영 `application-prod.yml`의 기존 `nmc:` 블록은 이제 미사용이라 그대로 둬도 무해하다.
+
 ## 2026-09-02 — API 호출 이력에 "무슨 기능·성공여부·누가" 추가 + 엔드포인트 카탈로그
 
 **유형:** 기능 | 상태: ✅ 완료
