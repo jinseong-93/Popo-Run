@@ -234,17 +234,18 @@
 | `privacy` | boolean | ✓ | 개인정보 수집·이용 동의 (`true`가 아니면 400) |
 | `location` | boolean | ✓ | 위치기반서비스 이용약관 동의 (`true`가 아니면 400) |
 | `marketing` | boolean | - | 마케팅 정보 수신 동의 (선택). 가입 후 `PATCH /users/me`로 변경 가능 |
+| `push` | boolean | - | 푸시 알림 수신 동의 (선택). 동의한 회원에게만 서버가 푸시를 발송. 가입 후 `PATCH /users/me`로 변경 가능 |
 
 ```json
 { "accessToken": "카카오 액세스 토큰",
-  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false } }
+  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false, "push": false } }
 ```
 
 > **동의 흐름** — 앱은 두 가지 방식 중 편한 쪽을 쓰면 됩니다.
 > 1. 로그인 전에 동의 화면을 띄우고 `consents`를 함께 전송 (권장 — 왕복 1회)
 > 2. `consents` 없이 호출 → 신규 가입이면 `400`(`필수 약관에 동의해야 가입할 수 있습니다.`) → 동의 화면을 띄우고 `consents`를 담아 재요청
 >
-> 기존 회원은 `consents` 없이 호출해도 정상 로그인됩니다. 동의 시각은 서버에 기록됩니다(필수 3종 + 마케팅).
+> 기존 회원은 `consents` 없이 호출해도 정상 로그인됩니다. 동의 시각은 서버에 기록됩니다(필수 3종 + 마케팅 + 푸시).
 
 **응답 (`data`)**
 
@@ -423,13 +424,14 @@
 | `email` | string | 이메일 (카카오 동의 시 가입 때 초기값, 미입력이면 `null`) |
 | `profileImage` | string | 프로필 이미지 URL |
 | `marketingAgreed` | boolean | 마케팅 정보 수신 동의 여부 (선택 약관, 마이페이지 토글용) |
+| `pushAgreed` | boolean | 푸시 알림 수신 동의 여부 (선택 약관, 마이페이지 토글용) |
 | `courseDeviationAlert` | boolean | 코스 이탈 알림 on/off (기본 `true`, 설정 화면 토글용) |
 
 ```json
 { "success": true, "message": "ok",
   "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
             "profileImage": "https://k.kakaocdn.net/.../profile.jpg", "marketingAgreed": false,
-            "courseDeviationAlert": true } }
+            "pushAgreed": false, "courseDeviationAlert": true } }
 ```
 
 - 에러: `401`(미인증), `404`(유저 없음)
@@ -440,7 +442,7 @@
 |------|-----|
 | URL | `PATCH /users/me` |
 | 인증 | JWT (`Authorization: Bearer {JWT}`) |
-| 설명 | 이름·이메일·닉네임·마케팅 동의 중 **보낸 필드만 갱신** (null·빈 문자열은 무시). 온보딩 기본정보 입력과 마이페이지 수정 모두 이 API 사용 |
+| 설명 | 이름·이메일·닉네임·마케팅 동의·푸시 동의 중 **보낸 필드만 갱신** (null·빈 문자열은 무시). 온보딩 기본정보 입력과 마이페이지 수정 모두 이 API 사용 |
 
 **요청 (Body)** — 모든 필드 선택
 
@@ -450,11 +452,12 @@
 | `email` | string | - | 이메일 (형식 검증, 최대 100자) |
 | `nickname` | string | - | 닉네임 (최대 50자). **중복이면 409** — 앞뒤 공백은 제거되고 대소문자는 구분하지 않음 |
 | `marketingAgreed` | boolean | - | 마케팅 정보 수신 동의/철회. 보내지 않으면 기존 상태 유지 |
+| `pushAgreed` | boolean | - | 푸시 알림 수신 동의/철회. 보내지 않으면 기존 상태 유지 |
 | `courseDeviationAlert` | boolean | - | **코스 이탈 알림 on/off.** 보내지 않으면 기존 상태 유지 |
 
 ```json
 { "name": "홍길동", "email": "runner@example.com", "nickname": "포포러너",
-  "marketingAgreed": true, "courseDeviationAlert": false }
+  "marketingAgreed": true, "pushAgreed": true, "courseDeviationAlert": false }
 ```
 
 > **코스 이탈 알림은 서버가 보내지 않습니다.** 러닝 중 이탈 감지와 알림 표시는 앱이 직접 합니다
@@ -469,7 +472,8 @@
 ```json
 { "success": true, "message": "ok",
   "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
-            "profileImage": "https://k.kakaocdn.net/.../profile.jpg", "marketingAgreed": true } }
+            "profileImage": "https://k.kakaocdn.net/.../profile.jpg", "marketingAgreed": true,
+            "pushAgreed": true, "courseDeviationAlert": false } }
 ```
 
 - 에러: `400`(이메일 형식·길이 검증 실패), `401`(미인증), **`409`(이미 사용 중인 닉네임)**, `404`(유저 없음)
@@ -544,7 +548,7 @@
 >
 > **회원당 한 대만 보관합니다.** 마지막으로 등록한 기기가 푸시 대상이 되며, 다른 기기에서 등록하면 이전 기기는 대상에서 빠집니다.
 >
-> ⚠️ **서버는 아직 푸시를 보내지 않습니다.** 토큰을 저장만 하고 있고, 발송 연동(FCM)은 미구현입니다. 현재 알림은 인앱 조회(`GET /notifications`)로만 제공됩니다.
+> **푸시 발송 범위** — 현재 서버는 **이벤트 게시 시에만** 폰 푸시를 보냅니다(카카오 푸시 경유). 대상은 **푸시 수신 동의(`pushAgreed`) + 이 API로 토큰을 등록한 회원**입니다. 공지·스탬프·가입 등 나머지 알림은 인앱 조회(`GET /notifications`)로만 제공됩니다.
 >
 > 응답에 **토큰을 되돌려주지 않습니다** — 앱이 이미 가진 값이라 노출할 이유가 없습니다.
 
@@ -1685,6 +1689,8 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 > - 이후 가입자는 **과거 공지의 알림을 받지 않습니다** (가입하자마자 수십 건이 쌓이는 것을 막기 위함).
 > - 탈퇴하면 알림도 함께 삭제됩니다.
 
+> **폰 푸시** — 위 인앱 알림 중 **이벤트 게시**만 폰 푸시로도 나갑니다(카카오 푸시 경유). 대상은 **푸시 수신 동의(`pushAgreed`) + `PUT /users/me/device`로 토큰을 등록한 회원**. 나머지 알림은 인앱 알림함으로만 제공됩니다.
+
 ### GET /notifications/unread
 
 | 항목 | 값 |
@@ -2004,6 +2010,7 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 | 2026-07 | 러닝 기록 저장(`POST /runs`) 응답을 축소 — 요청값 에코를 빼고 생성된 기록의 `runId`만 반환(요약 화면은 앱이 가진 값으로 그린다는 프론트 협의). 목록·상세 응답은 그대로 |
 | 2026-07 | 회원 탈퇴 API(`DELETE /users/me`) 추가 — 계정·디바이스·즐겨찾기·러닝 기록·프로필 이미지를 완전 삭제(개인정보 파기 원칙, 소프트 삭제 아님). 재로그인 시 신규 가입 |
 | 2026-08 | 약관 동의 이력 저장 — `POST /auth/kakao` 요청에 `consents`(이용약관·개인정보·위치기반 필수, 마케팅 선택) 추가. 신규 가입 시 필수(누락하면 400), 기존 회원은 무시. `GET/PATCH /users/me`에 `marketingAgreed` 추가(가입 후 동의·철회 가능) |
+| 2026-09 | 푸시 알림 발송 시작 — **이벤트 게시 시** 동의 회원에게 폰 푸시(카카오 푸시 bypass 경유). `consents.push`(가입 시 선택 동의) 추가, `GET/PATCH /users/me`에 `pushAgreed` 추가. 대상은 `pushAgreed` + `PUT /users/me/device` 토큰 보유 회원. 공지·스탬프·가입은 인앱 알림함만 유지 |
 | 2026-08 | 이벤트 기간(`startAt`·`endAt`)을 **날짜만**(`yyyy-MM-dd`)으로 변경 — 시·분 단위가 필요 없는 데이터라 `LocalDateTime` → `LocalDate`. ⚠️ 운영 DB의 `notice.start_at`·`end_at`은 `ddl-auto: update`가 타입을 바꾸지 않으므로 수동 `ALTER` 필요 |
 | 2026-08 | 공지·이벤트 대표 이미지 업로드(`POST /admin/notices/image`) 추가 — 기존 프로필 이미지 업로더를 `common/s3/ImageS3Uploader`로 일반화해 재사용(키 경로만 주입). 백오피스 화면에 파일 선택·미리보기 추가 |
 | 2026-08 | 백오피스 웹 로그인 추가 — `GET /auth/kakao/login-url`·`POST /auth/kakao/web`(인가 코드 교환). 카카오 JS SDK v2가 팝업 로그인을 제거해 인가 코드 방식으로 전환, 코드→토큰 교환은 REST API 키로 서버가 수행. 백오피스는 **가입 창구가 아니므로** 미가입 계정은 400 |

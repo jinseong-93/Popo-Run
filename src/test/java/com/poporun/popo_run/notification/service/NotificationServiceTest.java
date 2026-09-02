@@ -6,6 +6,7 @@ import com.poporun.popo_run.notification.dto.NotificationPageResponse;
 import com.poporun.popo_run.notification.dto.NotificationResponse;
 import com.poporun.popo_run.notification.entity.Notification;
 import com.poporun.popo_run.notification.entity.NotificationType;
+import com.poporun.popo_run.notification.push.PushSender;
 import com.poporun.popo_run.notification.repository.NotificationRepository;
 import com.poporun.popo_run.user.entity.User;
 import com.poporun.popo_run.user.repository.UserRepository;
@@ -41,6 +42,8 @@ class NotificationServiceTest {
     private NotificationRepository notificationRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private PushSender pushSender;
 
     @InjectMocks
     private NotificationService notificationService;
@@ -220,6 +223,24 @@ class NotificationServiceTest {
         ArgumentCaptor<List<Notification>> captor = ArgumentCaptor.forClass(List.class);
         verify(notificationRepository).saveAll(captor.capture());
         assertEquals("새 이벤트가 등록되었습니다", captor.getValue().get(0).getTitle());
+    }
+
+    @Test
+    void 이벤트_게시는_푸시도_내보낸다() {
+        when(userRepository.findAll()).thenReturn(List.of(user(1L)));
+
+        notificationService.notifyNoticePublished(7L, NotificationType.EVENT, "가을 러닝 챌린지");
+
+        verify(pushSender).sendEvent(7L, "가을 러닝 챌린지");
+    }
+
+    @Test
+    void 공지_게시는_푸시를_내보내지_않는다() {
+        when(userRepository.findAll()).thenReturn(List.of(user(1L)));
+
+        notificationService.notifyNoticePublished(7L, NotificationType.NOTICE, "9월 점검 안내");
+
+        verify(pushSender, never()).sendEvent(any(), any());
     }
 
     // 회원이 없을 때 빈 saveAll을 날리지 않는다

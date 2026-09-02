@@ -1,0 +1,118 @@
+# 푸시 알림 (Kakao Push)
+
+> 폰에 뜨는 푸시 알림 연동. 인앱 알림함(`notification/`)과는 별개 — 인앱 알림 중 **일부만** 폰 푸시로도 내보낸다.
+> 현재 트리거: **이벤트 게시 시**뿐. 대상: **푸시 수신 동의 + 기기 토큰 등록** 회원.
+
+---
+
+## 왜 Kakao Push인가
+
+폰 푸시의 전송망은 **APNs**(iOS)·**FCM**(Android) 둘뿐이고, 어느 방식이든 Firebase 프로젝트 + Apple 개발자 계정(APNs 키)이 필요하다. **Kakao Push**는 그 위에 얹힌 카카오 릴레이 계층으로:
+
+- 백엔드에 새 의존성·자격증명 파일이 없다 — `RestClient` + **이미 있는 `kakao.admin-key`**(탈퇴 unlink에 쓰던 것).
+- `bypass` 모드로 호출한다 → 토큰은 우리 `devices` 테이블이 소스이고, 발송 시 `push_token`을 그대로 실어 보낸다. 카카오는 APNs/FCM 중계만 한다.
+- `users.id`(Long)를 그대로 카카오 푸시 `uuid`로 쓴다.
+
+대가: 네트워크 홉 1개 추가, 전송 실패는 동기 응답이 아니라 `return_url` 웹훅(미구현), 문서·커뮤니티가 얇음. 공모전 규모에선 수용.
+
+전체 비교는 이 결정을 내린 조사 문서 참고(제공사 후보: FCM 직접 vs Kakao Push).
+
+---
+
+## 1회 셋업 (사람이 하는 작업)
+
+코드로 안 되는 부분. 순서대로.
+
+### 1. Firebase 프로젝트 (Android + iOS 공통)
+
+- Firebase 콘솔 → 프로젝트 생성.
+- **Android 앱** 등록(패키지명) → `google-services.json` 내려받아 앱에 반영.
+- **iOS 앱** 등록(번들 ID) → `GoogleService-Info.plist` 내려받아 앱에 반영.
+- 프로젝트 설정 → 서비스 계정 → **비공개 키 생성**(JSON). → 이 JSON을 **Kakao 콘솔에 업로드**(3번). 우리 서버엔 두지 않는다.
+
+### 2. Apple APNs 키 (iOS)
+
+- Apple Developer → Certificates, Identifiers & Profiles → Keys → **APNs Auth Key(.p8) 생성**.
+- **Key ID · Team ID · 번들 ID**를 함께 메모. → Kakao 콘솔에 업로드(3번).
+
+### 3. Kakao 개발자 콘솔 — Push 제품
+
+- 내 애플리케이션 → **푸시(Push) 활성화**.
+- **Android**: 1번의 Firebase 서비스 계정 JSON 업로드.
+- **iOS**: 2번의 APNs .p8 키 + Key ID / Team ID / 번들 ID 등록. (인증서 비밀번호가 빈 문자열이면 안 됨.)
+- (선택) 앱 → 어드민 키 → **호출 허용 IP**에 EC2 IP(`13.125.247.155`) 등록.
+- `application-prod.yml`의 `kakao.admin-key`는 이미 있다(탈퇴 unlink용). 그대로 쓴다.
+
+### 4. RN 앱
+
+- `@react-native-firebase/app` + `@react-native-firebase/messaging` 설치, 1번 설정파일 반영, 리빌드.
+- OS 알림 권한 요청 → FCM 토큰 획득(`messaging().getToken()`) → **`PUT /users/me/device { deviceToken, deviceOs }`** 호출.
+- `messaging().onTokenRefresh(...)`에서 토큰이 바뀔 때마다 `PUT /users/me/device` 재호출.
+- 푸시 페이로드의 `custom_field`(`type`, `target_id`)를 읽어 딥링크 처리, 필요 시 `PATCH /notifications/{id}/read`.
+
+---
+
+## 런타임 흐름
+
+```
+[토큰 등록]
+앱: 권한 허용 → getToken() → PUT /users/me/device
+서버: devices 테이블 업서트 (유저당 1행)  ← 기존 코드
+
+[발송] — 이벤트 게시 시
+관리자: PATCH /admin/notices/{id} { published: true }  (초안 → 게시)
+NoticeService.notifyPublished
+  → NotificationService.notifyNoticePublished(noticeId, EVENT, title)
+      → 인앱 알림 fan-out (Notification 행 전 회원 1건씩)  ← 기존
+      → type == EVENT 이면 PushSender.sendEvent(noticeId, title)  ← 신규, @Async
+          → 대상: pushAgreedAt != null  AND  devices 토큰 보유
+          → 회원별 KakaoPushClient.send(userId, token, os, content)
+              → POST https://kapi.kakao.com/v2/push/send
+                 헤더 Authorization: KakaoAK {admin-key}
+                 body { bypass:true, uuids:["{userId}"],
+                        push_message:{ for_fcm|for_apns:{ push_token, notification|message, custom_field } } }
+          → 실패는 건너뛰고 로그 (카카오/FCM 장애가 이벤트 게시를 막지 않도록)
+카카오 → APNs/FCM → 기기
+```
+
+- **os 분기**: `DeviceOs.IOS` → `for_apns`(`message`={title,body}), 그 외 → `for_fcm`(`notification`={title,body}). 한 기기라 한쪽만 채운다.
+- **딥링크 data**: `custom_field.type`(= `EVENT`), `custom_field.target_id`(= noticeId).
+- **문구**: 인앱 알림과 동일 — 제목 `새 이벤트가 등록되었습니다`, 본문 = 공지 제목.
+
+---
+
+## 동의 게이팅
+
+- `User.pushAgreedAt`(nullable). 이 값이 있는 회원에게만 발송.
+- 가입 시: `POST /auth/kakao`의 `consents.push` → `User.agreeConsents(marketing, push)`.
+- 가입 후 토글: `PATCH /users/me`의 `pushAgreed` → `User.updatePushConsent(...)`. `GET /users/me`에 `pushAgreed`로 조회.
+- 마케팅 동의(`marketingAgreedAt`)와 **완전히 별개**다.
+
+---
+
+## 코드 위치
+
+| | |
+|---|---|
+| `notification/push/KakaoPushClient.java` | 카카오 `/v2/push/send` 호출(bypass). 어드민 키 없으면 조용히 스킵, `RestClientException` → `EXTERNAL_API_ERROR` |
+| `notification/push/PushSender.java` | `@Async` fan-out. 동의+토큰 보유 회원 필터, 개별 실패 삼킴 |
+| `notification/push/PushContent.java` | `{ title, body, type, targetId }` |
+| `notification/service/NotificationService.java` | `notifyNoticePublished`에서 `type == EVENT`면 `pushSender.sendEvent(...)` |
+| `user/entity/User.java` | `pushAgreedAt` + `agreeConsents(marketing, push)` + `updatePushConsent` |
+
+설정 키 추가 없음(`kakao.admin-key` 재사용). `@EnableAsync`는 기존.
+
+---
+
+## 아직 안 된 것
+
+- **죽은 토큰 정리** — 카카오는 발송 성공 시 200 빈 응답. 무효 토큰(`BadDeviceToken`/`Unregistered`)은 `return_url` 웹훅으로 **비동기** 통보하는데, 그 웹훅 엔드포인트가 없다. 지금은 로그만. → 공개 엔드포인트(Kakao가 POST) 만들어 `userId`·`pushToken`으로 `Device` 삭제 필요. (`docs/BACKLOG.md`)
+- **트리거 확대** — 공지·스탬프 등은 협의 후 `NotificationService`에 연결.
+- **다기기** — `devices`는 유저당 1행. 여러 기기 동시 지원은 토큰 단위 행 분리 필요.
+- **fan-out 배치** — 지금은 회원별 1콜. 회원 수가 크면 카카오 `uuids`(≤100/콜)로 묶는 최적화.
+
+## 검증 방법
+
+- 실기기(Android + iOS 각 1대)에서 `PUT /users/me/device`로 토큰 등록 + `pushAgreed=true` → 백오피스에서 이벤트 공지를 **초안→게시** 전환 → 두 기기에 알림 수신 확인.
+- 앱을 백그라운드/포그라운드 각각에서 확인(트레이 알림 vs `onMessage`).
+- 알림 탭 → `custom_field`로 이벤트 상세 화면 이동 확인.

@@ -22,6 +22,9 @@ public record UserUpdateRequest(
         @Schema(description = "마케팅 정보 수신 동의 (선택, 보내면 동의/철회 반영)", example = "true")
         Boolean marketingAgreed,
 
+        @Schema(description = "푸시 알림 수신 동의 (선택, 보내면 동의/철회 반영)", example = "true")
+        Boolean pushAgreed,
+
         @Schema(description = "코스 이탈 알림 on/off (선택, 보내면 갱신). 이탈 감지·알림 표시는 앱이 하고 서버는 값만 보관합니다",
                 example = "true")
         Boolean courseDeviationAlert

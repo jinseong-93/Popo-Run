@@ -49,6 +49,32 @@
 
 # 기록
 
+## 2026-09-02 — 푸시 알림 발송 1차 (Kakao Push, 이벤트 게시 트리거)
+
+**유형:** 기능 | 상태: ✅ 완료 (발송 배관), 🔄 트리거 확대·죽은 토큰 정리는 후속
+**관련:** `feature/push-notification`, `notification/push/`, `User.pushAgreedAt`, `docs/PUSH.md`
+
+### 배경 / 문제
+`devices` 테이블에 푸시 토큰은 쌓고 있었지만(2026-08-31) **발송 코드가 없었다.** 폰에 뜨는 알림은 미구현 상태였다.
+
+### 진행 / 해결
+1. **제공사 결정** — FCM 직접 vs Kakao Push를 조사. 밑단(FCM+APNs)·사전 준비(Firebase 프로젝트, Apple 개발자 계정, 앱 `@react-native-firebase/messaging`)는 어느 쪽이든 동일. **Kakao Push(bypass 모드)** 채택 — 백엔드에 새 의존성·자격증명 파일 없이 `RestClient` + 이미 있는 `kakao.admin-key`(탈퇴 unlink용), `devices` 테이블을 토큰 소스로 그대로 사용, `users.id`를 카카오 uuid로 직결.
+2. **발송 배관** — `KakaoPushClient`(`POST /v2/push/send`, `bypass:true`, os별 `for_apns`/`for_fcm`), `PushSender`(`@Async` best-effort, `apilog` 패턴), `PushContent` 레코드.
+3. **트리거** — `NotificationService.notifyNoticePublished`에서 인앱 알림 fan-out 뒤 `type == EVENT`면 `pushSender.sendEvent(...)`. 공지·스탬프·가입은 인앱만 유지(협의 전).
+4. **동의** — `User.pushAgreedAt`(nullable, 마케팅 동의와 별개) 추가. 가입 `consents.push` + `PATCH /users/me`의 `pushAgreed` 토글 + `GET /users/me` 응답. 이 값 있는 회원 + 토큰 보유자에게만 발송.
+
+### 결정 · 트레이드오프
+- **Kakao Push bypass**: 릴레이 홉 1개·전송 가시성 낮음(성공=200 빈 응답, 실패는 `return_url` 웹훅)을 감수. 대신 백엔드 변경 최소 + 벤더 안 늘어남(이미 카카오 로그인·unlink). 공모전 규모엔 리스크 작음.
+- **best-effort 비동기**: 카카오/FCM 장애가 이벤트 게시를 막으면 안 됨. `@Async` + 개별 `try/catch` 로깅, 예외 전파 안 함.
+- **죽은 토큰 정리 미구현**: `return_url` 웹훅(공개 엔드포인트)이 있어야 무효 토큰을 알 수 있음. 이번 범위 밖, 로그만. `BACKLOG.md`.
+- **RestClient 단위 테스트 없음**: 코드베이스에 `*ApiClient` 단위 테스트 선례가 없고, `KakaoPushClient`가 생성자에서 `requestFactory`를 덮어써 `MockRestServiceServer`와 충돌. `PushSenderTest`(동의/기기 게이팅, 실패 시 루프 지속) + 실기기 스모크 테스트로 커버.
+
+### 결과
+- 신규/변경 테스트 통과: `PushSenderTest`(3), `NotificationServiceTest`(EVENT만 푸시 트리거 2건 추가), `AuthServiceTest`/`UserServiceTest`(푸시 동의 캡처·토글). 전체 257개 그린.
+- `ddl-auto: update`라 배포 시 `users.push_agreed_at` 컬럼 자동 추가. 설정 키 추가 없음(`kakao.admin-key` 재사용).
+- 문서: `API_SPEC.md`+`index.html`(`consents.push`, `pushAgreed`, 푸시 발송 범위), 새 `docs/PUSH.md`(사람이 할 Firebase·APNs·Kakao 콘솔 셋업 체크리스트), `BACKLOG.md`.
+- ⚠️ **배포 전 사람 작업 필요** — Firebase 프로젝트 + 서비스계정 JSON, APNs .p8 키, **Kakao 콘솔 Push 활성화 + 자격증명 업로드**. 안 하면 발송이 전부 실패(로그만 남고 이벤트 게시는 정상).
+
 ## 2026-09-02 — 배포 후 기동 실패: RequestMappingHandlerMapping 빈 모호성
 
 **유형:** 이슈 | 상태: ✅ 완료

@@ -36,6 +36,10 @@
   - ⚠️ **재가입 제한은 2026-08-28부터 임시 해제 중** (`WithdrawnUser.REJOIN_COOLDOWN = Duration.ZERO`) — 테스트 배포라 탈퇴·재가입을 반복해야 해서. **운영 배포 전 `Duration.ofDays(7)`로 복구 + `AuthServiceTest`의 `@Disabled` 3건 해제**가 필요하다.
   - ⚠️ **개인정보처리방침에 재가입 제한용 보관 근거를 명시해야 한다** — "탈퇴 회원의 카카오 회원번호를 재가입 제한을 위해 7일간 보관". 기획 작업.
   - 사용자가 탈퇴 없이 **카카오에서만 연결을 끊는 경우**는 미처리(연결 끊기 콜백 미구현). 재로그인 시 카카오가 같은 회원번호를 재부여해 기존 계정으로 붙으므로 기능상 문제는 없음 — 공모전 규모에서 **수용**하기로 결정.
+- [ ] **푸시 알림** — 발송 배관 1차 완료 (`feature/push-notification`). **카카오 푸시(bypass)** 경유로 `devices` 토큰에 직접 발송, `PushSender`(@Async best-effort). 현재 트리거는 **이벤트 게시**만. `pushAgreedAt`(가입 `consents.push` + `PATCH /users/me` 토글) 동의자에게만.
+  - 남은 것: **죽은 토큰 정리** — 카카오는 발송 성공 시 200 빈 응답이고 무효 토큰(`BadDeviceToken`/`Unregistered`)은 `return_url` 웹훅으로 비동기 통보한다. 웹훅 엔드포인트(공개, Kakao가 POST)를 만들어 `userId`·`pushToken`으로 `Device` 행을 지워야 한다. 지금은 로그만 남긴다.
+  - 남은 것: 트리거 확대(공지·스탬프 등)는 협의 후 `NotificationService`에 연결.
+  - 사람 작업: Firebase 프로젝트 + 서비스계정 JSON, APNs .p8 키, **Kakao 콘솔 Push 제품 활성화 + 자격증명 업로드**, 앱 `@react-native-firebase/messaging` + `PUT /users/me/device`. 절차는 `docs/PUSH.md`.
 
 ## 스토어 제출 준비 (2026-08-13 정리)
 
