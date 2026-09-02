@@ -23,12 +23,11 @@
 
 코드로 안 되는 부분. 순서대로.
 
-### 1. Firebase 프로젝트 (Android + iOS 공통)
+### 1. Firebase 프로젝트
 
-- Firebase 콘솔 → 프로젝트 생성.
-- **Android 앱** 등록(패키지명) → `google-services.json` 내려받아 앱에 반영.
-- **iOS 앱** 등록(번들 ID) → `GoogleService-Info.plist` 내려받아 앱에 반영.
-- 프로젝트 설정 → 서비스 계정 → **비공개 키 생성**(JSON). → 이 JSON을 **Kakao 콘솔에 업로드**(3번). 우리 서버엔 두지 않는다.
+- Firebase 콘솔 → **프로젝트 생성**.
+- 프로젝트 설정 → 서비스 계정 → **비공개 키 생성**(JSON). → 이 JSON을 **Kakao 콘솔에 업로드**(3번). 우리 서버·리포에는 두지 않는다(로컬 `C:\key\`에 보관).
+- Android/iOS 앱 등록(`google-services.json` / `GoogleService-Info.plist`)은 프론트가 이 프로젝트에서 한다 → 아래 "프론트엔드 작업 A".
 
 ### 2. Apple APNs 키 (iOS)
 
@@ -43,12 +42,43 @@
 - (선택) 앱 → 어드민 키 → **호출 허용 IP**에 EC2 IP(`13.125.247.155`) 등록.
 - `application-prod.yml`의 `kakao.admin-key`는 이미 있다(탈퇴 unlink용). 그대로 쓴다.
 
-### 4. RN 앱
+---
 
-- `@react-native-firebase/app` + `@react-native-firebase/messaging` 설치, 1번 설정파일 반영, 리빌드.
-- OS 알림 권한 요청 → FCM 토큰 획득(`messaging().getToken()`) → **`PUT /users/me/device { deviceToken, deviceOs }`** 호출.
-- `messaging().onTokenRefresh(...)`에서 토큰이 바뀔 때마다 `PUT /users/me/device` 재호출.
-- 푸시 페이로드의 `custom_field`(`type`, `target_id`)를 읽어 딥링크 처리, 필요 시 `PATCH /notifications/{id}/read`.
+## 프론트엔드 작업 (RN 앱)
+
+> 백엔드는 발송·동의·토큰 저장만 한다. 아래는 앱이 해야 하는 부분.
+
+### A. Firebase 앱 등록 — 설정 파일 확보 *(테스트 필수)*
+
+- 백엔드가 만든 **Firebase 프로젝트에 초대**받는다. (다른 Firebase 프로젝트를 이미 쓰고 있으면 어느 프로젝트로 통일할지 백엔드와 협의.)
+- **Android 앱**(패키지명) 등록 → `google-services.json` → `android/app/`.
+- **iOS 앱**(번들 ID) 등록 → `GoogleService-Info.plist` → Xcode 프로젝트에 추가.
+
+### B. Apple APNs 자격증명 → 백엔드에 전달 *(iOS 테스트 필수)*
+
+- **APNs 인증키 `.p8`** + **Key ID** + **Team ID** + **iOS 번들 ID**. (팀 계정 공용 키라 이미 만들어져 있을 수 있음 — `.p8`은 생성 시 1회만 다운로드되므로 원본 보관자가 공유.)
+- Xcode: **Push Notifications** capability + **Background Modes → Remote notifications** 활성화.
+
+### C. 토큰 등록 + 동의 *(테스트 필수)*
+
+- `@react-native-firebase/app`, `@react-native-firebase/messaging` 설치 후 리빌드.
+- 앱 시작/로그인 후:
+  - OS 알림 권한 요청 (`messaging().requestPermission()` — iOS 필수, Android 13+ `POST_NOTIFICATIONS`).
+  - `messaging().getToken()` → **`PUT /users/me/device { deviceToken, deviceOs: "ANDROID"|"IOS" }`**.
+  - `messaging().onTokenRefresh(t => PUT /users/me/device …)` — 토큰이 바뀔 때마다.
+- **푸시 수신 동의** UI:
+  - 가입 동의 화면 → `POST /auth/kakao`의 `consents.push`(boolean).
+  - 마이페이지 토글 → `PATCH /users/me { pushAgreed: true|false }`. 현재값은 `GET /users/me`의 `pushAgreed`.
+
+### D. 수신 · 딥링크 *(도착 확인 후)*
+
+- 포그라운드: `messaging().onMessage(...)` — 앱이 직접 알림 UI 표시.
+- 백그라운드/종료: 시스템이 트레이에 자동 표시(`notification` / `aps.alert` 기준).
+- 탭: `onNotificationOpenedApp` / `getInitialNotification` → `remoteMessage.data`의 `type`·`target_id`로 화면 이동.
+  - 이벤트 푸시: `type: "EVENT"`, `target_id: <noticeId>` → 이벤트 상세(`GET /notices/{noticeId}`).
+- ⚠️ 푸시 페이로드에는 **개인 `notificationId`가 없다**(`type` + `target_id`만). 인앱 알림함의 읽음 처리(`PATCH /notifications/{id}/read`)는 알림함 화면에서 하던 대로.
+
+> **최소 테스트 범위는 A·B·C.** D는 "푸시가 도착하는지" 확인 후 붙이면 된다.
 
 ---
 
