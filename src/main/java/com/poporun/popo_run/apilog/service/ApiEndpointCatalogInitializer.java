@@ -5,7 +5,6 @@ import com.poporun.popo_run.apilog.repository.ApiEndpointRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -35,14 +34,17 @@ public class ApiEndpointCatalogInitializer {
 
     private static final String BASE_PACKAGE = "com.poporun.popo_run";
 
-    @Qualifier("requestMappingHandlerMapping")
-    private final RequestMappingHandlerMapping handlerMapping;
     private final ApiEndpointRepository apiEndpointRepository;
     private final ApiEndpointCatalog catalog;
 
+    // RequestMappingHandlerMapping 타입 빈은 actuator까지 있어 2개다. 주입 대신 이벤트의
+    // 컨텍스트에서 MVC 것(빈 이름 requestMappingHandlerMapping)만 이름으로 꺼낸다.
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
-    public void rebuild() {
+    public void rebuild(ApplicationReadyEvent event) {
+        RequestMappingHandlerMapping handlerMapping = event.getApplicationContext()
+                .getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class);
+
         catalog.reset();
         Set<String> seen = new HashSet<>();
         int upserted = 0;

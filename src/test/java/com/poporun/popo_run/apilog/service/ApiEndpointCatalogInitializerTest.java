@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
@@ -36,6 +38,10 @@ class ApiEndpointCatalogInitializerTest {
     private RequestMappingHandlerMapping handlerMapping;
     @Mock
     private ApiEndpointRepository apiEndpointRepository;
+    @Mock
+    private ApplicationReadyEvent readyEvent;
+    @Mock
+    private ConfigurableApplicationContext appContext;
 
     private final ApiEndpointCatalog catalog = new ApiEndpointCatalog();
     private ApiEndpointCatalogInitializer initializer;
@@ -57,8 +63,11 @@ class ApiEndpointCatalogInitializerTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        initializer = new ApiEndpointCatalogInitializer(handlerMapping, apiEndpointRepository, catalog);
+        initializer = new ApiEndpointCatalogInitializer(apiEndpointRepository, catalog);
 
+        lenient().when(readyEvent.getApplicationContext()).thenReturn(appContext);
+        lenient().when(appContext.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class))
+                .thenReturn(handlerMapping);
         lenient().when(apiEndpointRepository.findByHttpMethodAndPathPattern(anyString(), anyString()))
                 .thenReturn(Optional.empty());
         lenient().when(apiEndpointRepository.save(any(ApiEndpoint.class))).thenAnswer(inv -> {
@@ -85,7 +94,7 @@ class ApiEndpointCatalogInitializerTest {
         handlers.put(mapping("/runs", RequestMethod.GET), handler("getRuns"));
         when(handlerMapping.getHandlerMethods()).thenReturn(handlers);
 
-        initializer.rebuild();
+        initializer.rebuild(readyEvent);
 
         assertEquals("러닝 기록 저장", catalog.describe("POST", "/runs"));
         assertEquals("내 러닝 기록 목록", catalog.describe("GET", "/runs"));
@@ -99,7 +108,7 @@ class ApiEndpointCatalogInitializerTest {
         handlers.put(mapping("/ping", RequestMethod.GET), handler("noOperation"));
         when(handlerMapping.getHandlerMethods()).thenReturn(handlers);
 
-        initializer.rebuild();
+        initializer.rebuild(readyEvent);
 
         assertNull(catalog.describe("GET", "/ping"));
         assertEquals(1, stored.size());
@@ -112,7 +121,7 @@ class ApiEndpointCatalogInitializerTest {
         handlers.put(mapping("/secret", RequestMethod.GET), handler("hidden"));
         when(handlerMapping.getHandlerMethods()).thenReturn(handlers);
 
-        initializer.rebuild();
+        initializer.rebuild(readyEvent);
 
         assertNull(catalog.describe("GET", "/secret"));
         assertTrue(stored.isEmpty());
@@ -127,7 +136,7 @@ class ApiEndpointCatalogInitializerTest {
         handlers.put(mapping("/runs", RequestMethod.POST), handler("createRun"));
         when(handlerMapping.getHandlerMethods()).thenReturn(handlers);
 
-        initializer.rebuild();
+        initializer.rebuild(readyEvent);
 
         verify(apiEndpointRepository).delete(stale);
     }
