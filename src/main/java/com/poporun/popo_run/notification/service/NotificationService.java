@@ -6,6 +6,7 @@ import com.poporun.popo_run.notification.dto.NotificationPageResponse;
 import com.poporun.popo_run.notification.dto.NotificationResponse;
 import com.poporun.popo_run.notification.entity.Notification;
 import com.poporun.popo_run.notification.entity.NotificationType;
+import com.poporun.popo_run.notification.push.PushSender;
 import com.poporun.popo_run.notification.repository.NotificationRepository;
 import com.poporun.popo_run.user.entity.User;
 import com.poporun.popo_run.user.repository.UserRepository;
@@ -25,6 +26,7 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
+    private final PushSender pushSender;
 
     // ── 조회 ─────────────────────────────────────────────────
 
@@ -122,5 +124,10 @@ public class NotificationService {
                 .toList();
         notificationRepository.saveAll(notifications);
         log.info("{} 알림 {}건 생성 (noticeId={})", type, notifications.size(), noticeId);
+
+        // 이벤트만 폰 푸시로도 내보낸다 (공지는 인앱 알림함으로만). 발송은 비동기 best-effort.
+        if (type == NotificationType.EVENT) {
+            pushSender.sendEvent(noticeId, title);
+        }
     }
 }

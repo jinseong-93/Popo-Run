@@ -86,6 +86,7 @@ public class UserService {
         requireNicknameAvailable(userId, request.nickname());
         user.updateProfile(request.name(), request.email(), request.nickname());
         user.updateMarketingConsent(request.marketingAgreed());
+        user.updatePushConsent(request.pushAgreed());
         user.updateCourseDeviationAlert(request.courseDeviationAlert());
         return UserMeResponse.from(user);
     }

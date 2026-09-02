@@ -66,7 +66,7 @@ class UserControllerTest {
         long userId = 1L;
         String token = jwtProvider.createToken(userId, UserRole.USER);
         when(userService.getMe(userId))
-                .thenReturn(new UserMeResponse(userId, "테스트러너", null, null, null, false, true));
+                .thenReturn(new UserMeResponse(userId, "테스트러너", null, null, null, false, false, true));
 
         mockMvc.perform(get("/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -81,7 +81,7 @@ class UserControllerTest {
         long userId = 1L;
         String token = jwtProvider.createToken(userId, UserRole.USER);
         when(userService.updateMe(eq(userId), any(UserUpdateRequest.class)))
-                .thenReturn(new UserMeResponse(userId, "포포러너", "홍길동", "kakao@example.com", null, false, true));
+                .thenReturn(new UserMeResponse(userId, "포포러너", "홍길동", "kakao@example.com", null, false, false, true));
 
         mockMvc.perform(patch("/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)

@@ -54,6 +54,10 @@ public class User {
 
     private LocalDateTime marketingAgreedAt;
 
+    // 푸시 알림 수신 동의 — 미동의면 null. 마케팅 동의와 별개로 관리한다.
+    // 이 값이 있는 회원에게만 서버가 푸시(FCM/APNs)를 발송한다.
+    private LocalDateTime pushAgreedAt;
+
     // 코스 이탈 알림 on/off — 이탈 감지와 알림 표시는 앱이 한다.
     // 서버는 기기를 바꾸거나 앱을 다시 깔아도 설정이 유지되도록 값만 보관한다.
     @Column(nullable = false)
@@ -92,13 +96,14 @@ public class User {
         this.profileImage = profileImage;
     }
 
-    // 가입 시 약관 동의 기록 — 필수 3종은 동의해야만 가입되므로 함께 기록, 마케팅은 동의한 경우만
-    public void agreeConsents(boolean marketing) {
+    // 가입 시 약관 동의 기록 — 필수 3종은 동의해야만 가입되므로 함께 기록, 마케팅·푸시는 동의한 경우만
+    public void agreeConsents(boolean marketing, boolean push) {
         LocalDateTime now = LocalDateTime.now();
         this.termsAgreedAt = now;
         this.privacyAgreedAt = now;
         this.locationAgreedAt = now;
         this.marketingAgreedAt = marketing ? now : null;
+        this.pushAgreedAt = push ? now : null;
     }
 
     // 마케팅 수신 동의는 가입 후에도 철회·재동의 가능 (미전송이면 변경 없음)
@@ -107,6 +112,14 @@ public class User {
             return;
         }
         this.marketingAgreedAt = agreed ? LocalDateTime.now() : null;
+    }
+
+    // 푸시 수신 동의도 가입 후 철회·재동의 가능 (미전송이면 변경 없음)
+    public void updatePushConsent(Boolean agreed) {
+        if (agreed == null) {
+            return;
+        }
+        this.pushAgreedAt = agreed ? LocalDateTime.now() : null;
     }
 
     // 코스 이탈 알림 on/off (미전송이면 변경 없음)

@@ -57,7 +57,7 @@ public class AuthService {
                     .email(kakaoUser.email())
                     .profileImage(kakaoUser.profileImageUrl())
                     .build();
-            user.agreeConsents(request.consents().marketing());
+            user.agreeConsents(request.consents().marketing(), request.consents().push());
             user = userRepository.save(user);
             notificationService.notifySignup(user.getId(), user.getNickname());
         } else {
