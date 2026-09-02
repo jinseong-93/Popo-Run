@@ -49,6 +49,24 @@
 
 # 기록
 
+## 2026-09-02 — 배포 후 기동 실패: RequestMappingHandlerMapping 빈 모호성
+
+**유형:** 이슈 | 상태: ✅ 완료
+**관련:** 커밋 `87546ba`, `ApiEndpointCatalogInitializer`
+
+### 증상
+엔드포인트 카탈로그 기능을 배포하니 운영 서버가 **재시작 루프 → 502**. 로컬 `./gradlew build`·테스트는 전부 통과했는데 운영에서만 터졌다.
+
+### 원인
+`ApiEndpointCatalogInitializer`가 `RequestMappingHandlerMapping`을 생성자 주입받는데, 이 타입 빈이 **MVC 것 + actuator의 `controllerEndpointHandlerMapping` 2개**다. `@Qualifier("requestMappingHandlerMapping")`를 필드에 붙였지만 `lombok.config`가 없어 **Lombok이 `@Qualifier`를 생성자 파라미터로 복사하지 않았다** → `required a single bean, but 2 were found`. 로컬 테스트는 Mockito로 빈을 직접 넣어 이 경로를 안 탄다 (풀 컨텍스트 로드 테스트가 없음).
+
+### 해결
+- 주입을 없애고, `@EventListener(ApplicationReadyEvent.class)` 핸들러에서 **이벤트의 컨텍스트에서 빈을 이름으로** 꺼낸다: `event.getApplicationContext().getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class)`. Lombok 애노테이션 복사 여부에 의존하지 않는다.
+- 기동 실패 jar이 올라간 동안 `~/popo-run.jar.bak`으로 **롤백**해 서비스를 먼저 복구하고, 고친 뒤 재배포.
+
+### 결과
+재배포 후 `Started PopoRunApplication in 19.4s`, 헬스체크 정상. 로그에 `API 엔드포인트 카탈로그 갱신: 47건 반영, 0건 제거`. 운영 DB에 `api_endpoint`(47행) + `api_call_log` 컬럼 4개(`endpoint_description`·`result` enum·`caller`·`caller_id`) 자동 생성 확인.
+
 ## 2026-09-02 — 약국(nmc) 설정 키 누락으로 다른 PC 배포 실패
 
 **유형:** 이슈 | 상태: ✅ 완료
