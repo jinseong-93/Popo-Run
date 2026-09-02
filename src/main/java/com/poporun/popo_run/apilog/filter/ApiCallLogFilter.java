@@ -1,7 +1,9 @@
 package com.poporun.popo_run.apilog.filter;
 
 import com.poporun.popo_run.apilog.entity.ApiCallLog;
+import com.poporun.popo_run.apilog.entity.ApiCallResult;
 import com.poporun.popo_run.apilog.service.ApiCallLogService;
+import com.poporun.popo_run.apilog.service.ApiEndpointCatalog;
 import com.poporun.popo_run.apilog.service.TxIdGenerator;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -14,6 +16,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.util.ContentCachingRequestWrapper;
 import org.springframework.web.util.ContentCachingResponseWrapper;
 
@@ -39,8 +42,12 @@ public class ApiCallLogFilter extends OncePerRequestFilter {
     // 요청 본문에 민감정보(토큰 등)가 담기는 경로 → 본문 마스킹
     private static final List<String> SENSITIVE = List.of("/auth");
 
+    // JwtAuthenticationFilter가 인증 성공 시 심어두는 호출자 userId (요청 속성)
+    public static final String CALLER_ID_ATTRIBUTE = "apilog.callerId";
+
     private final ApiCallLogService apiCallLogService;
     private final TxIdGenerator txIdGenerator;
+    private final ApiEndpointCatalog apiEndpointCatalog;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
@@ -73,12 +80,27 @@ public class ApiCallLogFilter extends OncePerRequestFilter {
                 .txId(txIdGenerator.next())
                 .clientIp(clientIp(req))
                 .apiPath(req.getMethod() + " " + req.getRequestURI())
+                .endpointDescription(apiEndpointCatalog.describe(req.getMethod(), matchedPattern(req)))
                 .requestParam(requestParam(req))
                 .responseBody(truncate(new String(res.getContentAsByteArray(), StandardCharsets.UTF_8)))
                 .statusCode(res.getStatus())
+                .result(ApiCallResult.of(res.getStatus()))
+                .callerId(callerId(req))
                 .requestTime(requestTime)
                 .responseTime(LocalDateTime.now())
                 .build());
+    }
+
+    // DispatcherServlet이 매칭한 핸들러 경로 패턴("/runs/{runId}"). 핸들러에 닿지 못한 요청(404·인증 실패)은 null.
+    private String matchedPattern(HttpServletRequest request) {
+        Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        return pattern != null ? pattern.toString() : null;
+    }
+
+    // JwtAuthenticationFilter가 인증에 성공했을 때만 채워져 있다
+    private Long callerId(HttpServletRequest request) {
+        Object callerId = request.getAttribute(CALLER_ID_ATTRIBUTE);
+        return callerId instanceof Long ? (Long) callerId : null;
     }
 
     /**
