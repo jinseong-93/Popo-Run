@@ -1,5 +1,6 @@
 package com.poporun.popo_run.auth.jwt;
 
+import com.poporun.popo_run.apilog.filter.ApiCallLogFilter;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -39,6 +40,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 Long userId = Long.valueOf(claims.getSubject());
                 SecurityContextHolder.getContext().setAuthentication(
                         new UsernamePasswordAuthenticationToken(userId, null, authorities(claims)));
+                // 호출 이력 필터가 요청 스레드 밖에서도 호출자를 알 수 있도록 남긴다
+                request.setAttribute(ApiCallLogFilter.CALLER_ID_ATTRIBUTE, userId);
             } catch (JwtException | IllegalArgumentException e) {
                 // 유효하지 않은 토큰 → 인증 미설정 상태로 통과, entry point에서 401 처리
             }

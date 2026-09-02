@@ -117,6 +117,20 @@ sudo tail -f /var/log/nginx/error.log
 > 제외 경로: `/actuator`, `/health`, `/swagger-ui`, `/v3/api-docs`, `/favicon.ico`
 > `/auth/**` 요청 본문은 카카오 토큰이 담기므로 `***masked***`로 저장한다.
 
+**추가로 남기는 값 (2026-09-02~)**
+- `endpoint_description` — 그 호출이 어떤 기능인지 한글로 (예: `러닝 기록 저장`). 아래 `api_endpoint` 카탈로그에서 매칭. 핸들러에 닿지 못한 요청(404·인증 실패)은 비어 있다.
+- `result` — `SUCCESS` / `FAIL` (HTTP 상태 `< 400`이면 SUCCESS). `status_code`는 그대로 함께 남는다.
+- `caller` / `caller_id` — 로그인 후 호출이면 호출자 **닉네임**과 userId. 로그인 전(`/auth/**`)·비인증 호출은 둘 다 비어 있다. 닉네임은 이력 저장 시점에 userId로 조회해 채운다(변경돼도 최신값).
+
+### API 엔드포인트 카탈로그 (api_endpoint)
+
+> 앱이 시작될 때 컨트롤러 매핑을 스캔해 `method` + 경로 패턴(`/runs/{runId}`) + 한글 설명을 이 표에 자동으로 채운다(`ApiEndpointCatalogInitializer`). 설명 문구는 각 API의 `@Operation(summary = ...)`에서 가져오므로 **문구를 따로 관리하지 않는다** — Swagger 요약을 고치면 다음 배포에서 반영된다.
+> 이번 기동에 없는 엔드포인트 행은 지워 표가 항상 현재 API 목록과 일치한다.
+
+```bash
+sudo mariadb -e "USE poporun; SELECT http_method, path_pattern, description FROM api_endpoint ORDER BY path_pattern;"
+```
+
 **보관기간 30일** — `ApiCallLogCleanupBatch`가 매일 04:40(KST)에 지운다. 호출 IP와 응답 본문(닉네임 등)이 한 행에 함께 있어 결합하면 개인 식별이 가능하므로 무기한 보관하지 않는다.
 
 > ⚠️ **개인정보처리방침의 보관기간과 이 값(30일)이 어긋나지 않게 함께 관리할 것.** 기간을 바꾸려면 `ApiCallLogCleanupBatch.RETENTION_DAYS`와 방침을 같이 고쳐야 한다.
@@ -150,7 +164,7 @@ sudo mariadb -e "USE poporun; SELECT client_ip, COUNT(*) c FROM api_call_log GRO
 
 | 변경 | 자동 반영? | 대응 |
 |------|-----------|------|
-| 테이블·컬럼 추가 | ✅ 된다 | 없음 |
+| 테이블·컬럼 추가 | ✅ 된다 | 없음 (예: 2026-09-02 `api_endpoint` 테이블 + `api_call_log`에 `endpoint_description`·`result`·`caller`·`caller_id` 4개 컬럼) |
 | **기존 컬럼에 유니크 제약 추가** | ❌ **안 된다** | 아래 `ALTER` 수동 실행 |
 | 컬럼 타입 변경 | ❌ 안 된다 | `ALTER` 수동 실행 (예: 2026-08 `notice.start_at` DATETIME→DATE) |
 | 컬럼·테이블 삭제 | ❌ 안 된다 (의도된 안전장치) | 필요하면 수동 |

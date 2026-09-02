@@ -1,7 +1,9 @@
 package com.poporun.popo_run.apilog.filter;
 
 import com.poporun.popo_run.apilog.entity.ApiCallLog;
+import com.poporun.popo_run.apilog.entity.ApiCallResult;
 import com.poporun.popo_run.apilog.service.ApiCallLogService;
+import com.poporun.popo_run.apilog.service.ApiEndpointCatalog;
 import com.poporun.popo_run.apilog.service.TxIdGenerator;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletResponse;
@@ -27,6 +29,8 @@ class ApiCallLogFilterTest {
 
     @Mock
     private ApiCallLogService apiCallLogService;
+    @Mock
+    private ApiEndpointCatalog apiEndpointCatalog;
     @Spy
     private TxIdGenerator txIdGenerator = new TxIdGenerator();
 
@@ -143,6 +147,55 @@ class ApiCallLogFilterTest {
         String stored = capturedLog().getResponseBody();
         assertTrue(stored.endsWith("...(truncated)"));
         assertEquals(4000 + "...(truncated)".length(), stored.length());
+    }
+
+    // ── 엔드포인트 설명 / 성공·실패 / 호출자 ──────────────────────
+
+    @Test
+    void 매칭된_패턴으로_엔드포인트_한글설명을_채운다() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/runs/42");
+        request.setAttribute(org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE,
+                "/runs/{runId}");
+        org.mockito.Mockito.when(apiEndpointCatalog.describe("GET", "/runs/{runId}"))
+                .thenReturn("러닝 기록 상세 조회");
+
+        filter.doFilter(request, new MockHttpServletResponse(),
+                (req, res) -> ((HttpServletResponse) res).setStatus(200));
+
+        ApiCallLog log = capturedLog();
+        assertEquals("러닝 기록 상세 조회", log.getEndpointDescription());
+        assertEquals(ApiCallResult.SUCCESS, log.getResult());
+    }
+
+    @Test
+    void 상태코드가_400_이상이면_result가_FAIL이다() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/runs");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, (req, res) -> ((HttpServletResponse) res).setStatus(400));
+
+        assertEquals(ApiCallResult.FAIL, capturedLog().getResult());
+    }
+
+    @Test
+    void JwtFilter가_심은_userId를_호출자로_기록한다() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/runs");
+        request.setAttribute(ApiCallLogFilter.CALLER_ID_ATTRIBUTE, 7L);
+
+        filter.doFilter(request, new MockHttpServletResponse(),
+                (req, res) -> ((HttpServletResponse) res).setStatus(200));
+
+        assertEquals(7L, capturedLog().getCallerId());
+    }
+
+    @Test
+    void 인증되지_않은_호출은_callerId가_null이다() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/courses");
+
+        filter.doFilter(request, new MockHttpServletResponse(),
+                (req, res) -> ((HttpServletResponse) res).setStatus(200));
+
+        assertEquals(null, capturedLog().getCallerId());
     }
 
     private ApiCallLog capturedLog() {

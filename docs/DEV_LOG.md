@@ -49,6 +49,33 @@
 
 # 기록
 
+## 2026-09-02 — API 호출 이력에 "무슨 기능·성공여부·누가" 추가 + 엔드포인트 카탈로그
+
+**유형:** 기능 | 상태: ✅ 완료
+**관련:** `feature/apilog-endpoint-catalog`, `api_endpoint`, `api_call_log`, `ApiEndpointCatalogInitializer`, `ApiCallLogFilter`
+
+### 배경 / 문제
+`api_call_log`를 열어도 `GET /courses/1-1`, `POST /runs` 같은 경로와 상태코드만 보여서, **이 호출이 무슨 기능인지**(회원가입인지 기록저장인지)를 매번 코드로 되짚어야 했다. 성공/실패도 `status_code` 숫자를 눈으로 걸러야 했고, "누가 호출했는지"는 IP밖에 없어 사람을 특정할 수 없었다.
+
+### 진행 / 해결
+1. **`api_endpoint` 카탈로그 테이블** — 앱 시작 시 컨트롤러 매핑을 스캔해 `method` + 경로 패턴(`/runs/{runId}`) + 한글 설명을 채운다. 설명은 이미 모든 API에 붙어 있는 `@Operation(summary = ...)`에서 가져와 **문구를 따로 관리하지 않는다**. 이번 기동에 없는 행은 지워 항상 현재 API 목록과 일치.
+2. **인메모리 카탈로그(`ApiEndpointCatalog`)** — 위 내용을 맵으로 들고 있어, 호출 이력을 남길 때마다 DB를 치지 않는다.
+3. **`api_call_log`에 컬럼 4개 추가**
+   - `endpoint_description` — 필터가 `BEST_MATCHING_PATTERN`으로 카탈로그를 조회해 채운다(예: `러닝 기록 저장`).
+   - `result` — `SUCCESS` / `FAIL` (`status_code < 400` → SUCCESS). enum, `status_code`는 그대로 유지.
+   - `caller` / `caller_id` — 로그인 후 호출이면 호출자 닉네임 + userId. JWT엔 닉네임이 없어, `JwtAuthenticationFilter`가 요청 속성에 userId를 심고 → **비동기 저장 스레드**에서 그 userId로 `users`를 1건 조회해 닉네임을 채운다(요청 스레드에 부하 없음, 항상 최신 닉네임). 로그인 전/비인증 호출은 둘 다 null.
+
+### 결정 · 트레이드오프
+- **닉네임을 JWT 클레임에 넣지 않았다.** 토큰이 30일이라 닉네임 변경 후 재로그인 전까지 옛 값이 찍힌다. 저장 시점 조회는 인덱스 PK 1건이고 이미 `@Async` 스레드라, 정확성을 택했다.
+- **닉네임과 userId를 둘 다 저장.** 닉네임은 사람이 읽기 쉽고, userId는 닉네임 변경/중복에도 흔들리지 않는 추적키. 조회는 닉네임으로, 특정은 id로.
+- **성공/실패는 HTTP 상태 기준(`< 400`).** 응답 본문의 `ApiResponse.success`까지 파싱하는 방법도 있으나 본문 포맷 의존성이 생기고, 상태코드+본문은 이미 저장돼 있어 불필요.
+- **카탈로그는 매 기동 재구축.** 마이그레이션 스크립트 없이 코드가 곧 단일 출처. 다중 인스턴스가 아니라 경합 걱정 없음.
+
+### 결과
+- 신규/변경 테스트 통과: `ApiCallResultTest`(12), `ApiEndpointCatalogInitializerTest`(4), `ApiCallLogServiceTest`(3), `ApiCallLogFilterTest`(+4). 전체 250개 그린.
+- `ddl-auto: update`라 배포 후 재시작 시 `api_endpoint` 테이블과 컬럼 4개가 자동 생성된다. 공개 API 스펙 변경 없음(내부 로깅) → `API_SPEC.md`·`index.html` 미변경.
+- 운영 조회: `SELECT endpoint_description, result, caller, COUNT(*) FROM api_call_log GROUP BY 1,2,3;`
+
 ## 2026-09-01 — 러닝 기록 목록에 기간 전체 집계 추가
 
 **유형:** 기능 | 상태: ✅ 완료
