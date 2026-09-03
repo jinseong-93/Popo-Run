@@ -133,7 +133,7 @@
 | 컬럼 | 타입 | 설명 |
 |------|------|------|
 | `id` | BIGINT (PK) | |
-| `user_id` | BIGINT (FK) | users.id 참조 |
+| `user_id` | BIGINT (FK, UNIQUE) | users.id 참조. 회원당 1행 (`uk_devices_user_id`) |
 | `token` | VARCHAR | FCM(Android) / APNs(iOS) 토큰 |
 | `os` | ENUM | `ANDROID`, `IOS` |
 | `created_at` | DATETIME | |

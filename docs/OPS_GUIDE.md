@@ -190,6 +190,18 @@ ALTER TABLE users ADD CONSTRAINT uk_users_nickname UNIQUE (nickname);
 
 > 콜레이션이 `utf8mb4_unicode_ci`라 이 유니크 제약은 **대소문자를 구분하지 않는다** (`Runner`와 `runner`가 충돌).
 
+**실제 사례 (2026-09-03, 디바이스 회원당 1행)** — `devices.user_id`에 유니크 제약이 없어, 앱이 토큰 갱신을 동시에 연타하면 "행 없음" 확인 후 동시 insert로 **한 회원에 여러 행**이 쌓였다. 그 뒤로 `findByUserId`가 `NonUniqueResultException` → `PUT /users/me/device`·`POST /auth/kakao` 디바이스 갱신이 영구 500. 엔티티에 `@UniqueConstraint`를 넣었지만 위와 같은 이유로 인덱스는 수동 적용해야 한다.
+
+```sql
+-- 적용 전 중복 확인 (있으면 ALTER가 실패한다). 중복이 있으면 회원당 1행만 남기고 삭제:
+SELECT user_id, COUNT(*) c FROM devices GROUP BY user_id HAVING c > 1;
+-- DELETE d FROM devices d JOIN (SELECT user_id, MIN(id) keep_id FROM devices GROUP BY user_id) k
+--   ON d.user_id = k.user_id AND d.id <> k.keep_id;
+
+ALTER TABLE devices ADD CONSTRAINT uk_devices_user_id UNIQUE (user_id);
+-- 되돌리려면: DROP INDEX uk_devices_user_id ON devices;
+```
+
 ---
 
 ## DB 백업 / 복원
