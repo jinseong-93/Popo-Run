@@ -49,6 +49,27 @@
 
 # 기록
 
+## 2026-09-03 — `POST /auth/kakao`에 디바이스 토큰 다시 추가 (최초 등록 편의)
+
+**유형:** 기능 | 상태: ✅ 완료
+**관련:** `feature/login-device-token`, `KakaoLoginRequest`, `AuthService`
+
+### 배경 / 문제
+2026-08-31에 디바이스 토큰을 로그인에서 떼어내 `PUT /users/me/device`로 옮겼다(그 커밋 메시지에 "나중에 편의상 로그인에 다시 끼워 넣으면 테스트가 잡는다"고 적어둠). 프론트 확인 결과, 앱은 토큰 갱신 API를 **재발급 시에만**(`onTokenRefresh`) 호출한다. 그러면 **최초 로그인 직후** 토큰을 서버에 넣는 경로가 없다(`onTokenRefresh`는 변경 때만 발화). 로그인 요청에 토큰을 함께 실어 첫 등록을 처리하고 싶다는 요청.
+
+### 진행 / 해결
+- `KakaoLoginRequest`에 `deviceToken`·`deviceOs`(둘 다 선택) 복원.
+- `AuthService.kakaoLogin`: 둘 다 있으면 `PUT /users/me/device`와 **같은 upsert**(없으면 insert, 있으면 update, 회원당 1행). 신규·기존 유저 공통.
+- 8-31에 넣었던 "로그인은 devices를 안 건드린다" 테스트를 4건으로 교체(토큰 없음/토큰+OS로 insert/토큰+OS로 update/OS 누락 시 스킵).
+
+### 결정 · 트레이드오프
+- **`PUT /users/me/device`는 그대로 유지.** 로그인은 최초 등록 편의일 뿐, 토큰 재발급 추적은 여전히 `PUT`가 담당. 문서에 "앱은 둘 다 써야 한다" 명시.
+- upsert 로직은 `AuthService`에 짧게 중복(원래 8-31 이전 코드와 동일). 4줄짜리라 `DeviceService` 추상화는 과함.
+
+### 결과
+- 전체 260개 그린 (기존 디바이스 테스트 1건 제거, 신규 4건).
+- 새 스키마·설정 없음. `API_SPEC.md`+`index.html`(요청 필드 복원), `KAKAO_AUTH.md`(8-31 이후 방치돼 있던 서술이 이번에 다시 맞음), `PUSH.md` 갱신.
+
 ## 2026-09-02 — 푸시 알림 발송 1차 (Kakao Push, 이벤트 게시 트리거)
 
 **유형:** 기능 | 상태: ✅ 완료 (발송 배관), 🔄 트리거 확대·죽은 토큰 정리는 후속

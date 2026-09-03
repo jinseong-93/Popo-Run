@@ -65,7 +65,8 @@
 - 앱 시작/로그인 후:
   - OS 알림 권한 요청 (`messaging().requestPermission()` — iOS 필수, Android 13+ `POST_NOTIFICATIONS`).
   - `messaging().getToken()` → **`PUT /users/me/device { deviceToken, deviceOs: "ANDROID"|"IOS" }`**.
-  - `messaging().onTokenRefresh(t => PUT /users/me/device …)` — 토큰이 바뀔 때마다.
+  - `messaging().onTokenRefresh(t => PUT /users/me/device …)` — 토큰이 바뀔 때마다. **이게 필수** (로그인만으로는 토큰 변경을 못 따라감).
+  - (편의) `POST /auth/kakao`에도 `deviceToken`·`deviceOs`를 실어 최초 등록을 겸할 수 있음. 같은 upsert.
 - **푸시 수신 동의** UI:
   - 가입 동의 화면 → `POST /auth/kakao`의 `consents.push`(boolean).
   - 마이페이지 토글 → `PATCH /users/me { pushAgreed: true|false }`. 현재값은 `GET /users/me`의 `pushAgreed`.

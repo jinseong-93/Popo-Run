@@ -326,8 +326,10 @@
     <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
     <tr><td class="f">accessToken</td><td class="t">string</td><td class="req">✓</td><td>카카오에서 발급받은 액세스 토큰</td></tr>
     <tr><td class="f">consents</td><td class="t">object</td><td class="req">△</td><td>약관 동의. <b>신규 가입 시 필수</b>, 기존 회원이면 무시</td></tr>
+    <tr><td class="f">deviceToken</td><td class="t">string</td><td class="req">–</td><td>푸시 디바이스 토큰. <code>deviceOs</code>와 <b>함께</b> 보내면 <code>devices</code>에 등록/갱신(없으면 insert, 있으면 update)</td></tr>
+    <tr><td class="f">deviceOs</td><td class="t">string</td><td class="req">–</td><td><code>ANDROID</code> | <code>IOS</code>. <code>deviceToken</code>과 함께</td></tr>
   </table></div>
-  <p class="note">📌 <b>디바이스 정보(<code>deviceToken</code>·<code>deviceOs</code>)는 이 API에서 빠졌습니다.</b> 푸시용 디바이스 등록은 별도 API <a href="#users-device"><code>PUT /users/me/device</code></a>를 쓰세요.</p>
+  <p class="note">📌 <b>디바이스 토큰은 재발급될 때마다 <a href="#users-device"><code>PUT /users/me/device</code></a>로 갱신</b>하는 게 기본입니다. 로그인의 <code>deviceToken</code>은 <b>최초 등록 편의용</b> — 둘 다 같은 upsert이고, 로그인만으로는 토큰 변경을 못 따라가므로 앱은 <code>PUT /users/me/device</code>도 함께 써야 합니다.</p>
   <h4 class="sec">consents 객체</h4>
   <div class="tblwrap"><table>
     <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
@@ -338,7 +340,8 @@
     <tr><td class="f">push</td><td class="t">boolean</td><td class="req">–</td><td>푸시 알림 수신 동의 (선택). 동의한 회원에게만 서버가 푸시를 발송. 가입 후 <code>PATCH /users/me</code>로 변경 가능</td></tr>
   </table></div>
   <pre>{ "accessToken": "카카오 액세스 토큰",
-  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false, "push": false } }</pre>
+  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false, "push": false },
+  "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }</pre>
   <div class="callout"><b>동의 흐름</b> — 둘 중 편한 쪽을 쓰세요. ① 로그인 전에 동의 화면을 띄우고 <code>consents</code>를 함께 전송(권장 — 왕복 1회). ② <code>consents</code> 없이 호출 → 신규 가입이면 <code>400</code>(<code>필수 약관에 동의해야 가입할 수 있습니다.</code>) → 동의 화면을 띄우고 <code>consents</code>를 담아 재요청. <b>기존 회원은 <code>consents</code> 없이 호출해도 정상 로그인</b>됩니다.</div>
   <h4 class="sec">응답 data</h4>
   <div class="tblwrap"><table>
