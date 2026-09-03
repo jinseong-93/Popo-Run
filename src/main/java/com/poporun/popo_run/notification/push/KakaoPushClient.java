@@ -11,6 +11,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -64,8 +65,15 @@ public class KakaoPushClient {
                     .body(body(userId, pushToken, os, content))
                     .retrieve()
                     .toBodilessEntity();
+        } catch (RestClientResponseException e) {
+            // 카카오가 4xx/5xx로 거부. 상태·본문을 남겨야 원인(APNs 환경/번들ID/키/uuid 등)을 알 수 있다.
+            // 무효 토큰 통보는 별도 return_url 콜백(미구현)이라 여기선 알 수 없다.
+            log.warn("카카오 푸시 거부. userId={}, status={}, body={}",
+                    userId, e.getStatusCode(), e.getResponseBodyAsString());
+            throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR);
         } catch (RestClientException e) {
-            // 타임아웃·연결 실패·4xx/5xx. 무효 토큰 통보는 별도 return_url 콜백(미구현)이라 여기선 알 수 없다.
+            // 타임아웃·연결 실패 등 응답 없는 오류
+            log.warn("카카오 푸시 호출 실패. userId={}", userId, e);
             throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR);
         }
     }
