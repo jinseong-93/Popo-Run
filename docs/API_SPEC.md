@@ -223,8 +223,10 @@
 |------|------|------|------|
 | `accessToken` | string | ✓ | 카카오에서 발급받은 액세스 토큰 |
 | `consents` | object | △ | 약관 동의. **신규 가입 시 필수**, 기존 회원이면 무시 |
+| `deviceToken` | string | - | 푸시 디바이스 토큰. `deviceOs`와 **함께** 보내면 `devices`에 등록/갱신(없으면 insert, 있으면 update) |
+| `deviceOs` | string | - | `ANDROID` \| `IOS`. `deviceToken`과 함께 |
 
-> 📌 **디바이스 정보(`deviceToken`·`deviceOs`)는 이 API에서 빠졌습니다.** 푸시용 디바이스 등록은 별도 API [`PUT /users/me/device`](#put-usersmedevice)를 쓰세요.
+> 📌 **디바이스 토큰은 재발급될 때마다 [`PUT /users/me/device`](#put-usersmedevice)로 갱신**하는 게 기본입니다. 로그인의 `deviceToken`은 **최초 등록 편의용** — 둘 다 같은 upsert이고, 로그인만으로는 토큰 변경을 못 따라가므로 앱은 `PUT /users/me/device`도 함께 써야 합니다.
 
 **`consents` 객체**
 
@@ -238,7 +240,8 @@
 
 ```json
 { "accessToken": "카카오 액세스 토큰",
-  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false, "push": false } }
+  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false, "push": false },
+  "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }
 ```
 
 > **동의 흐름** — 앱은 두 가지 방식 중 편한 쪽을 쓰면 됩니다.
@@ -2011,6 +2014,7 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 | 2026-07 | 회원 탈퇴 API(`DELETE /users/me`) 추가 — 계정·디바이스·즐겨찾기·러닝 기록·프로필 이미지를 완전 삭제(개인정보 파기 원칙, 소프트 삭제 아님). 재로그인 시 신규 가입 |
 | 2026-08 | 약관 동의 이력 저장 — `POST /auth/kakao` 요청에 `consents`(이용약관·개인정보·위치기반 필수, 마케팅 선택) 추가. 신규 가입 시 필수(누락하면 400), 기존 회원은 무시. `GET/PATCH /users/me`에 `marketingAgreed` 추가(가입 후 동의·철회 가능) |
 | 2026-09 | 푸시 알림 발송 시작 — **이벤트 게시 시** 동의 회원에게 폰 푸시(카카오 푸시 bypass 경유). `consents.push`(가입 시 선택 동의) 추가, `GET/PATCH /users/me`에 `pushAgreed` 추가. 대상은 `pushAgreed` + `PUT /users/me/device` 토큰 보유 회원. 공지·스탬프·가입은 인앱 알림함만 유지 |
+| 2026-09 | `POST /auth/kakao`에 `deviceToken`·`deviceOs`(선택) 다시 추가 — 최초 등록 편의용. `PUT /users/me/device`와 같은 upsert. 앱은 토큰 재발급 추적을 위해 `PUT /users/me/device`도 계속 써야 함 |
 | 2026-08 | 이벤트 기간(`startAt`·`endAt`)을 **날짜만**(`yyyy-MM-dd`)으로 변경 — 시·분 단위가 필요 없는 데이터라 `LocalDateTime` → `LocalDate`. ⚠️ 운영 DB의 `notice.start_at`·`end_at`은 `ddl-auto: update`가 타입을 바꾸지 않으므로 수동 `ALTER` 필요 |
 | 2026-08 | 공지·이벤트 대표 이미지 업로드(`POST /admin/notices/image`) 추가 — 기존 프로필 이미지 업로더를 `common/s3/ImageS3Uploader`로 일반화해 재사용(키 경로만 주입). 백오피스 화면에 파일 선택·미리보기 추가 |
 | 2026-08 | 백오피스 웹 로그인 추가 — `GET /auth/kakao/login-url`·`POST /auth/kakao/web`(인가 코드 교환). 카카오 JS SDK v2가 팝업 로그인을 제거해 인가 코드 방식으로 전환, 코드→토큰 교환은 REST API 키로 서버가 수행. 백오피스는 **가입 창구가 아니므로** 미가입 계정은 400 |

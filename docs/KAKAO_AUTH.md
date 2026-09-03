@@ -138,7 +138,8 @@
 | `os` | ENUM | `ANDROID`, `IOS` |
 | `created_at` | DATETIME | |
 
-> 유저가 앱 재설치 또는 기기 변경 시 token이 바뀌므로, 로그인할 때마다 upsert 처리
+> 유저가 앱 재설치 또는 기기 변경 시 token이 바뀐다. 앱은 토큰 재발급 때마다 `PUT /users/me/device`로 upsert하고,
+> `POST /auth/kakao`에도 `deviceToken`/`deviceOs`를 실어 최초 등록을 겸할 수 있다. (회원당 1행)
 
 ---
 
