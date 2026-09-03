@@ -39,8 +39,6 @@ public class ApiCallLogFilter extends OncePerRequestFilter {
     // 로깅 제외 경로 (헬스/스웨거/문서)
     private static final List<String> EXCLUDED = List.of(
             "/actuator", "/health", "/swagger-ui", "/v3/api-docs", "/favicon.ico");
-    // 요청 본문에 민감정보(토큰 등)가 담기는 경로 → 본문 마스킹
-    private static final List<String> SENSITIVE = List.of("/auth");
 
     // JwtAuthenticationFilter가 인증 성공 시 심어두는 호출자 userId (요청 속성)
     public static final String CALLER_ID_ATTRIBUTE = "apilog.callerId";
@@ -123,11 +121,8 @@ public class ApiCallLogFilter extends OncePerRequestFilter {
         return request.getRemoteAddr();
     }
 
-    // 쿼리스트링 + 본문. 민감 경로는 마스킹.
+    // 쿼리스트링 + 본문.
     private String requestParam(ContentCachingRequestWrapper request) {
-        if (isSensitive(request.getRequestURI())) {
-            return "***masked***";
-        }
         StringBuilder sb = new StringBuilder();
         if (StringUtils.hasText(request.getQueryString())) {
             sb.append("?").append(request.getQueryString());
@@ -151,9 +146,5 @@ public class ApiCallLogFilter extends OncePerRequestFilter {
 
     private boolean isExcluded(String uri) {
         return EXCLUDED.stream().anyMatch(uri::startsWith);
-    }
-
-    private boolean isSensitive(String uri) {
-        return SENSITIVE.stream().anyMatch(uri::startsWith);
     }
 }

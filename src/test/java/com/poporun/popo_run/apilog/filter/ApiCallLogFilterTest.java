@@ -121,15 +121,18 @@ class ApiCallLogFilterTest {
     }
 
     @Test
-    void 인증_경로_요청_본문은_마스킹한다() throws Exception {
+    void 인증_경로_요청_본문도_그대로_저장한다() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/auth/login");
         request.setContent("{\"code\":\"super-secret-token\"}".getBytes(StandardCharsets.UTF_8));
         request.setContentType("application/json");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        filter.doFilter(request, response, (req, res) -> ((HttpServletResponse) res).setStatus(200));
+        filter.doFilter(request, response, (req, res) -> {
+            req.getInputStream().readAllBytes();  // 컨트롤러가 본문을 읽는 상황을 흉내 (캐시 채움)
+            ((HttpServletResponse) res).setStatus(200);
+        });
 
-        assertEquals("***masked***", capturedLog().getRequestParam());
+        assertEquals("{\"code\":\"super-secret-token\"}", capturedLog().getRequestParam());
     }
 
     @Test
