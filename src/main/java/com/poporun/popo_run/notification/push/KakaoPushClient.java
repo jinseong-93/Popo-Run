@@ -1,7 +1,5 @@
 package com.poporun.popo_run.notification.push;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.poporun.popo_run.common.exception.BusinessException;
 import com.poporun.popo_run.common.exception.ErrorCode;
 import com.poporun.popo_run.user.entity.DeviceOs;
@@ -35,11 +33,9 @@ import java.util.Map;
 public class KakaoPushClient {
 
     private final RestClient restClient;
-    private final ObjectMapper objectMapper;
     private final String adminKey;
 
     public KakaoPushClient(RestClient.Builder builder,
-                           ObjectMapper objectMapper,
                            @Value("${kakao.admin-key:}") String adminKey) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(3));
@@ -47,8 +43,13 @@ public class KakaoPushClient {
         this.restClient = builder
                 .baseUrl("https://kapi.kakao.com")
                 .requestFactory(factory)
+                // 카카오 /v2/push/send는 Content-Type이 정확히 application/json이어야 한다.
+                // Jackson 컨버터가 붙이는 ;charset=UTF-8을 요청 직전에 제거한다 (400 code -2 방지).
+                .requestInterceptor((request, body, execution) -> {
+                    request.getHeaders().set(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
+                    return execution.execute(request, body);
+                })
                 .build();
-        this.objectMapper = objectMapper;
         this.adminKey = adminKey;
     }
 
@@ -62,21 +63,12 @@ public class KakaoPushClient {
             log.warn("카카오 어드민 키가 없어 푸시 발송을 건너뜁니다. userId={}", userId);
             return;
         }
-        byte[] payload;
-        try {
-            // Map을 넘기면 Jackson 컨버터가 Content-Type에 ;charset=UTF-8을 붙여 카카오가 400(-2)으로 거부한다.
-            // 미리 바이트로 직렬화해 보내면 Content-Type은 application/json 그대로 나간다.
-            payload = objectMapper.writeValueAsBytes(body(userId, pushToken, os, content));
-        } catch (JsonProcessingException e) {
-            log.warn("카카오 푸시 본문 직렬화 실패. userId={}", userId, e);
-            throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR);
-        }
         try {
             restClient.post()
                     .uri("/v2/push/send")
                     .header(HttpHeaders.AUTHORIZATION, "KakaoAK " + adminKey)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(payload)
+                    .body(body(userId, pushToken, os, content))
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientResponseException e) {
