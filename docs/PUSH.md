@@ -100,13 +100,15 @@ NoticeService.notifyPublished
           → 회원별 KakaoPushClient.send(userId, token, os, content)
               → POST https://kapi.kakao.com/v2/push/send
                  헤더 Authorization: KakaoAK {admin-key}
-                 body { bypass:true, uuids:["{userId}"],
-                        push_message:{ for_fcm|for_apns:{ push_token, notification|message, custom_field } } }
+                 Content-Type: application/x-www-form-urlencoded  ← JSON 아님 (application/json이면 code:-2)
+                 폼 필드 bypass=true
+                         uuids=["{userId}"]                        ← JSON 배열을 문자열로
+                         push_message={ for_fcm|for_apns:{ push_token, notification|message, custom_field } }  ← JSON을 문자열로
           → 실패는 건너뛰고 로그 (카카오/FCM 장애가 이벤트 게시를 막지 않도록)
 카카오 → APNs/FCM → 기기
 ```
 
-- **os 분기**: `DeviceOs.IOS` → `for_apns`(`message`={title,body}), 그 외 → `for_fcm`(`notification`={title,body}). 한 기기라 한쪽만 채운다.
+- **os 분기**: `DeviceOs.IOS` → `for_apns`(`message`=`"{제목}: {본문}"` 문자열), 그 외 → `for_fcm`(`notification`={title,body}). 한 기기라 한쪽만 채운다.
 - **딥링크 data**: `custom_field.type`(= `EVENT`), `custom_field.target_id`(= noticeId).
 - **문구**: 인앱 알림과 동일 — 제목 `새 이벤트가 등록되었습니다`, 본문 = 공지 제목.
 
