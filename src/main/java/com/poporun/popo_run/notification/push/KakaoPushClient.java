@@ -44,13 +44,17 @@ public class KakaoPushClient {
     private final String adminKey;
     // 발송 실패 시 카카오가 POST할 콜백 URL. 비어 있으면(로컬 등) 넣지 않는다.
     private final String returnUrl;
+    // APNs 서버 환경. 개발 빌드 토큰은 sandbox, 릴리스(TestFlight/App Store) 빌드 토큰은 production.
+    // 카카오 기본값은 production이라, 개발 빌드로 테스트하는 동안은 sandbox로 설정해야 전달된다.
+    private final String apnsEnv;
 
     // baseUrl은 테스트에서 로컬 HTTP 서버로 돌리기 위해 설정값으로 뺐다 (운영은 기본값).
     public KakaoPushClient(RestClient.Builder builder,
                            ObjectMapper objectMapper,
                            @Value("${kakao.push-base-url:https://kapi.kakao.com}") String baseUrl,
                            @Value("${kakao.admin-key:}") String adminKey,
-                           @Value("${kakao.push-return-url:}") String returnUrl) {
+                           @Value("${kakao.push-return-url:}") String returnUrl,
+                           @Value("${kakao.push-apns-env:production}") String apnsEnv) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(3));
         factory.setReadTimeout(Duration.ofSeconds(5));
@@ -61,6 +65,7 @@ public class KakaoPushClient {
         this.objectMapper = objectMapper;
         this.adminKey = adminKey;
         this.returnUrl = returnUrl;
+        this.apnsEnv = apnsEnv;
     }
 
     /**
@@ -115,6 +120,7 @@ public class KakaoPushClient {
             platform.put("return_url", returnUrl);
         }
         if (os == DeviceOs.IOS) {
+            platform.put("apns_env", apnsEnv);
             platform.put("sound", "default");
             platform.put("message", content.title() + ": " + content.body());
         } else {

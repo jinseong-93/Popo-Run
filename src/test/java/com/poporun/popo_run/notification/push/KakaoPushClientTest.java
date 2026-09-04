@@ -47,12 +47,16 @@ class KakaoPushClientTest {
     }
 
     private KakaoPushClient client() {
-        return client("test-admin-key", "");
+        return client("test-admin-key", "", "sandbox");
     }
 
     private KakaoPushClient client(String adminKey, String returnUrl) {
+        return client(adminKey, returnUrl, "sandbox");
+    }
+
+    private KakaoPushClient client(String adminKey, String returnUrl, String apnsEnv) {
         String baseUrl = "http://localhost:" + server.getAddress().getPort();
-        return new KakaoPushClient(RestClient.builder(), new ObjectMapper(), baseUrl, adminKey, returnUrl);
+        return new KakaoPushClient(RestClient.builder(), new ObjectMapper(), baseUrl, adminKey, returnUrl, apnsEnv);
     }
 
     private PushContent content() {
@@ -72,6 +76,24 @@ class KakaoPushClientTest {
         assertTrue(body.contains("push_message="), body);
         assertTrue(body.contains("\"push_token\":\"push-token-abc\""), body);
         assertTrue(body.contains("\"for_apns\""), body);
+        assertTrue(body.contains("\"apns_env\":\"sandbox\""), body);
+    }
+
+    @Test
+    void apns_env는_설정값을_따른다() {
+        client("test-admin-key", "", "production")
+                .send(26L, "push-token", DeviceOs.IOS, content());
+
+        String body = URLDecoder.decode(receivedBody.get(), StandardCharsets.UTF_8);
+        assertTrue(body.contains("\"apns_env\":\"production\""), body);
+    }
+
+    @Test
+    void 안드로이드에는_apns_env를_담지_않는다() {
+        client().send(26L, "fcm-token", DeviceOs.ANDROID, content());
+
+        String body = URLDecoder.decode(receivedBody.get(), StandardCharsets.UTF_8);
+        assertTrue(!body.contains("apns_env"), body);
     }
 
     @Test
