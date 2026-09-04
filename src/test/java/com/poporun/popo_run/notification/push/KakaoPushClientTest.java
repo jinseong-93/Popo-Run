@@ -7,7 +7,6 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -46,7 +45,7 @@ class KakaoPushClientTest {
 
     private KakaoPushClient client() {
         String baseUrl = "http://localhost:" + server.getAddress().getPort();
-        return new KakaoPushClient(RestClient.builder(), baseUrl, "test-admin-key");
+        return new KakaoPushClient(baseUrl, "test-admin-key");
     }
 
     private PushContent content() {
