@@ -35,19 +35,15 @@ public class KakaoPushClient {
     private final RestClient restClient;
     private final String adminKey;
 
+    // baseUrl은 테스트에서 로컬 HTTP 서버로 돌리기 위해 설정값으로 뺐다 (운영은 기본값).
     public KakaoPushClient(@Value("${kakao.push-base-url:https://kapi.kakao.com}") String baseUrl,
                            @Value("${kakao.admin-key:}") String adminKey) {
-        // 앱 공용 RestClient.Builder(스프링 부트 자동설정)를 쓰지 않는다 —
-        // 그 빌더로 만들면 Content-Type에 ;charset=UTF-8이 붙어 카카오가 400(code -2)으로 거부한다.
-        this(RestClient.builder(), baseUrl, adminKey);
-    }
-
-    // 테스트에서 로컬 서버로 baseUrl을 돌리기 위한 생성자
-    KakaoPushClient(RestClient.Builder builder, String baseUrl, String adminKey) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(3));
         factory.setReadTimeout(Duration.ofSeconds(5));
-        this.restClient = builder
+        // 앱 공용 RestClient.Builder(스프링 부트 자동설정)를 주입받아 쓰면 Content-Type에
+        // ;charset=UTF-8이 붙어 카카오가 400(code -2)으로 거부한다. 전용 빌더로 만든다.
+        this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
                 .requestFactory(factory)
                 .build();
