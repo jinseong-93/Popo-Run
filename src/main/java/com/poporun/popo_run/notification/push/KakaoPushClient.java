@@ -35,20 +35,21 @@ public class KakaoPushClient {
     private final RestClient restClient;
     private final String adminKey;
 
-    public KakaoPushClient(RestClient.Builder builder,
+    public KakaoPushClient(@Value("${kakao.push-base-url:https://kapi.kakao.com}") String baseUrl,
                            @Value("${kakao.admin-key:}") String adminKey) {
+        // 앱 공용 RestClient.Builder(스프링 부트 자동설정)를 쓰지 않는다 —
+        // 그 빌더로 만들면 Content-Type에 ;charset=UTF-8이 붙어 카카오가 400(code -2)으로 거부한다.
+        this(RestClient.builder(), baseUrl, adminKey);
+    }
+
+    // 테스트에서 로컬 서버로 baseUrl을 돌리기 위한 생성자
+    KakaoPushClient(RestClient.Builder builder, String baseUrl, String adminKey) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(3));
         factory.setReadTimeout(Duration.ofSeconds(5));
         this.restClient = builder
-                .baseUrl("https://kapi.kakao.com")
+                .baseUrl(baseUrl)
                 .requestFactory(factory)
-                // 카카오 /v2/push/send는 Content-Type이 정확히 application/json이어야 한다.
-                // Jackson 컨버터가 붙이는 ;charset=UTF-8을 요청 직전에 제거한다 (400 code -2 방지).
-                .requestInterceptor((request, body, execution) -> {
-                    request.getHeaders().set(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
-                    return execution.execute(request, body);
-                })
                 .build();
         this.adminKey = adminKey;
     }
