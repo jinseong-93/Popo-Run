@@ -49,6 +49,8 @@ kakao:
   admin-key:
   # push-return-url: 카카오 푸시 발송 실패 콜백을 받을 공개 URL (예: https://<도메인>/push/kakao/feedback). 비우면 콜백 미요청.
   push-return-url:
+  # push-apns-env: iOS APNs 환경. 개발 빌드면 sandbox, 릴리스 빌드면 production(생략 시 기본값 production).
+  push-apns-env:
 
 # nmc(약국): base-url은 커밋되는 application.yml에 있고 인증키는 galmaetgil.service-key를
 # 재사용하므로, 이 파일에 따로 넣을 키가 없다. (2026-09-02 이후)
