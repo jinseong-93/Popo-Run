@@ -47,8 +47,12 @@ class KakaoPushClientTest {
     }
 
     private KakaoPushClient client() {
+        return client("test-admin-key", "");
+    }
+
+    private KakaoPushClient client(String adminKey, String returnUrl) {
         String baseUrl = "http://localhost:" + server.getAddress().getPort();
-        return new KakaoPushClient(RestClient.builder(), new ObjectMapper(), baseUrl, "test-admin-key");
+        return new KakaoPushClient(RestClient.builder(), new ObjectMapper(), baseUrl, adminKey, returnUrl);
     }
 
     private PushContent content() {
@@ -80,6 +84,23 @@ class KakaoPushClientTest {
     }
 
     @Test
+    void return_url이_설정되면_push_message에_담는다() {
+        client("test-admin-key", "https://popo-run.ddns.net/push/kakao/feedback")
+                .send(26L, "push-token", DeviceOs.IOS, content());
+
+        String body = URLDecoder.decode(receivedBody.get(), StandardCharsets.UTF_8);
+        assertTrue(body.contains("\"return_url\":\"https://popo-run.ddns.net/push/kakao/feedback\""), body);
+    }
+
+    @Test
+    void return_url이_비어있으면_담지_않는다() {
+        client().send(26L, "push-token", DeviceOs.IOS, content());
+
+        String body = URLDecoder.decode(receivedBody.get(), StandardCharsets.UTF_8);
+        assertTrue(!body.contains("return_url"), body);
+    }
+
+    @Test
     void 카카오가_4xx면_BusinessException을_던진다() {
         responseStatus = 400;
 
@@ -89,10 +110,7 @@ class KakaoPushClientTest {
 
     @Test
     void 어드민_키가_비어있으면_호출하지_않는다() {
-        String baseUrl = "http://localhost:" + server.getAddress().getPort();
-        KakaoPushClient noKey = new KakaoPushClient(RestClient.builder(), new ObjectMapper(), baseUrl, "");
-
-        noKey.send(26L, "push-token", DeviceOs.IOS, content());
+        client("", "").send(26L, "push-token", DeviceOs.IOS, content());
 
         assertEquals(null, receivedBody.get());
     }

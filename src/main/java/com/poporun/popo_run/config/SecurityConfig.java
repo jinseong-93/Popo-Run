@@ -43,6 +43,8 @@ public class SecurityConfig {
                         .requestMatchers("/attractions", "/attractions/**").permitAll()
                         .requestMatchers("/weather", "/weather/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/notices", "/notices/**").permitAll()
+                        // 카카오 푸시 발송 실패 콜백(return_url) — 카카오 서버가 호출하므로 인증 없이 공개
+                        .requestMatchers(HttpMethod.POST, "/push/kakao/feedback").permitAll()
                         // 백오피스 — ADMIN 권한(JWT role 클레임)만 접근
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
