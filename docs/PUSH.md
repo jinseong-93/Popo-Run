@@ -127,19 +127,21 @@ NoticeService.notifyPublished
 
 | | |
 |---|---|
-| `notification/push/KakaoPushClient.java` | 카카오 `/v2/push/send` 호출(bypass). 어드민 키 없으면 조용히 스킵, `RestClientException` → `EXTERNAL_API_ERROR` |
+| `notification/push/KakaoPushClient.java` | 카카오 `/v2/push/send` 호출(bypass). **form-urlencoded**로 전송, `return_url`(설정 시) 포함. 어드민 키 없으면 스킵 |
 | `notification/push/PushSender.java` | `@Async` fan-out. 동의+토큰 보유 회원 필터, 개별 실패 삼킴 |
+| `notification/push/PushFeedbackController.java` | `POST /push/kakao/feedback` — 카카오 발송 실패 콜백 수신(공개, form-urlencoded) |
+| `notification/push/PushFeedbackService.java` | 실패 토큰이 현재 `devices`의 그 토큰이면 삭제(FCM 대체 토큰 오면 갱신) |
 | `notification/push/PushContent.java` | `{ title, body, type, targetId }` |
 | `notification/service/NotificationService.java` | `notifyNoticePublished`에서 `type == EVENT`면 `pushSender.sendEvent(...)` |
 | `user/entity/User.java` | `pushAgreedAt` + `agreeConsents(marketing, push)` + `updatePushConsent` |
 
-설정 키 추가 없음(`kakao.admin-key` 재사용). `@EnableAsync`는 기존.
+설정 키: `kakao.admin-key` 재사용 + `kakao.push-return-url`(운영만, 비우면 콜백 미요청). `@EnableAsync`는 기존.
 
 ---
 
 ## 아직 안 된 것
 
-- **죽은 토큰 정리** — 카카오는 발송 성공 시 200 빈 응답. 무효 토큰(`BadDeviceToken`/`Unregistered`)은 `return_url` 웹훅으로 **비동기** 통보하는데, 그 웹훅 엔드포인트가 없다. 지금은 로그만. → 공개 엔드포인트(Kakao가 POST) 만들어 `userId`·`pushToken`으로 `Device` 삭제 필요. (`docs/BACKLOG.md`)
+- **죽은 토큰 정리** — ✅ `return_url` 웹훅(`POST /push/kakao/feedback`) 구현. 카카오가 실패 시 `userId`·`pushToken`(FCM bypass면 `newPushToken`)을 form-urlencoded로 POST → 그 토큰이면 삭제/갱신. **단 카카오는 실패 사유 문자열은 주지 않는다**(토큰만). 운영 배포 후 `kakao.push-return-url` 이 카카오 콘솔 허용 도메인/설정과 맞는지 확인 필요.
 - **트리거 확대** — 공지·스탬프 등은 협의 후 `NotificationService`에 연결.
 - **다기기** — `devices`는 유저당 1행. 여러 기기 동시 지원은 토큰 단위 행 분리 필요.
 - **fan-out 배치** — 지금은 회원별 1콜. 회원 수가 크면 카카오 `uuids`(≤100/콜)로 묶는 최적화.

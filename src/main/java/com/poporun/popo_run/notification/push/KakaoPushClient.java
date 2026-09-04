@@ -42,12 +42,15 @@ public class KakaoPushClient {
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
     private final String adminKey;
+    // 발송 실패 시 카카오가 POST할 콜백 URL. 비어 있으면(로컬 등) 넣지 않는다.
+    private final String returnUrl;
 
     // baseUrl은 테스트에서 로컬 HTTP 서버로 돌리기 위해 설정값으로 뺐다 (운영은 기본값).
     public KakaoPushClient(RestClient.Builder builder,
                            ObjectMapper objectMapper,
                            @Value("${kakao.push-base-url:https://kapi.kakao.com}") String baseUrl,
-                           @Value("${kakao.admin-key:}") String adminKey) {
+                           @Value("${kakao.admin-key:}") String adminKey,
+                           @Value("${kakao.push-return-url:}") String returnUrl) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(3));
         factory.setReadTimeout(Duration.ofSeconds(5));
@@ -57,6 +60,7 @@ public class KakaoPushClient {
                 .build();
         this.objectMapper = objectMapper;
         this.adminKey = adminKey;
+        this.returnUrl = returnUrl;
     }
 
     /**
@@ -84,8 +88,8 @@ public class KakaoPushClient {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientResponseException e) {
-            // 카카오가 4xx/5xx로 거부. 상태·본문을 남겨야 원인(APNs 환경/번들ID/키/uuid 등)을 알 수 있다.
-            // 무효 토큰 통보는 별도 return_url 콜백(미구현)이라 여기선 알 수 없다.
+            // 카카오가 4xx/5xx로 거부(요청 자체가 잘못). 무효 토큰은 여기가 아니라
+            // return_url 콜백(PushFeedbackController)으로 비동기 통보된다.
             log.warn("카카오 푸시 거부. userId={}, status={}, body={}",
                     userId, e.getStatusCode(), e.getResponseBodyAsString());
             throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR);
@@ -107,6 +111,9 @@ public class KakaoPushClient {
         Map<String, Object> platform = new HashMap<>();
         platform.put("push_token", pushToken);
         platform.put("custom_field", customField);
+        if (!returnUrl.isBlank()) {
+            platform.put("return_url", returnUrl);
+        }
         if (os == DeviceOs.IOS) {
             platform.put("sound", "default");
             platform.put("message", content.title() + ": " + content.body());
