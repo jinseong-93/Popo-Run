@@ -337,10 +337,9 @@
     <tr><td class="f">privacy</td><td class="t">boolean</td><td class="req">✓</td><td>개인정보 수집·이용 동의 (<code>true</code>가 아니면 400)</td></tr>
     <tr><td class="f">location</td><td class="t">boolean</td><td class="req">✓</td><td>위치기반서비스 이용약관 동의 (<code>true</code>가 아니면 400)</td></tr>
     <tr><td class="f">marketing</td><td class="t">boolean</td><td class="req">–</td><td>마케팅 정보 수신 동의 (선택). 가입 후 <code>PATCH /users/me</code>로 변경 가능</td></tr>
-    <tr><td class="f">push</td><td class="t">boolean</td><td class="req">–</td><td>푸시 알림 수신 동의 (선택). 동의한 회원에게만 서버가 푸시를 발송. 가입 후 <code>PATCH /users/me</code>로 변경 가능</td></tr>
   </table></div>
   <pre>{ "accessToken": "카카오 액세스 토큰",
-  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false, "push": false },
+  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false },
   "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }</pre>
   <div class="callout"><b>동의 흐름</b> — 둘 중 편한 쪽을 쓰세요. ① 로그인 전에 동의 화면을 띄우고 <code>consents</code>를 함께 전송(권장 — 왕복 1회). ② <code>consents</code> 없이 호출 → 신규 가입이면 <code>400</code>(<code>필수 약관에 동의해야 가입할 수 있습니다.</code>) → 동의 화면을 띄우고 <code>consents</code>를 담아 재요청. <b>기존 회원은 <code>consents</code> 없이 호출해도 정상 로그인</b>됩니다.</div>
   <h4 class="sec">응답 data</h4>
@@ -421,19 +420,18 @@
     <tr><td class="f">email</td><td class="t">string</td><td>이메일 (카카오 동의 시 가입 때 초기값, 미입력이면 <code>null</code>)</td></tr>
     <tr><td class="f">profileImage</td><td class="t">string</td><td>프로필 이미지 URL</td></tr>
     <tr><td class="f">marketingAgreed</td><td class="t">boolean</td><td>마케팅 정보 수신 동의 여부 (선택 약관, 마이페이지 토글용)</td></tr>
-    <tr><td class="f">pushAgreed</td><td class="t">boolean</td><td>푸시 알림 수신 동의 여부 (선택 약관, 마이페이지 토글용)</td></tr>
     <tr><td class="f">courseDeviationAlert</td><td class="t">boolean</td><td>코스 이탈 알림 on/off (기본 <code>true</code>, 설정 화면 토글용)</td></tr>
   </table></div>
   <pre>{ "success": true, "message": "ok",
   "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
             "profileImage": "https://k.kakaocdn.net/.../profile.jpg", "marketingAgreed": false,
-            "pushAgreed": false, "courseDeviationAlert": true } }</pre>
+            "courseDeviationAlert": true } }</pre>
   <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>404</code> 유저 없음</p>
 </section>
 
 <section class="ep" id="users-me-patch">
   <div class="ep-head"><span class="m patch">PATCH</span><span class="path">/users/me</span><span class="chip jwt">JWT</span></div>
-  <p class="desc">이름·이메일·닉네임·마케팅 동의·푸시 동의 중 <b>보낸 필드만 갱신</b>합니다 (null·빈 문자열은 무시). 온보딩 기본정보 입력과 마이페이지 수정 모두 이 API를 사용합니다.</p>
+  <p class="desc">이름·이메일·닉네임·마케팅 동의 중 <b>보낸 필드만 갱신</b>합니다 (null·빈 문자열은 무시). 온보딩 기본정보 입력과 마이페이지 수정 모두 이 API를 사용합니다.</p>
   <h4 class="sec">요청 Body <span class="light">— 모든 필드 선택</span></h4>
   <div class="tblwrap"><table>
     <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
@@ -441,18 +439,17 @@
     <tr><td class="f">email</td><td class="t">string</td><td class="req">–</td><td>이메일 (형식 검증, 최대 100자)</td></tr>
     <tr><td class="f">nickname</td><td class="t">string</td><td class="req">–</td><td>닉네임 (최대 50자). <b>중복이면 409</b> — 앞뒤 공백은 제거되고 대소문자는 구분하지 않음</td></tr>
     <tr><td class="f">marketingAgreed</td><td class="t">boolean</td><td class="req">–</td><td>마케팅 정보 수신 동의/철회. 보내지 않으면 기존 상태 유지</td></tr>
-    <tr><td class="f">pushAgreed</td><td class="t">boolean</td><td class="req">–</td><td>푸시 알림 수신 동의/철회. 보내지 않으면 기존 상태 유지</td></tr>
     <tr><td class="f">courseDeviationAlert</td><td class="t">boolean</td><td class="req">–</td><td><b>코스 이탈 알림 on/off.</b> 보내지 않으면 기존 상태 유지</td></tr>
   </table></div>
   <pre>{ "name": "홍길동", "email": "runner@example.com", "nickname": "포포러너",
-  "marketingAgreed": true, "pushAgreed": true, "courseDeviationAlert": false }</pre>
+  "marketingAgreed": true, "courseDeviationAlert": false }</pre>
   <div class="callout"><b>코스 이탈 알림은 서버가 보내지 않습니다.</b> 러닝 중 이탈 감지와 알림 표시는 <b>앱이 직접</b> 합니다 — 서버는 러닝 중 위치를 실시간으로 받지 않기 때문입니다(기록은 러닝이 끝난 뒤 한 번에 저장됩니다).<br><br>이 값은 <b>기기를 바꾸거나 앱을 다시 깔아도 설정이 유지되도록 서버가 보관</b>하는 용도입니다. 기본값은 <code>true</code>이고 <code>GET /users/me</code>로 함께 조회됩니다.</div>
   <p class="note">필수 약관(이용약관·개인정보·위치기반)은 가입 시점에 확정되며 이 API로 철회할 수 없습니다. 철회를 원하면 회원 탈퇴(<code>DELETE /users/me</code>)를 안내하세요.</p>
   <h4 class="sec">응답 data <span class="light">— 수정 후의 내 정보 (GET /users/me와 동일 스키마)</span></h4>
   <pre>{ "success": true, "message": "ok",
   "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
             "profileImage": "https://k.kakaocdn.net/.../profile.jpg", "marketingAgreed": true,
-            "pushAgreed": true, "courseDeviationAlert": false } }</pre>
+            "courseDeviationAlert": false } }</pre>
   <p class="errors"><b>에러</b> — <code>400</code> 이메일 형식·길이 검증 실패 · <code>401</code> 미인증 · <b><code>409</code> 이미 사용 중인 닉네임</b> · <code>404</code> 유저 없음</p>
 </section>
 
@@ -499,7 +496,7 @@
   <pre>{ "success": true, "message": "ok", "data": { "deviceOs": "ANDROID", "created": true } }</pre>
   <div class="callout"><b>언제 호출해야 하나</b> — FCM 토큰은 <b>앱 재설치·앱 데이터 삭제·장기 미사용</b>으로 수시로 바뀝니다. <b>토큰이 재발급될 때마다 이 API를 호출</b>해 주세요. 로그인 시에만 갱신하면 JWT가 살아 있는 동안 토큰이 바뀌어도 서버가 모르게 되어, 죽은 토큰으로 푸시를 보내게 됩니다.</div>
   <p class="note"><b>회원당 한 대만 보관합니다.</b> 마지막으로 등록한 기기가 푸시 대상이 되며, 다른 기기에서 등록하면 이전 기기는 대상에서 빠집니다.<br><br>
-  <b>푸시 발송 범위</b> — 현재 서버는 <b>이벤트 게시 시에만</b> 폰 푸시를 보냅니다(카카오 푸시 경유). 대상은 <b>푸시 수신 동의(<code>pushAgreed</code>) + 이 API로 토큰을 등록한 회원</b>입니다. 공지·스탬프·가입 등 나머지 알림은 인앱 조회(<code>GET /notifications</code>)로만 제공됩니다.<br><br>
+  <b>푸시 발송 범위</b> — 현재 서버는 <b>이벤트 게시 시에만</b> 폰 푸시를 보냅니다(카카오 푸시 경유). 대상은 <b>이 API로 토큰을 등록한 모든 회원</b>입니다. 수신 거부는 기기의 OS 알림 설정에서 처리하므로 서버는 별도 수신 동의를 두지 않습니다. 공지·스탬프·가입 등 나머지 알림은 인앱 조회(<code>GET /notifications</code>)로만 제공됩니다.<br><br>
   응답에 <b>토큰을 되돌려주지 않습니다</b> — 앱이 이미 가진 값이라 노출할 이유가 없습니다.</p>
   <p class="errors"><b>에러</b> — <code>400</code> <code>deviceToken</code>·<code>deviceOs</code> 누락 · <code>401</code> 미인증 · <code>404</code> 유저 없음</p>
 </section>
@@ -1352,7 +1349,7 @@ GET /runs?period=202608&amp;cursor=1       필터를 유지한 채 다음 묶음
 · <b>가입 완료 시</b> 본인에게 1건.<br>
 · 이후 가입자는 <b>과거 공지의 알림을 받지 않습니다</b> (가입하자마자 수십 건이 쌓이는 것을 막기 위함).<br>
 · 탈퇴하면 알림도 함께 삭제됩니다.<br><br>
-<b>폰 푸시</b> — 위 인앱 알림 중 <b>이벤트 게시</b>만 폰 푸시로도 나갑니다(카카오 푸시 경유). 대상은 <b>푸시 수신 동의(<code>pushAgreed</code>) + <code>PUT /users/me/device</code>로 토큰을 등록한 회원</b>. 나머지 알림은 인앱 알림함으로만 제공됩니다.</div>
+<b>폰 푸시</b> — 위 인앱 알림 중 <b>이벤트 게시</b>만 폰 푸시로도 나갑니다(카카오 푸시 경유). 대상은 <b><code>PUT /users/me/device</code>로 토큰을 등록한 모든 회원</b>(수신 거부는 기기 OS 알림 설정에서). 나머지 알림은 인앱 알림함으로만 제공됩니다.</div>
 
 <section class="ep" id="notifications-unread">
   <div class="ep-head"><span class="m get">GET</span><span class="path">/notifications/unread</span><span class="chip jwt">JWT</span></div>

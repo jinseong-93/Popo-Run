@@ -74,11 +74,7 @@ class AuthServiceTest {
     }
 
     private ConsentRequest consents(boolean marketing) {
-        return consents(marketing, false);
-    }
-
-    private ConsentRequest consents(boolean marketing, boolean push) {
-        return new ConsentRequest(true, true, true, marketing, push);
+        return new ConsentRequest(true, true, true, marketing);
     }
 
     private User existingUser() {
@@ -305,23 +301,6 @@ class AuthServiceTest {
         authService.kakaoLogin(new KakaoLoginRequest("kakao-token", consents(true), null, null));
 
         verify(userRepository).save(argThat(saved -> saved.getMarketingAgreedAt() != null));
-    }
-
-    @Test
-    void 신규_가입시_푸시에_동의하면_동의_시각이_기록된다() {
-        when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
-        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
-            User saved = inv.getArgument(0);
-            ReflectionTestUtils.setField(saved, "id", 1L);
-            return saved;
-        });
-        when(jwtProvider.createToken(1L, UserRole.USER)).thenReturn("our-jwt");
-
-        authService.kakaoLogin(new KakaoLoginRequest("kakao-token", consents(false, true), null, null));
-
-        verify(userRepository).save(argThat(saved ->
-                saved.getPushAgreedAt() != null && saved.getMarketingAgreedAt() == null));
     }
 
     @Test

@@ -1,7 +1,7 @@
 # 푸시 알림 (Kakao Push)
 
 > 폰에 뜨는 푸시 알림 연동. 인앱 알림함(`notification/`)과는 별개 — 인앱 알림 중 **일부만** 폰 푸시로도 내보낸다.
-> 현재 트리거: **이벤트 게시 시**뿐. 대상: **푸시 수신 동의 + 기기 토큰 등록** 회원.
+> 현재 트리거: **이벤트 게시 시**뿐. 대상: **기기 토큰이 등록된 모든 회원**(수신 거부는 기기 OS 알림 설정에서).
 
 ---
 
@@ -46,7 +46,7 @@
 
 ## 프론트엔드 작업 (RN 앱)
 
-> 백엔드는 발송·동의·토큰 저장만 한다. 아래는 앱이 해야 하는 부분.
+> 백엔드는 발송·토큰 저장만 한다. 아래는 앱이 해야 하는 부분.
 
 ### A. Firebase 앱 등록 — 설정 파일 확보 *(테스트 필수)*
 
@@ -59,7 +59,7 @@
 - **APNs 인증키 `.p8`** + **Key ID** + **Team ID** + **iOS 번들 ID**. (팀 계정 공용 키라 이미 만들어져 있을 수 있음 — `.p8`은 생성 시 1회만 다운로드되므로 원본 보관자가 공유.)
 - Xcode: **Push Notifications** capability + **Background Modes → Remote notifications** 활성화.
 
-### C. 토큰 등록 + 동의 *(테스트 필수)*
+### C. 토큰 등록 *(테스트 필수)*
 
 - `@react-native-firebase/app`, `@react-native-firebase/messaging` 설치 후 리빌드.
 - 앱 시작/로그인 후:
@@ -67,9 +67,7 @@
   - `messaging().getToken()` → **`PUT /users/me/device { deviceToken, deviceOs: "ANDROID"|"IOS" }`**.
   - `messaging().onTokenRefresh(t => PUT /users/me/device …)` — 토큰이 바뀔 때마다. **이게 필수** (로그인만으로는 토큰 변경을 못 따라감).
   - (편의) `POST /auth/kakao`에도 `deviceToken`·`deviceOs`를 실어 최초 등록을 겸할 수 있음. 같은 upsert.
-- **푸시 수신 동의** UI:
-  - 가입 동의 화면 → `POST /auth/kakao`의 `consents.push`(boolean).
-  - 마이페이지 토글 → `PATCH /users/me { pushAgreed: true|false }`. 현재값은 `GET /users/me`의 `pushAgreed`.
+- **푸시 수신 동의 UI는 없다.** 토큰이 등록되면 이벤트 푸시를 받고, 사용자가 끄려면 기기의 OS 알림 설정을 쓴다.
 
 ### D. 수신 · 딥링크 *(도착 확인 후)*
 
@@ -96,8 +94,8 @@ NoticeService.notifyPublished
   → NotificationService.notifyNoticePublished(noticeId, EVENT, title)
       → 인앱 알림 fan-out (Notification 행 전 회원 1건씩)  ← 기존
       → type == EVENT 이면 PushSender.sendEvent(noticeId, title)  ← 신규, @Async
-          → 대상: pushAgreedAt != null  AND  devices 토큰 보유
-          → 회원별 KakaoPushClient.send(userId, token, os, content)
+          → 대상: devices 테이블의 모든 토큰 (수신 거부는 기기 OS 알림 설정)
+          → 기기별 KakaoPushClient.send(userId, token, os, content)
               → POST https://kapi.kakao.com/v2/push/send
                  헤더 Authorization: KakaoAK {admin-key}
                  Content-Type: application/x-www-form-urlencoded  ← JSON 아님 (application/json이면 code:-2)
@@ -115,12 +113,12 @@ NoticeService.notifyPublished
 
 ---
 
-## 동의 게이팅
+## 수신 대상
 
-- `User.pushAgreedAt`(nullable). 이 값이 있는 회원에게만 발송.
-- 가입 시: `POST /auth/kakao`의 `consents.push` → `User.agreeConsents(marketing, push)`.
-- 가입 후 토글: `PATCH /users/me`의 `pushAgreed` → `User.updatePushConsent(...)`. `GET /users/me`에 `pushAgreed`로 조회.
-- 마케팅 동의(`marketingAgreedAt`)와 **완전히 별개**다.
+- **동의 게이팅 없음.** `devices`에 토큰이 등록된 회원이면 이벤트 푸시를 받는다.
+- 수신 거부는 기기의 **OS 알림 설정**에서 한다 — 서버는 수신 동의 상태를 보관하지 않는다.
+  (2026-09에 `User.pushAgreedAt` 컬럼·`consents.push`·`PATCH /users/me`의 `pushAgreed`를 모두 제거.)
+- ⚠️ 이벤트 푸시가 정보통신망법상 **광고성 정보**에 해당한다면 사전 수신동의가 필요할 수 있다 — 개인정보처리방침·약관 정비 시 확인 (기획 트랙).
 
 ---
 
@@ -129,12 +127,12 @@ NoticeService.notifyPublished
 | | |
 |---|---|
 | `notification/push/KakaoPushClient.java` | 카카오 `/v2/push/send` 호출(bypass). **form-urlencoded**로 전송, `return_url`(설정 시) 포함. 어드민 키 없으면 스킵 |
-| `notification/push/PushSender.java` | `@Async` fan-out. 동의+토큰 보유 회원 필터, 개별 실패 삼킴 |
+| `notification/push/PushSender.java` | `@Async` fan-out. `devices` 전체 순회, 개별 실패 삼킴 |
 | `notification/push/PushFeedbackController.java` | `POST /push/kakao/feedback` — 카카오 발송 실패 콜백 수신(공개, form-urlencoded) |
 | `notification/push/PushFeedbackService.java` | 실패 토큰이 현재 `devices`의 그 토큰이면 삭제(FCM 대체 토큰 오면 갱신) |
 | `notification/push/PushContent.java` | `{ title, body, type, targetId }` |
 | `notification/service/NotificationService.java` | `notifyNoticePublished`에서 `type == EVENT`면 `pushSender.sendEvent(...)` |
-| `user/entity/User.java` | `pushAgreedAt` + `agreeConsents(marketing, push)` + `updatePushConsent` |
+| `user/entity/User.java` | `agreeConsents(marketing)` — 푸시 동의 필드·메서드는 없다 |
 
 설정 키: `kakao.admin-key` 재사용 + `kakao.push-return-url`(운영만, 비우면 콜백 미요청). `@EnableAsync`는 기존.
 
@@ -149,6 +147,6 @@ NoticeService.notifyPublished
 
 ## 검증 방법
 
-- 실기기(Android + iOS 각 1대)에서 `PUT /users/me/device`로 토큰 등록 + `pushAgreed=true` → 백오피스에서 이벤트 공지를 **초안→게시** 전환 → 두 기기에 알림 수신 확인.
+- 실기기(Android + iOS 각 1대)에서 `PUT /users/me/device`로 토큰 등록 → 백오피스에서 이벤트 공지를 **초안→게시** 전환 → 두 기기에 알림 수신 확인.
 - 앱을 백그라운드/포그라운드 각각에서 확인(트레이 알림 vs `onMessage`).
 - 알림 탭 → `custom_field`로 이벤트 상세 화면 이동 확인.

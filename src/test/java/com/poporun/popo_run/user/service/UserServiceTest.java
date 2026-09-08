@@ -152,7 +152,7 @@ class UserServiceTest {
         when(userRepository.existsByNicknameAndIdNot("포포러너", 1L)).thenReturn(true);
 
         BusinessException e = assertThrows(BusinessException.class, () -> userService.updateMe(1L,
-                new UserUpdateRequest(null, null, "포포러너", null, null, null)));
+                new UserUpdateRequest(null, null, "포포러너", null, null)));
 
         assertEquals(ErrorCode.DUPLICATE_NICKNAME, e.getErrorCode());
     }
@@ -165,7 +165,7 @@ class UserServiceTest {
         when(userRepository.existsByNicknameAndIdNot("포포러너", 1L)).thenReturn(false);
 
         UserMeResponse response = userService.updateMe(1L,
-                new UserUpdateRequest(null, null, "  포포러너  ", null, null, null));
+                new UserUpdateRequest(null, null, "  포포러너  ", null, null));
 
         assertEquals("포포러너", response.nickname());
     }
@@ -204,7 +204,7 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         UserMeResponse response = userService.updateMe(1L,
-                new UserUpdateRequest("홍길동", "new@example.com", "포포러너", null, null, null));
+                new UserUpdateRequest("홍길동", "new@example.com", "포포러너", null, null));
 
         assertEquals("홍길동", response.name());
         assertEquals("new@example.com", response.email());
@@ -217,7 +217,7 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         UserMeResponse response = userService.updateMe(1L,
-                new UserUpdateRequest(null, null, "포포러너", null, null, null));
+                new UserUpdateRequest(null, null, "포포러너", null, null));
 
         assertEquals("포포러너", response.nickname());
         assertEquals("kakao@example.com", response.email());
@@ -230,7 +230,7 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         UserMeResponse response = userService.updateMe(1L,
-                new UserUpdateRequest("홍길동", " ", "", null, null, null));
+                new UserUpdateRequest("홍길동", " ", "", null, null));
 
         assertEquals("홍길동", response.name());
         assertEquals("kakao@example.com", response.email());
@@ -243,20 +243,9 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         assertTrue(userService.updateMe(1L,
-                new UserUpdateRequest(null, null, null, true, null, null)).marketingAgreed());
+                new UserUpdateRequest(null, null, null, true, null)).marketingAgreed());
         assertFalse(userService.updateMe(1L,
-                new UserUpdateRequest(null, null, null, false, null, null)).marketingAgreed());
-    }
-
-    @Test
-    void 푸시_동의를_보내면_동의_여부가_갱신된다() {
-        User user = user();
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-
-        assertTrue(userService.updateMe(1L,
-                new UserUpdateRequest(null, null, null, null, true, null)).pushAgreed());
-        assertFalse(userService.updateMe(1L,
-                new UserUpdateRequest(null, null, null, null, false, null)).pushAgreed());
+                new UserUpdateRequest(null, null, null, false, null)).marketingAgreed());
     }
 
     @Test
@@ -266,7 +255,7 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         UserMeResponse response = userService.updateMe(1L,
-                new UserUpdateRequest("홍길동", null, null, null, null, null));
+                new UserUpdateRequest("홍길동", null, null, null, null));
 
         assertTrue(response.marketingAgreed());
     }
@@ -276,7 +265,7 @@ class UserServiceTest {
         when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
         BusinessException e = assertThrows(BusinessException.class,
-                () -> userService.updateMe(99L, new UserUpdateRequest("홍길동", null, null, null, null, null)));
+                () -> userService.updateMe(99L, new UserUpdateRequest("홍길동", null, null, null, null)));
 
         assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
     }

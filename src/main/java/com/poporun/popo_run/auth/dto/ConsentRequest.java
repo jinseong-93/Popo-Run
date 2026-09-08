@@ -18,9 +18,6 @@ public record ConsentRequest(
         boolean location,
 
         @Schema(description = "마케팅 정보 수신 동의 (선택)", example = "false")
-        boolean marketing,
-
-        @Schema(description = "푸시 알림 수신 동의 (선택). 동의한 회원에게만 서버가 푸시를 보냅니다", example = "false")
-        boolean push
+        boolean marketing
 ) {
 }

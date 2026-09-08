@@ -49,6 +49,27 @@
 
 # 기록
 
+## 2026-09-08 — 푸시 수신 동의 제거 (토큰 있으면 전원 발송)
+
+**유형:** 기능 · 결정 | 상태: ✅ 완료
+**관련:** `notification/push/PushSender`, `user/entity/User`, `auth/dto/ConsentRequest`, `user/dto/UserUpdateRequest`·`UserMeResponse`, `docs/PUSH.md`
+
+### 배경 / 문제
+이벤트 폰 푸시 대상을 `User.pushAgreedAt`(가입 `consents.push` + `PATCH /users/me` 토글)로 게이팅하고 있었다. 실제 수신 on/off는 사용자가 **기기 OS 알림 설정**에서 하므로, 서버가 동의 상태를 따로 들고 갈 이유가 없다는 판단.
+
+### 진행 / 해결
+- `PushSender.sendEvent`: `pushAgreedAt` 필터 제거 → `deviceRepository.findAll()`로 토큰이 등록된 **모든 기기**에 발송. `UserRepository` 의존 제거(더는 회원을 훑을 필요 없음).
+- 동의 상태 전면 삭제: `User.pushAgreedAt`·`updatePushConsent`, `agreeConsents(marketing, push)` → `agreeConsents(marketing)`, `ConsentRequest.push`, `UserUpdateRequest.pushAgreed`, `UserMeResponse.pushAgreed`.
+- 테스트: `PushSenderTest`("동의자에게만" → "토큰 있는 모든 기기에"), `AuthServiceTest`·`UserServiceTest`의 푸시 동의 케이스 제거. 전체 268개 그린.
+- 문서: `API_SPEC.md`+`index.html`(`consents.push`·`pushAgreed`·발송 범위), `PUSH.md`, `BACKLOG.md`. `API_SPEC.md`에 커밋돼 있던 병합 충돌 마커 2곳도 함께 정리(양쪽 다 유효한 추가분이라 둘 다 채택).
+
+### 결정 · 트레이드오프
+- ⚠️ 이벤트 푸시가 정보통신망법 §50상 **광고성 정보**에 해당하면 사전 수신동의가 필요할 수 있다. 순수 공지성이면 무방. 개인정보처리방침·약관 정비(기획 트랙)에서 최종 판단.
+- `marketingAgreedAt`은 그대로 유지 — 이번 변경은 푸시 한정.
+
+### 결과
+- 새 설정 키 없음. ⚠️ 운영 반영 시 `ALTER TABLE users DROP COLUMN push_agreed_at;` 수동 실행(`ddl-auto: update`는 컬럼을 지우지 않음). 컬럼이 남아 있어도 앱 동작에는 지장 없음.
+
 ## 2026-09-03 — `POST /auth/kakao`에 디바이스 토큰 다시 추가 (최초 등록 편의)
 
 **유형:** 기능 | 상태: ✅ 완료
