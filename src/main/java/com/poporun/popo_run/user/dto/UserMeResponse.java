@@ -16,8 +16,6 @@ public record UserMeResponse(
         String profileImage,
         @Schema(description = "마케팅 정보 수신 동의 여부 (선택 약관)", example = "false")
         boolean marketingAgreed,
-        @Schema(description = "푸시 알림 수신 동의 여부 (선택 약관)", example = "false")
-        boolean pushAgreed,
         @Schema(description = "코스 이탈 알림 on/off (기본 true)", example = "true")
         boolean courseDeviationAlert
 ) {
@@ -25,6 +23,6 @@ public record UserMeResponse(
     public static UserMeResponse from(User user) {
         return new UserMeResponse(user.getId(), user.getNickname(), user.getName(),
                 user.getEmail(), user.getProfileImage(), user.getMarketingAgreedAt() != null,
-                user.getPushAgreedAt() != null, user.isCourseDeviationAlert());
+                user.isCourseDeviationAlert());
     }
 }

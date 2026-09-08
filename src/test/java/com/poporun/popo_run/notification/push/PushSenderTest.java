@@ -7,7 +7,6 @@ import com.poporun.popo_run.user.entity.Device;
 import com.poporun.popo_run.user.entity.DeviceOs;
 import com.poporun.popo_run.user.entity.User;
 import com.poporun.popo_run.user.repository.DeviceRepository;
-import com.poporun.popo_run.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -15,21 +14,17 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class PushSenderTest {
 
-    @Mock
-    private UserRepository userRepository;
     @Mock
     private DeviceRepository deviceRepository;
     @Mock
@@ -38,12 +33,9 @@ class PushSenderTest {
     @InjectMocks
     private PushSender pushSender;
 
-    private User user(long id, boolean pushAgreed) {
+    private User user(long id) {
         User u = User.builder().kakaoId(id).nickname("u" + id).build();
         ReflectionTestUtils.setField(u, "id", id);
-        if (pushAgreed) {
-            ReflectionTestUtils.setField(u, "pushAgreedAt", LocalDateTime.now());
-        }
         return u;
     }
 
@@ -52,30 +44,22 @@ class PushSenderTest {
     }
 
     @Test
-    void 푸시_동의하고_기기가_있는_회원에게만_보낸다() {
-        User agreed = user(1L, true);
-        User notAgreed = user(2L, false);
-        User agreedNoDevice = user(3L, true);
-        when(userRepository.findAll()).thenReturn(List.of(agreed, notAgreed, agreedNoDevice));
-        when(deviceRepository.findAll()).thenReturn(List.of(
-                device(agreed, "tok-1", DeviceOs.ANDROID),
-                device(notAgreed, "tok-2", DeviceOs.IOS)));
+    void 토큰이_등록된_모든_기기에_보낸다() {
+        Device d1 = device(user(1L), "tok-1", DeviceOs.ANDROID);
+        Device d2 = device(user(2L), "tok-2", DeviceOs.IOS);
+        when(deviceRepository.findAll()).thenReturn(List.of(d1, d2));
 
         pushSender.sendEvent(7L, "가을 러닝 챌린지");
 
         verify(kakaoPushClient).send(eq(1L), eq("tok-1"), eq(DeviceOs.ANDROID), any(PushContent.class));
-        verify(kakaoPushClient, never()).send(eq(2L), any(), any(), any());
-        verify(kakaoPushClient, never()).send(eq(3L), any(), any(), any());
+        verify(kakaoPushClient).send(eq(2L), eq("tok-2"), eq(DeviceOs.IOS), any(PushContent.class));
     }
 
     @Test
     void 한_건이_실패해도_나머지_발송은_계속한다() {
-        User u1 = user(1L, true);
-        User u2 = user(2L, true);
-        when(userRepository.findAll()).thenReturn(List.of(u1, u2));
         when(deviceRepository.findAll()).thenReturn(List.of(
-                device(u1, "tok-1", DeviceOs.ANDROID),
-                device(u2, "tok-2", DeviceOs.IOS)));
+                device(user(1L), "tok-1", DeviceOs.ANDROID),
+                device(user(2L), "tok-2", DeviceOs.IOS)));
         doThrow(new BusinessException(ErrorCode.EXTERNAL_API_ERROR))
                 .when(kakaoPushClient).send(eq(1L), any(), any(), any());
 
@@ -86,9 +70,7 @@ class PushSenderTest {
 
     @Test
     void 이벤트_푸시_내용은_인앱_알림과_같은_문구다() {
-        User u1 = user(1L, true);
-        when(userRepository.findAll()).thenReturn(List.of(u1));
-        when(deviceRepository.findAll()).thenReturn(List.of(device(u1, "tok-1", DeviceOs.ANDROID)));
+        when(deviceRepository.findAll()).thenReturn(List.of(device(user(1L), "tok-1", DeviceOs.ANDROID)));
 
         pushSender.sendEvent(7L, "가을 러닝 챌린지");
 
