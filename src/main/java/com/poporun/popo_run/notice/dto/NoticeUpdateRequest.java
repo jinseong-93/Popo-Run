@@ -25,9 +25,6 @@ public record NoticeUpdateRequest(
         LocalDate startAt,
 
         @Schema(description = "이벤트 종료일 (선택, 보내면 갱신)", example = "2026-08-31")
-        LocalDate endAt,
-
-        @Schema(description = "게시 여부 (선택, 보내면 갱신 — 초안↔게시 전환)", example = "true")
-        Boolean published
+        LocalDate endAt
 ) {
 }

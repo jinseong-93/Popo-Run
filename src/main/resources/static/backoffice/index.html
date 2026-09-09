@@ -121,8 +121,6 @@
   .tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
   .tag.notice { background: var(--accent-soft); color: var(--accent-ink); }
   .tag.event { background: var(--warn-bg); color: var(--warn); }
-  .tag.pub { background: var(--ok-bg); color: var(--ok); }
-  .tag.draft { background: var(--danger-bg); color: var(--danger); }
 
   .msg { border-radius: 8px; padding: 11px 14px; font-size: 13.5px; margin-top: 14px; display: none; }
   .msg.show { display: block; }
@@ -184,7 +182,7 @@
     <div class="tblwrap">
       <table>
         <thead>
-          <tr><th>ID</th><th>분류</th><th>제목</th><th>기간</th><th>상태</th><th>등록일</th><th></th></tr>
+          <tr><th>ID</th><th>분류</th><th>제목</th><th>기간</th><th>등록일</th><th></th></tr>
         </thead>
         <tbody id="list-body"></tbody>
       </table>
@@ -250,10 +248,7 @@
         </div>
       </div>
       <p class="hint" style="margin:-6px 0 0">기간은 이벤트에만 사용합니다. 공지는 비워두세요.</p>
-      <div class="check">
-        <input type="checkbox" id="f-published">
-        <label for="f-published">게시하기 <span style="color:var(--muted); font-weight:400">— 체크 해제 시 초안으로 저장되어 앱에 보이지 않습니다</span></label>
-      </div>
+      <p class="hint" style="margin:2px 0 0">저장하면 즉시 앱에 노출되고 전 회원에게 알림이 1회 발송됩니다.</p>
       <div class="row">
         <button class="primary" id="btn-save">저장</button>
         <button id="btn-cancel">취소</button>
@@ -500,8 +495,6 @@
         n.type === "EVENT" ? tag("이벤트", "event") : tag("공지", "notice"));
       cell(row, n.title, "title");
       cell(row, fmtPeriod(n));
-      row.insertCell().appendChild(
-        n.published ? tag("게시중", "pub") : tag("초안", "draft"));
       cell(row, fmtDate(n.createdAt));
 
       var actions = row.insertCell();
@@ -573,7 +566,6 @@
     setImage("");
     $("f-start").value = "";
     $("f-end").value = "";
-    $("f-published").checked = false;
     openForm();
   }
 
@@ -588,7 +580,6 @@
         setImage(n.imageUrl || "");
         $("f-start").value = n.startAt || "";
         $("f-end").value = n.endAt || "";
-        $("f-published").checked = n.published;
         openForm();
       })
       .catch(function (e) { handleAuthError(e, $("list-msg")); });
@@ -609,8 +600,7 @@
       content: content,
       imageUrl: $("f-image").value.trim() || null,
       startAt: dateOrNull($("f-start").value),
-      endAt: dateOrNull($("f-end").value),
-      published: $("f-published").checked
+      endAt: dateOrNull($("f-end").value)
     };
 
     $("btn-save").disabled = true;
@@ -628,7 +618,7 @@
   }
 
   function remove(id, title) {
-    if (!window.confirm("'" + title + "'을(를) 삭제할까요?\n삭제하면 복구할 수 없습니다.\n\n앱에서 감추기만 하려면 수정에서 '게시하기'를 해제하세요.")) {
+    if (!window.confirm("'" + title + "'을(를) 삭제할까요?\n삭제하면 복구할 수 없습니다. 이 게시물로 발송된 알림도 함께 지워집니다.")) {
       return;
     }
     api("DELETE", "/admin/notices/" + id)

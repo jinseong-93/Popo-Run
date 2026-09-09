@@ -47,11 +47,11 @@ class AdminNoticeControllerTest {
     private NoticeService noticeService;
 
     private static final String CREATE_BODY =
-            "{\"type\": \"NOTICE\", \"title\": \"공지\", \"content\": \"본문\", \"published\": true}";
+            "{\"type\": \"NOTICE\", \"title\": \"공지\", \"content\": \"본문\"}";
 
     private NoticeResponse response() {
         return new NoticeResponse(1L, NoticeType.NOTICE, "공지", "본문", null, null, null,
-                true, LocalDateTime.now());
+                LocalDateTime.now());
     }
 
     @Test

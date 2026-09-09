@@ -29,4 +29,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     // 탈퇴 시 정리
     void deleteByUserId(Long userId);
+
+    // 공지·이벤트 삭제 시 그 게시물로 만들어진 알림도 함께 정리 (targetId는 공지·이벤트만 채운다)
+    void deleteByTargetId(Long targetId);
 }

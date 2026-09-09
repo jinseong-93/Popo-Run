@@ -23,8 +23,6 @@ public record NoticeResponse(
         LocalDate startAt,
         @Schema(description = "이벤트 종료일 (공지면 null)", example = "2026-08-31")
         LocalDate endAt,
-        @Schema(description = "게시 여부 (백오피스 확인용, 앱 조회 결과는 항상 true)", example = "true")
-        boolean published,
         @Schema(description = "등록 일시", example = "2026-08-03T10:00:00")
         LocalDateTime createdAt
 ) {
@@ -32,6 +30,6 @@ public record NoticeResponse(
     public static NoticeResponse from(Notice notice) {
         return new NoticeResponse(notice.getId(), notice.getType(), notice.getTitle(),
                 notice.getContent(), notice.getImageUrl(), notice.getStartAt(), notice.getEndAt(),
-                notice.isPublished(), notice.getCreatedAt());
+                notice.getCreatedAt());
     }
 }

@@ -155,14 +155,14 @@
 ### 📢 공지·이벤트 (Notice)
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
-| `GET /notices` | 게시된 공지·이벤트 목록 (최신순, 본문 제외). `limit`으로 개수 제한 | 공개 |
+| `GET /notices` | 공지·이벤트 목록 (최신순, 본문 제외). `limit`으로 개수 제한 | 공개 |
 | `GET /notices/{noticeId}` | 공지·이벤트 상세 (본문 포함) | 공개 |
 
 ### 🛠 백오피스 (Admin)
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
-| `GET /admin/notices` | 공지·이벤트 목록 (초안 포함) | ADMIN |
-| `GET /admin/notices/{noticeId}` | 공지·이벤트 상세 (초안 포함) | ADMIN |
+| `GET /admin/notices` | 공지·이벤트 목록 | ADMIN |
+| `GET /admin/notices/{noticeId}` | 공지·이벤트 상세 | ADMIN |
 | `POST /admin/notices` | 공지·이벤트 등록 | ADMIN |
 | `POST /admin/notices/image` | 대표 이미지 업로드 (S3 저장 후 URL 반환) | ADMIN |
 | `PATCH /admin/notices/{noticeId}` | 공지·이벤트 수정 (보낸 필드만) | ADMIN |
@@ -551,7 +551,7 @@
 >
 > **회원당 한 대만 보관합니다.** 마지막으로 등록한 기기가 푸시 대상이 되며, 다른 기기에서 등록하면 이전 기기는 대상에서 빠집니다.
 >
-> **푸시 발송 범위** — 현재 서버는 **이벤트 게시 시에만** 폰 푸시를 보냅니다(카카오 푸시 경유). 대상은 **이 API로 토큰을 등록한 모든 회원**입니다. 수신 거부는 기기의 OS 알림 설정에서 처리하므로 서버는 별도 수신 동의를 두지 않습니다. 공지·스탬프·가입 등 나머지 알림은 인앱 조회(`GET /notifications`)로만 제공됩니다.
+> **푸시 발송 범위** — 현재 서버는 **이벤트 등록 시에만** 폰 푸시를 보냅니다(카카오 푸시 경유). 대상은 **이 API로 토큰을 등록한 모든 회원**입니다. 수신 거부는 기기의 OS 알림 설정에서 처리하므로 서버는 별도 수신 동의를 두지 않습니다. 공지·스탬프·가입 등 나머지 알림은 인앱 조회(`GET /notifications`)로만 제공됩니다.
 >
 > 응답에 **토큰을 되돌려주지 않습니다** — 앱이 이미 가진 값이라 노출할 이유가 없습니다.
 
@@ -1730,7 +1730,6 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 | `imageUrl` | string | 대표 이미지 URL (없으면 `null`) |
 | `startAt` | date | 이벤트 시작일 `yyyy-MM-dd` (공지면 `null`) |
 | `endAt` | date | 이벤트 종료일 `yyyy-MM-dd` (공지면 `null`) |
-| `published` | boolean | 게시 여부 (앱 조회 결과는 항상 `true`) |
 | `createdAt` | datetime | 등록 일시 |
 
 **게시물 상세 객체** — 위 요약 객체 + `content`(string, 본문)
@@ -1755,7 +1754,7 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 | `createdAt` | string | 생성 시각 |
 
 > **알림이 만들어지는 시점**
-> - 공지·이벤트를 **초안에서 게시로 바꿀 때** 그 시점의 전 회원에게 1건씩. 이미 게시된 글을 수정해도 다시 만들지 않습니다.
+> - 공지·이벤트를 **등록할 때** 그 시점의 전 회원에게 1건씩. 수정해도 다시 만들지 않고, 게시물을 삭제하면 그 알림도 함께 지웁니다.
 > - **가입 완료 시** 본인에게 1건.
 > - 이후 가입자는 **과거 공지의 알림을 받지 않습니다** (가입하자마자 수십 건이 쌓이는 것을 막기 위함).
 > - 탈퇴하면 알림도 함께 삭제됩니다.
@@ -1865,7 +1864,7 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 |------|-----|
 | URL | `GET /notices` |
 | 인증 | 공개 |
-| 설명 | 게시된 공지·이벤트를 최신순으로 반환. 본문은 제외 |
+| 설명 | 공지·이벤트를 최신순으로 반환. 본문은 제외 |
 
 **요청 (Query)**
 
@@ -1882,10 +1881,10 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
     { "noticeId": 2, "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
       "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
       "startAt": "2026-08-01", "endAt": "2026-08-31",
-      "published": true, "createdAt": "2026-08-03T10:00:00" },
+      "createdAt": "2026-08-03T10:00:00" },
     { "noticeId": 1, "type": "NOTICE", "title": "포포런 v1.1 업데이트 안내",
       "imageUrl": null, "startAt": null, "endAt": null,
-      "published": true, "createdAt": "2026-08-01T09:00:00" }
+      "createdAt": "2026-08-01T09:00:00" }
   ] }
 ```
 
@@ -1905,10 +1904,10 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
             "content": "8월 한 달간 갈맷길 3구간을 완주하면...",
             "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
             "startAt": "2026-08-01", "endAt": "2026-08-31",
-            "published": true, "createdAt": "2026-08-03T10:00:00" } }
+            "createdAt": "2026-08-03T10:00:00" } }
 ```
 
-- 에러: `404`(없는 게시물 **또는 게시되지 않은 초안** — 초안은 존재를 숨기고 404)
+- 에러: `404`(없는 게시물)
 
 > ⚠️ **`content`는 HTML입니다.** 백오피스 에디터에서 작성되며 굵게(`<b>`)·목록(`<ul><li>`)·링크(`<a>`)·본문 이미지(`<img>`)가
 > 포함될 수 있습니다. 서버가 저장 시 **화이트리스트로 필터링**(script·이벤트 핸들러 제거)하므로 그대로 렌더해도 안전합니다.
@@ -1936,9 +1935,9 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 |------|-----|
 | URL | `GET /admin/notices` |
 | 인증 | ADMIN |
-| 설명 | **초안(미게시) 포함** 전체 목록을 최신순으로 반환. `type` 필터는 `GET /notices`와 동일 |
+| 설명 | 전체 목록을 최신순으로 반환. `type` 필터는 `GET /notices`와 동일 |
 
-**응답**: `data`는 **게시물 요약 객체** 배열 (`published: false`인 초안 포함)
+**응답**: `data`는 **게시물 요약 객체** 배열
 
 ### GET /admin/notices/{noticeId}
 
@@ -1946,7 +1945,7 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 |------|-----|
 | URL | `GET /admin/notices/{noticeId}` |
 | 인증 | ADMIN |
-| 설명 | 초안 포함 상세 조회 (수정 화면 초기값용) |
+| 설명 | 상세 조회 (수정 화면 초기값용) |
 
 - 에러: `401`(미인증), `403`(권한 없음), `404`(없는 게시물)
 
@@ -1956,7 +1955,7 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 |------|-----|
 | URL | `POST /admin/notices` |
 | 인증 | ADMIN |
-| 설명 | 공지·이벤트 등록 |
+| 설명 | 공지·이벤트 등록. **등록 즉시 앱에 노출**되고 그 시점의 전 회원에게 알림이 1회 발송됩니다 |
 
 **요청 (Body)**
 
@@ -1968,13 +1967,12 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 | `imageUrl` | string | - | 대표 이미지 URL (주로 이벤트용). `POST /admin/notices/image`로 업로드해 받은 값 |
 | `startAt` | date | - | 이벤트 시작일 (`yyyy-MM-dd`) |
 | `endAt` | date | - | 이벤트 종료일 (`yyyy-MM-dd`) |
-| `published` | boolean | - | 게시 여부. `false`(기본)면 **초안**으로 저장되어 앱에 노출되지 않음 |
 
 ```json
 { "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
   "content": "8월 한 달간 갈맷길 3구간을 완주하면...",
   "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
-  "startAt": "2026-08-01", "endAt": "2026-08-31", "published": true }
+  "startAt": "2026-08-01", "endAt": "2026-08-31" }
 ```
 
 **응답**: `data`는 등록된 **게시물 상세 객체**
@@ -2013,12 +2011,12 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 |------|-----|
 | URL | `PATCH /admin/notices/{noticeId}` |
 | 인증 | ADMIN |
-| 설명 | **보낸 필드만 갱신** (null·빈 문자열은 무시). `published`로 초안↔게시를 전환 |
+| 설명 | **보낸 필드만 갱신** (null·빈 문자열은 무시). 수정 시 알림은 다시 보내지 않습니다 |
 
 **요청 (Body)** — 모든 필드 선택. 필드 의미는 `POST /admin/notices`와 동일
 
 ```json
-{ "title": "여름 갈맷길 스탬프 이벤트 (연장)", "endAt": "2026-09-15", "published": true }
+{ "title": "여름 갈맷길 스탬프 이벤트 (연장)", "endAt": "2026-09-15" }
 ```
 
 **응답**: `data`는 수정 후 **게시물 상세 객체**
@@ -2031,7 +2029,7 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 |------|-----|
 | URL | `DELETE /admin/notices/{noticeId}` |
 | 인증 | ADMIN |
-| 설명 | 게시물 완전 삭제 (복구 불가). 앱에서 감추기만 하려면 `PATCH`로 `published: false` 권장 |
+| 설명 | 게시물 완전 삭제 (복구 불가). 이 게시물로 발송된 알림도 함께 지웁니다 |
 
 **응답**: `data`는 `null`
 
@@ -2095,3 +2093,4 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 | 2026-08 | 닉네임 **중복 불가**로 변경 — `GET /users/nickname/check` 신설(확인 버튼용), `PATCH /users/me`에 중복 검사 추가(중복이면 **409**), `users.nickname`에 DB 유니크 제약. 대소문자는 DB 콜레이션(`utf8mb4_unicode_ci`)이 구분하지 않고 앞뒤 공백은 제거해 저장한다. 가입 시 카카오 닉네임이 겹치면 **숫자를 붙여 자동으로 비켜간다**(가입은 실패시키지 않음) |
 | 2026-09 | 푸시 수신 동의 제거 — `consents.push`, `GET/PATCH /users/me`의 `pushAgreed`, `users.push_agreed_at` 컬럼을 모두 없앰. 이벤트 푸시는 이제 `devices`에 토큰이 등록된 **모든 회원**에게 발송하고, 수신 거부는 기기 OS 알림 설정에서 처리한다. ⚠️ 운영 반영 시 수동 `ALTER TABLE users DROP COLUMN push_agreed_at;` |
 | 2026-09 | 홈 코스 카드 API 추가 — `GET /course-guides`(1~9 목록), `GET /course-guides/{courseNo}`(상세: 소개 문구·설명). `course`(구간·공공데이터)와 별개인 편집용 콘텐츠로 서버에 고정 9건 내장(DB·적재 없음). 카드 이미지는 앱 서버 정적 리소스(`/images/course-guide/course-0N.png`) |
+| 2026-09 | 공지·이벤트 **초안(published) 제거** — 등록하면 즉시 앱에 노출되고 전 회원 알림 1회. `published` 요청·응답 필드와 `notice.published` 컬럼 삭제, `PATCH /admin/notices`의 게시 토글도 제거. **수정은 알림 재발송 안 함**(기존엔 게시↔초안 토글 시마다 재발송되던 버그). **삭제 시 그 게시물 알림도 함께 정리**(고아 알림 방지). ⚠️ 운영 반영 시 수동 `ALTER TABLE notice DROP COLUMN published;` |

@@ -19,7 +19,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-// 공지사항·이벤트 게시물 (백오피스에서 등록, 앱은 게시된 것만 조회)
+// 공지사항·이벤트 게시물 (백오피스에서 등록하면 즉시 앱에 노출 + 전 회원 알림)
 @Entity
 @Table(name = "notice")
 @Getter
@@ -49,10 +49,6 @@ public class Notice {
 
     private LocalDate endAt;
 
-    // 게시 여부 — false면 작성 중인 초안으로 앱에 노출되지 않음
-    @Column(nullable = false)
-    private boolean published;
-
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -61,14 +57,13 @@ public class Notice {
 
     @Builder
     public Notice(NoticeType type, String title, String content, String imageUrl,
-                  LocalDate startAt, LocalDate endAt, boolean published) {
+                  LocalDate startAt, LocalDate endAt) {
         this.type = type;
         this.title = title;
         this.content = content;
         this.imageUrl = imageUrl;
         this.startAt = startAt;
         this.endAt = endAt;
-        this.published = published;
     }
 
     @PrePersist
@@ -84,7 +79,7 @@ public class Notice {
 
     // 보낸 필드만 갱신 (null은 무시). 기간·이미지 제거는 별도 요구가 없어 지원하지 않음
     public void update(NoticeType type, String title, String content, String imageUrl,
-                       LocalDate startAt, LocalDate endAt, Boolean published) {
+                       LocalDate startAt, LocalDate endAt) {
         if (type != null) {
             this.type = type;
         }
@@ -102,9 +97,6 @@ public class Notice {
         }
         if (endAt != null) {
             this.endAt = endAt;
-        }
-        if (published != null) {
-            this.published = published;
         }
     }
 }

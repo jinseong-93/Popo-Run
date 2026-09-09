@@ -11,6 +11,7 @@ import com.poporun.popo_run.notice.entity.Notice;
 import com.poporun.popo_run.notice.entity.NoticeType;
 import com.poporun.popo_run.notice.repository.NoticeRepository;
 import com.poporun.popo_run.notification.entity.NotificationType;
+import com.poporun.popo_run.notification.repository.NotificationRepository;
 import com.poporun.popo_run.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.jsoup.Jsoup;
@@ -29,6 +30,7 @@ public class NoticeService {
 
     private final NoticeRepository noticeRepository;
     private final NotificationService notificationService;
+    private final NotificationRepository notificationRepository;
     private final ImageS3Uploader imageS3Uploader;
 
     // 대표 이미지를 S3에 올리고 URL만 돌려준다. 게시물 저장과 분리돼 있어 작성 중에도 올릴 수 있다.
@@ -36,69 +38,54 @@ public class NoticeService {
         return imageS3Uploader.upload(IMAGE_KEY_DIR, image);
     }
 
-    // 앱 — 게시된 게시물만. type이 없으면 공지·이벤트 전체, limit이 있으면 최신 n건만
+    // 목록 — type이 없으면 공지·이벤트 전체, limit이 있으면 최신 n건만 (본문 제외)
     @Transactional(readOnly = true)
-    public List<NoticeSummaryResponse> getPublishedList(NoticeType type, Integer limit) {
+    public List<NoticeSummaryResponse> getList(NoticeType type, Integer limit) {
         List<Notice> notices = (type == null)
-                ? noticeRepository.findByPublishedTrueOrderByCreatedAtDesc()
-                : noticeRepository.findByTypeAndPublishedTrueOrderByCreatedAtDesc(type);
+                ? noticeRepository.findAllByOrderByCreatedAtDesc()
+                : noticeRepository.findByTypeOrderByCreatedAtDesc(type);
         return notices.stream()
                 .limit(limit == null ? Long.MAX_VALUE : limit)
                 .map(NoticeSummaryResponse::from)
                 .toList();
     }
 
-    // 앱 — 초안은 존재를 숨기고 404
     @Transactional(readOnly = true)
-    public NoticeResponse getPublishedDetail(Long noticeId) {
-        return noticeRepository.findById(noticeId)
-                .filter(Notice::isPublished)
-                .map(NoticeResponse::from)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-    }
-
-    // 백오피스 — 초안 포함 전체
-    @Transactional(readOnly = true)
-    public List<NoticeSummaryResponse> getAll(NoticeType type) {
-        List<Notice> notices = (type == null)
-                ? noticeRepository.findAllByOrderByCreatedAtDesc()
-                : noticeRepository.findByTypeOrderByCreatedAtDesc(type);
-        return notices.stream().map(NoticeSummaryResponse::from).toList();
-    }
-
-    @Transactional(readOnly = true)
-    public NoticeResponse get(Long noticeId) {
+    public NoticeResponse getDetail(Long noticeId) {
         return noticeRepository.findById(noticeId)
                 .map(NoticeResponse::from)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     }
 
+    // 등록하면 즉시 앱에 노출되고, 그 시점에 전 회원에게 알림을 1회 발송한다.
     @Transactional
     public NoticeResponse create(NoticeCreateRequest request) {
         Notice notice = noticeRepository.save(request.toEntity(sanitize(request.content())));
-        // 초안으로 저장했다면 알리지 않는다 — 게시로 바꾸는 시점에 update()에서 발송된다
-        if (notice.isPublished()) {
-            notifyPublished(notice);
-        }
+        notifyMembers(notice);
         return NoticeResponse.from(notice);
     }
 
+    // 수정은 알림을 다시 보내지 않는다 — 등록 시 이미 보냈다.
     @Transactional
     public NoticeResponse update(Long noticeId, NoticeUpdateRequest request) {
         Notice notice = noticeRepository.findById(noticeId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-        boolean wasPublished = notice.isPublished();
         notice.update(request.type(), request.title(), sanitize(request.content()), request.imageUrl(),
-                request.startAt(), request.endAt(), request.published());
-        // 초안 → 게시로 바뀔 때만 알린다. 이미 게시된 글을 고쳤다고 다시 알리면 안 된다.
-        if (!wasPublished && notice.isPublished()) {
-            notifyPublished(notice);
-        }
+                request.startAt(), request.endAt());
         return NoticeResponse.from(notice);
     }
 
-    // 공지·이벤트 게시 → 현재 회원 전체에게 알림 생성
-    private void notifyPublished(Notice notice) {
+    @Transactional
+    public void delete(Long noticeId) {
+        Notice notice = noticeRepository.findById(noticeId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        // 이 게시물로 만들어진 알림도 함께 지운다 — 안 지우면 앱에서 탭할 때 404가 난다.
+        notificationRepository.deleteByTargetId(noticeId);
+        noticeRepository.delete(notice);
+    }
+
+    // 공지·이벤트 등록 → 현재 회원 전체에게 알림 생성
+    private void notifyMembers(Notice notice) {
         NotificationType type = (notice.getType() == NoticeType.EVENT)
                 ? NotificationType.EVENT
                 : NotificationType.NOTICE;
@@ -110,12 +97,5 @@ public class NoticeService {
     // basicWithImages: b·i·strong·em·u·a[href]·ul·ol·li·p·br·img[src] 등 서식·이미지 태그만 허용
     private String sanitize(String content) {
         return content == null ? null : Jsoup.clean(content, Safelist.basicWithImages());
-    }
-
-    @Transactional
-    public void delete(Long noticeId) {
-        Notice notice = noticeRepository.findById(noticeId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-        noticeRepository.delete(notice);
     }
 }
