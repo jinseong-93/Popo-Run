@@ -49,6 +49,24 @@
 
 # 기록
 
+## 2026-09-09 — 서버 타임존 UTC → KST (DB 저장 시각 9시간 어긋남)
+
+**유형:** 이슈 · 인프라 | 상태: ✅ 완료
+**관련:** EC2 OS 타임존, `docs/DEPLOY_GUIDE.md`
+
+### 증상
+`api_call_log.request_time` 등 DB에 찍힌 시각이 실제보다 9시간 이름 (예: 실제 KST 15:24인데 `06:24`로 저장).
+
+### 원인
+EC2 기본 타임존이 `Etc/UTC`. systemd 서비스에 `TZ`/`-Duser.timezone` 지정이 없어 **JVM이 UTC로 기동** → 앱 곳곳의 `LocalDateTime.now()`(ApiCallLog, 모든 엔티티 `@PrePersist`, 알림·러닝 등)가 UTC 벽시계 시각을 그대로 `DATETIME` 컬럼에 저장. MariaDB도 `time_zone=SYSTEM`이라 `NOW()`가 UTC. `jdbc:...serverTimezone=Asia/Seoul`은 드라이버 변환용이라 이 경로엔 무력.
+(배치 4종은 `@Scheduled(zone="Asia/Seoul")` 명시라 발화 시각은 정상이었음.)
+
+### 해결
+`sudo timedatectl set-timezone Asia/Seoul` + `mariadb`·`popo-run` 재시작. 검증: 서버 `date`·`NOW()`·앱이 새로 쓴 `api_call_log` 행이 모두 KST와 일치. db-backup 크론(`0 4 * * *`)도 이제 KST 04시에 정상 실행(기존 13시).
+
+### 결정
+기존 UTC 레코드는 **백필하지 않음** — 데이터 대부분이 개발 테스트분(회원 4명)이고, 전환 시점(2026-09-09 ~16:04 KST) 이후만 KST면 충분. `DEPLOY_GUIDE.md` 2단계에 타임존 설정 추가(재구축 시 재발 방지).
+
 ## 2026-09-09 — 공지·이벤트 초안(published) 제거 + 알림 재발송/고아 버그 수정
 
 **유형:** 기능 · 이슈 | 상태: ✅ 완료

@@ -60,13 +60,22 @@ ssh -i ~/key/popo-run-key.pem ubuntu@15.165.158.249
 
 ---
 
-## 2단계 — Java 설치 (EC2)
+## 2단계 — Java 설치 + 타임존 (EC2)
 
 ```bash
 sudo apt update && sudo apt install -y openjdk-17-jdk
 java -version
 # openjdk version "17.0.x" 확인
+
+# ⚠️ 타임존을 한국으로. 안 하면 EC2 기본값이 UTC라
+#    앱의 LocalDateTime.now()·MariaDB NOW()·크론이 전부 9시간 어긋난다.
+sudo timedatectl set-timezone Asia/Seoul
+timedatectl   # Time zone: Asia/Seoul (KST, +0900) 확인
 ```
+
+> 이미 운영 중인데 UTC로 돌고 있었다면: `sudo timedatectl set-timezone Asia/Seoul` 후
+> `sudo systemctl restart mariadb && sudo systemctl restart popo-run`. 그 시점 이전 레코드는
+> UTC 값으로 남는다(백필하지 않는 한). — 2026-09-09에 이 방식으로 전환.
 
 ---
 
