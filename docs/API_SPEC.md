@@ -787,7 +787,7 @@
   "data": [
     { "courseNo": 1, "name": "갈맷길 1코스", "route": "임랑 → 송정",
       "distanceKm": 27.5, "durationHours": 9, "terrain": "해안길",
-      "imageUrl": "https://popo-run.ddns.net/images/course-guide/course-01.png" }
+      "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/course-guide/course-01.jpg" }
   ] }
 ```
 
@@ -819,7 +819,7 @@
     "distanceKm": 27.5, "durationHours": 9, "terrain": "해안길",
     "catchphrase": "동해에서 시작하는 첫 러닝",
     "description": "임랑부터 송정까지 해수욕장을 잇는 부산 갈맷길의 출발점. 일출과 파도 소리를 벗 삼아 달리는 평탄한 해안 코스예요.",
-    "imageUrl": "https://popo-run.ddns.net/images/course-guide/course-01.png" } }
+    "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/course-guide/course-01.jpg" } }
 ```
 
 - 에러: `404`(코스 번호 1~9 밖)
@@ -2093,4 +2093,5 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 | 2026-08 | 닉네임 **중복 불가**로 변경 — `GET /users/nickname/check` 신설(확인 버튼용), `PATCH /users/me`에 중복 검사 추가(중복이면 **409**), `users.nickname`에 DB 유니크 제약. 대소문자는 DB 콜레이션(`utf8mb4_unicode_ci`)이 구분하지 않고 앞뒤 공백은 제거해 저장한다. 가입 시 카카오 닉네임이 겹치면 **숫자를 붙여 자동으로 비켜간다**(가입은 실패시키지 않음) |
 | 2026-09 | 푸시 수신 동의 제거 — `consents.push`, `GET/PATCH /users/me`의 `pushAgreed`, `users.push_agreed_at` 컬럼을 모두 없앰. 이벤트 푸시는 이제 `devices`에 토큰이 등록된 **모든 회원**에게 발송하고, 수신 거부는 기기 OS 알림 설정에서 처리한다. ⚠️ 운영 반영 시 수동 `ALTER TABLE users DROP COLUMN push_agreed_at;` |
 | 2026-09 | 홈 코스 카드 API 추가 — `GET /course-guides`(1~9 목록), `GET /course-guides/{courseNo}`(상세: 소개 문구·설명). `course`(구간·공공데이터)와 별개인 편집용 콘텐츠로 서버에 고정 9건 내장(DB·적재 없음). 카드 이미지는 앱 서버 정적 리소스(`/images/course-guide/course-0N.png`) |
+| 2026-09 | 코스 카드 이미지를 **S3로 이전** — `imageUrl`이 앱 서버 정적 경로(`/images/course-guide/course-0N.png`)가 아니라 S3 URL(`https://runimages.s3.ap-northeast-2.amazonaws.com/course-guide/course-0N.jpg`)을 내려준다. **앱은 응답의 `imageUrl`을 그대로 쓰므로 변경 없음**(URL을 직접 조립하고 있다면 수정 필요). 이미지 교체는 S3 같은 키에 덮어쓰면 되고 재배포가 필요 없다 |
 | 2026-09 | 공지·이벤트 **초안(published) 제거** — 등록하면 즉시 앱에 노출되고 전 회원 알림 1회. `published` 요청·응답 필드와 `notice.published` 컬럼 삭제, `PATCH /admin/notices`의 게시 토글도 제거. **수정은 알림 재발송 안 함**(기존엔 게시↔초안 토글 시마다 재발송되던 버그). **삭제 시 그 게시물 알림도 함께 정리**(고아 알림 방지). ⚠️ 운영 반영 시 수동 `ALTER TABLE notice DROP COLUMN published;` |

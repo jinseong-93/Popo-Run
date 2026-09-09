@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CourseGuideServiceTest {
 
-    private final CourseGuideService service = new CourseGuideService("https://test.example");
+    private final CourseGuideService service = new CourseGuideService("testbucket", "ap-northeast-2");
 
     @Test
     void 목록은_1부터_9코스까지_순서대로_반환한다() {
@@ -25,8 +25,8 @@ class CourseGuideServiceTest {
             assertEquals(i + 1, list.get(i).courseNo());
         }
         assertEquals("갈맷길 1코스", list.get(0).name());
-        assertEquals("https://test.example/images/course-guide/course-01.png", list.get(0).imageUrl());
-        assertEquals("https://test.example/images/course-guide/course-09.png", list.get(8).imageUrl());
+        assertEquals("https://testbucket.s3.ap-northeast-2.amazonaws.com/course-guide/course-01.jpg", list.get(0).imageUrl());
+        assertEquals("https://testbucket.s3.ap-northeast-2.amazonaws.com/course-guide/course-09.jpg", list.get(8).imageUrl());
     }
 
     @Test

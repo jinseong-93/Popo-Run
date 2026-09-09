@@ -22,7 +22,7 @@ public record CourseGuideSummaryResponse(
         @Schema(description = "지형 구분", example = "해안길")
         String terrain,
 
-        @Schema(description = "카드 이미지 URL", example = "https://popo-run.ddns.net/images/course-guide/course-01.png")
+        @Schema(description = "카드 이미지 URL", example = "https://runimages.s3.ap-northeast-2.amazonaws.com/course-guide/course-01.jpg")
         String imageUrl
 ) {
 }
