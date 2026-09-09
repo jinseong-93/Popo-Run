@@ -20,12 +20,12 @@
 
 **Windows (PowerShell)**
 ```powershell
-ssh -i "C:\key\popo-run-key.pem" -L 3306:localhost:3306 ubuntu@13.125.247.155 -N
+ssh -i "C:\key\popo-run-key.pem" -L 3306:localhost:3306 ubuntu@15.165.158.249 -N
 ```
 
 **macOS / Linux**
 ```bash
-ssh -i ~/key/popo-run-key.pem -L 3306:localhost:3306 ubuntu@13.125.247.155 -N
+ssh -i ~/key/popo-run-key.pem -L 3306:localhost:3306 ubuntu@15.165.158.249 -N
 ```
 
 > 이 창을 닫으면 DB 연결이 끊어집니다.

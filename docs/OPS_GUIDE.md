@@ -7,12 +7,12 @@
 
 **Windows (PowerShell)**
 ```powershell
-ssh -i "C:\key\popo-run-key.pem" ubuntu@13.125.247.155
+ssh -i "C:\key\popo-run-key.pem" ubuntu@15.165.158.249
 ```
 
 **macOS / Linux**
 ```bash
-ssh -i ~/key/popo-run-key.pem ubuntu@13.125.247.155
+ssh -i ~/key/popo-run-key.pem ubuntu@15.165.158.249
 ```
 
 ---
@@ -24,13 +24,13 @@ ssh -i ~/key/popo-run-key.pem ubuntu@13.125.247.155
 **Windows (PowerShell)**
 ```powershell
 ./gradlew bootJar
-scp -i "C:\key\popo-run-key.pem" "C:\Users\user\Desktop\KJS\Popo-Run\build\libs\popo-run.jar" ubuntu@13.125.247.155:~/
+scp -i "C:\key\popo-run-key.pem" "C:\Users\user\Desktop\KJS\Popo-Run\build\libs\popo-run.jar" ubuntu@15.165.158.249:~/
 ```
 
 **macOS / Linux**
 ```bash
 ./gradlew bootJar
-scp -i ~/key/popo-run-key.pem build/libs/popo-run.jar ubuntu@13.125.247.155:~/
+scp -i ~/key/popo-run-key.pem build/libs/popo-run.jar ubuntu@15.165.158.249:~/
 ```
 
 ### 2. EC2에서
@@ -253,7 +253,7 @@ password=여기에_poporun_DB_비밀번호
 EOF
 sudo chmod 600 /root/.my.cnf
 
-# 스크립트 배치 (로컬에서 scp -i "C:\key\popo-run-key.pem" scripts/db-backup.sh ubuntu@13.125.247.155:~/ 로 전송)
+# 스크립트 배치 (로컬에서 scp -i "C:\key\popo-run-key.pem" scripts/db-backup.sh ubuntu@15.165.158.249:~/ 로 전송)
 chmod +x /home/ubuntu/db-backup.sh
 
 # 수동 1회 실행으로 검증 (S3에 .sql.gz 생성 확인)
@@ -361,7 +361,7 @@ SELECT id, nickname, email, role FROM users ORDER BY id DESC;
 ```
 
 > DB 접속은 DBeaver SSH 터널(`docs/DB_GUIDE.md`) 또는 서버에서 직접:
-> `ssh -i "C:\key\popo-run-key.pem" ubuntu@13.125.247.155` → `mariadb -u poporun -p poporun`
+> `ssh -i "C:\key\popo-run-key.pem" ubuntu@15.165.158.249` → `mariadb -u poporun -p poporun`
 
 ### 2. 관리자 권한 부여
 

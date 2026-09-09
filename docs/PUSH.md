@@ -39,7 +39,7 @@
 - 내 애플리케이션 → **푸시(Push) 활성화**.
 - **Android**: 1번의 Firebase 서비스 계정 JSON 업로드.
 - **iOS**: 2번의 APNs .p8 키 + Key ID / Team ID / 번들 ID 등록. (인증서 비밀번호가 빈 문자열이면 안 됨.)
-- (선택) 앱 → 어드민 키 → **호출 허용 IP**에 EC2 IP(`13.125.247.155`) 등록.
+- (선택) 앱 → 어드민 키 → **호출 허용 IP**에 EC2 IP(`15.165.158.249`) 등록.
 - `application-prod.yml`의 `kakao.admin-key`는 이미 있다(탈퇴 unlink용). 그대로 쓴다.
 
 ---

@@ -65,13 +65,13 @@ EOF
 ./gradlew build
 
 # 2. 기존 jar 백업 (롤백 수단 — 덮어쓰면 이전 버전이 사라진다)
-ssh -i "{키}" ubuntu@13.125.247.155 "cp ~/popo-run.jar ~/popo-run.jar.bak"
+ssh -i "{키}" ubuntu@15.165.158.249 "cp ~/popo-run.jar ~/popo-run.jar.bak"
 
 # 3. jar 전송
-scp -i "C:\key\popo-run-key.pem" "C:\Users\user\Desktop\KJS\Popo-Run\build\libs\popo-run.jar" ubuntu@13.125.247.155:~/
+scp -i "C:\key\popo-run-key.pem" "C:\Users\user\Desktop\KJS\Popo-Run\build\libs\popo-run.jar" ubuntu@15.165.158.249:~/
 
 # 4. 서비스 재시작 + 상태 확인
-ssh -i "C:\key\popo-run-key.pem" ubuntu@13.125.247.155 "sudo systemctl restart popo-run && sleep 5 && sudo systemctl status popo-run --no-pager -l | head -20"
+ssh -i "C:\key\popo-run-key.pem" ubuntu@15.165.158.249 "sudo systemctl restart popo-run && sleep 5 && sudo systemctl status popo-run --no-pager -l | head -20"
 ```
 
 ## 배포 후 검증
@@ -90,7 +90,7 @@ curl.exe https://popo-run.ddns.net/health
 배포 후 기동에 실패하면(재시작 루프 → 502) 백업본으로 되돌린다.
 
 ```bash
-ssh -i "{키}" ubuntu@13.125.247.155 "cp ~/popo-run.jar.bak ~/popo-run.jar && sudo systemctl restart popo-run"
+ssh -i "{키}" ubuntu@15.165.158.249 "cp ~/popo-run.jar.bak ~/popo-run.jar && sudo systemctl restart popo-run"
 ```
 
 > **왜 필요한가 (2026-09-01):** 설정 누락으로 기동 실패한 jar을 올렸는데, 배포가 같은 경로에

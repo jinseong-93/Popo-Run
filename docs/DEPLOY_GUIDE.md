@@ -7,7 +7,7 @@
 
 | 항목 | 값 |
 |------|-----|
-| EC2 퍼블릭 IP | `13.125.247.155` |
+| EC2 퍼블릭 IP | `15.165.158.249` |
 | 키 페어 경로 (Windows) | `C:\key\popo-run-key.pem` |
 | 키 페어 경로 (macOS) | `~/key/popo-run-key.pem` |
 | OS | Ubuntu 26.04 LTS |
@@ -38,12 +38,12 @@
 
 **Windows (PowerShell)**
 ```powershell
-ssh -i "C:\key\popo-run-key.pem" ubuntu@13.125.247.155
+ssh -i "C:\key\popo-run-key.pem" ubuntu@15.165.158.249
 ```
 
 **macOS / Linux**
 ```bash
-ssh -i ~/key/popo-run-key.pem ubuntu@13.125.247.155
+ssh -i ~/key/popo-run-key.pem ubuntu@15.165.158.249
 ```
 
 > 처음 접속 시 "Are you sure you want to continue connecting?" → `yes` 입력
@@ -94,13 +94,13 @@ sudo systemctl enable nginx
 **Windows (PowerShell)**
 ```powershell
 ./gradlew bootJar
-scp -i "C:\key\popo-run-key.pem" "C:\Users\user\Desktop\KJS\Popo-Run\build\libs\popo-run.jar" ubuntu@13.125.247.155:~/
+scp -i "C:\key\popo-run-key.pem" "C:\Users\user\Desktop\KJS\Popo-Run\build\libs\popo-run.jar" ubuntu@15.165.158.249:~/
 ```
 
 **macOS / Linux**
 ```bash
 ./gradlew bootJar
-scp -i ~/key/popo-run-key.pem build/libs/popo-run.jar ubuntu@13.125.247.155:~/
+scp -i ~/key/popo-run-key.pem build/libs/popo-run.jar ubuntu@15.165.158.249:~/
 ```
 
 ---
@@ -112,7 +112,7 @@ scp -i ~/key/popo-run-key.pem build/libs/popo-run.jar ubuntu@13.125.247.155:~/
 3. **Create Hostname** 클릭
    - Hostname: `popo-run`
    - Domain: `ddns.net`
-   - IP: `13.125.247.155`
+   - IP: `15.165.158.249`
 4. **Create Hostname** 클릭
 
 > 주의: 무료 플랜은 30일마다 이메일로 갱신 확인 필요. 공모전 심사 전에 미리 갱신할 것

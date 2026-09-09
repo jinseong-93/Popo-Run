@@ -75,7 +75,7 @@ EXIT;
 
 | 항목 | 값 |
 |------|-----|
-| Host/IP | `13.125.247.155` |
+| Host/IP | `15.165.158.249` |
 | Port | `22` |
 | User Name | `ubuntu` |
 | Authentication Method | `Public Key` |
