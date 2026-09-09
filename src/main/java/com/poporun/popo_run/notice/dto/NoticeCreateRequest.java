@@ -30,10 +30,7 @@ public record NoticeCreateRequest(
         LocalDate startAt,
 
         @Schema(description = "이벤트 종료일 (선택)", example = "2026-08-31")
-        LocalDate endAt,
-
-        @Schema(description = "게시 여부 (기본 false — 초안으로 저장)", example = "true")
-        boolean published
+        LocalDate endAt
 ) {
 
     // content는 서비스에서 XSS 필터링을 거친 값을 받는다 (원본 content 필드를 그대로 쓰지 않음)
@@ -45,7 +42,6 @@ public record NoticeCreateRequest(
                 .imageUrl(imageUrl)
                 .startAt(startAt)
                 .endAt(endAt)
-                .published(published)
                 .build();
     }
 }

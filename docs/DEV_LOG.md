@@ -49,6 +49,29 @@
 
 # 기록
 
+## 2026-09-09 — 공지·이벤트 초안(published) 제거 + 알림 재발송/고아 버그 수정
+
+**유형:** 기능 · 이슈 | 상태: ✅ 완료
+**관련:** `notice/` 도메인, `NoticeService`, `NotificationRepository`, `static/backoffice/index.html`
+
+### 배경 / 문제
+운영 DB 점검 중 `notification` 테이블에서 이상 발견:
+- **`target_id=14` 알림이 32개** (회원 4명인데). "[초안] 10월 마라톤 대회 사전 안내" 이벤트를 백오피스에서 **게시↔초안 8번 토글**하면서 매번 전체 발송됨.
+  - 원인: `NoticeService.update`의 가드가 `if (!wasPublished && isPublished())` — "직전이 초안, 지금 게시"만 봐서 껐다 켤 때마다 조건 재성립. "과거에 발송했는지"를 기억 안 함.
+- **`target_id=17` 고아 알림 4개** — notice 17이 삭제됐는데 알림은 안 지워짐. `delete()`가 `notice` 행만 삭제.
+- 겸사겸사: 초안 기능 자체가 이 앱에 불필요 (등록 = 곧 게시).
+
+### 진행 / 해결
+- **초안(`published`) 전면 제거**: `Notice.published` 컬럼·`NoticeCreateRequest`/`UpdateRequest`/`Response`/`SummaryResponse`의 `published` 필드, 백오피스 게시 토글 UI, 앱/관리자 조회의 게시 필터 모두 삭제. `getPublishedList/Detail` → `getList/Detail`(필터 없음), `getAll/get`과 통합.
+- **`create()`**: 무조건 `notifyMembers()` (등록 즉시 노출 + 알림 1회).
+- **`update()`**: 알림 로직 전부 제거 — 수정은 절대 재발송 안 함.
+- **`delete()`**: `notificationRepository.deleteByTargetId(noticeId)` 추가 (targetId는 공지·이벤트만 채우므로 안전).
+- 테스트: `NoticeServiceTest` 재작성(19건 — 등록 시 알림 검증, 수정 시 never, 삭제 시 알림 정리 검증), `AdminNoticeControllerTest` `published` 제거. 전체 273개 그린.
+- 문서: `API_SPEC.md`+`index.html`(notice 섹션 전반), `PUSH.md`(트리거 "게시 시"→"등록 시"), 변경이력.
+
+### 결과
+- ⚠️ 운영 반영 시 수동: `ALTER TABLE notice DROP COLUMN published;` + 쓰레기 데이터 청소 SQL(notice 14 알림 32개 + notice 14 자체 + notice 17 고아 알림 4개 삭제).
+
 ## 2026-09-09 — 홈 화면 코스 카드 API (갈맷길 1~9코스 소개)
 
 **유형:** 기능 | 상태: ✅ 완료

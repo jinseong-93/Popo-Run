@@ -1,7 +1,7 @@
 # 푸시 알림 (Kakao Push)
 
 > 폰에 뜨는 푸시 알림 연동. 인앱 알림함(`notification/`)과는 별개 — 인앱 알림 중 **일부만** 폰 푸시로도 내보낸다.
-> 현재 트리거: **이벤트 게시 시**뿐. 대상: **기기 토큰이 등록된 모든 회원**(수신 거부는 기기 OS 알림 설정에서).
+> 현재 트리거: **이벤트 등록 시**뿐. 대상: **기기 토큰이 등록된 모든 회원**(수신 거부는 기기 OS 알림 설정에서).
 
 ---
 
@@ -88,9 +88,9 @@
 앱: 권한 허용 → getToken() → PUT /users/me/device
 서버: devices 테이블 업서트 (유저당 1행)  ← 기존 코드
 
-[발송] — 이벤트 게시 시
-관리자: PATCH /admin/notices/{id} { published: true }  (초안 → 게시)
-NoticeService.notifyPublished
+[발송] — 이벤트 등록 시
+관리자: POST /admin/notices  (등록)
+NoticeService.notifyMembers
   → NotificationService.notifyNoticePublished(noticeId, EVENT, title)
       → 인앱 알림 fan-out (Notification 행 전 회원 1건씩)  ← 기존
       → type == EVENT 이면 PushSender.sendEvent(noticeId, title)  ← 신규, @Async
@@ -147,6 +147,6 @@ NoticeService.notifyPublished
 
 ## 검증 방법
 
-- 실기기(Android + iOS 각 1대)에서 `PUT /users/me/device`로 토큰 등록 → 백오피스에서 이벤트 공지를 **초안→게시** 전환 → 두 기기에 알림 수신 확인.
+- 실기기(Android + iOS 각 1대)에서 `PUT /users/me/device`로 토큰 등록 → 백오피스에서 이벤트를 **등록** → 두 기기에 알림 수신 확인.
 - 앱을 백그라운드/포그라운드 각각에서 확인(트레이 알림 vs `onMessage`).
 - 알림 탭 → `custom_field`로 이벤트 상세 화면 이동 확인.

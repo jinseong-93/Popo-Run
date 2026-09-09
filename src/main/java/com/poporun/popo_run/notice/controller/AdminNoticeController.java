@@ -35,29 +35,29 @@ public class AdminNoticeController {
     private final NoticeService noticeService;
 
     @Operation(summary = "[관리자] 공지·이벤트 목록",
-            description = "게시되지 않은 초안까지 포함해 최신순으로 반환합니다.")
+            description = "최신순으로 반환합니다.")
     @GetMapping
     public ApiResponse<List<NoticeSummaryResponse>> getNotices(
             @RequestParam(required = false) NoticeType type) {
-        return ApiResponse.ok(noticeService.getAll(type));
+        return ApiResponse.ok(noticeService.getList(type, null));
     }
 
     @Operation(summary = "[관리자] 공지·이벤트 상세",
-            description = "초안 포함 상세를 반환합니다 (수정 화면의 초기값 조회용).")
+            description = "상세를 반환합니다 (수정 화면의 초기값 조회용).")
     @GetMapping("/{noticeId}")
     public ApiResponse<NoticeResponse> getNotice(@PathVariable Long noticeId) {
-        return ApiResponse.ok(noticeService.get(noticeId));
+        return ApiResponse.ok(noticeService.getDetail(noticeId));
     }
 
     @Operation(summary = "[관리자] 공지·이벤트 등록",
-            description = "published를 false로 두면 초안으로 저장되어 앱에 노출되지 않습니다.")
+            description = "등록 즉시 앱에 노출되고 전 회원에게 알림이 1회 발송됩니다.")
     @PostMapping
     public ApiResponse<NoticeResponse> createNotice(@Valid @RequestBody NoticeCreateRequest request) {
         return ApiResponse.ok(noticeService.create(request));
     }
 
     @Operation(summary = "[관리자] 공지·이벤트 수정",
-            description = "보낸 필드만 갱신합니다 (null·빈 문자열은 무시). published로 초안↔게시를 전환합니다.")
+            description = "보낸 필드만 갱신합니다 (null·빈 문자열은 무시). 수정 시 알림은 다시 보내지 않습니다.")
     @PatchMapping("/{noticeId}")
     public ApiResponse<NoticeResponse> updateNotice(@PathVariable Long noticeId,
                                                     @Valid @RequestBody NoticeUpdateRequest request) {

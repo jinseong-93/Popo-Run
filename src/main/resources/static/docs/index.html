@@ -500,7 +500,7 @@
   <pre>{ "success": true, "message": "ok", "data": { "deviceOs": "ANDROID", "created": true } }</pre>
   <div class="callout"><b>언제 호출해야 하나</b> — FCM 토큰은 <b>앱 재설치·앱 데이터 삭제·장기 미사용</b>으로 수시로 바뀝니다. <b>토큰이 재발급될 때마다 이 API를 호출</b>해 주세요. 로그인 시에만 갱신하면 JWT가 살아 있는 동안 토큰이 바뀌어도 서버가 모르게 되어, 죽은 토큰으로 푸시를 보내게 됩니다.</div>
   <p class="note"><b>회원당 한 대만 보관합니다.</b> 마지막으로 등록한 기기가 푸시 대상이 되며, 다른 기기에서 등록하면 이전 기기는 대상에서 빠집니다.<br><br>
-  <b>푸시 발송 범위</b> — 현재 서버는 <b>이벤트 게시 시에만</b> 폰 푸시를 보냅니다(카카오 푸시 경유). 대상은 <b>이 API로 토큰을 등록한 모든 회원</b>입니다. 수신 거부는 기기의 OS 알림 설정에서 처리하므로 서버는 별도 수신 동의를 두지 않습니다. 공지·스탬프·가입 등 나머지 알림은 인앱 조회(<code>GET /notifications</code>)로만 제공됩니다.<br><br>
+  <b>푸시 발송 범위</b> — 현재 서버는 <b>이벤트 등록 시에만</b> 폰 푸시를 보냅니다(카카오 푸시 경유). 대상은 <b>이 API로 토큰을 등록한 모든 회원</b>입니다. 수신 거부는 기기의 OS 알림 설정에서 처리하므로 서버는 별도 수신 동의를 두지 않습니다. 공지·스탬프·가입 등 나머지 알림은 인앱 조회(<code>GET /notifications</code>)로만 제공됩니다.<br><br>
   응답에 <b>토큰을 되돌려주지 않습니다</b> — 앱이 이미 가진 값이라 노출할 이유가 없습니다.</p>
   <p class="errors"><b>에러</b> — <code>400</code> <code>deviceToken</code>·<code>deviceOs</code> 누락 · <code>401</code> 미인증 · <code>404</code> 유저 없음</p>
 </section>
@@ -1350,14 +1350,13 @@ GET /runs?period=202608&amp;cursor=1       필터를 유지한 채 다음 묶음
   <tr><td class="f">imageUrl</td><td class="t">string</td><td>대표 이미지 URL (없으면 <code>null</code>)</td></tr>
   <tr><td class="f">startAt</td><td class="t">date</td><td>이벤트 시작일 <code>yyyy-MM-dd</code> (공지면 <code>null</code>)</td></tr>
   <tr><td class="f">endAt</td><td class="t">date</td><td>이벤트 종료일 <code>yyyy-MM-dd</code> (공지면 <code>null</code>)</td></tr>
-  <tr><td class="f">published</td><td class="t">boolean</td><td>게시 여부 (앱 조회 결과는 항상 <code>true</code>)</td></tr>
   <tr><td class="f">createdAt</td><td class="t">datetime</td><td>등록 일시</td></tr>
 </table></div>
 <p class="note"><b>게시물 상세 객체</b> — 위 요약 객체 + <code>content</code>(string, 본문).</p>
 
 <section class="ep" id="notices-list">
   <div class="ep-head"><span class="m get">GET</span><span class="path">/notices</span><span class="chip pub">공개</span></div>
-  <p class="desc">게시된 공지·이벤트를 최신순으로 반환합니다 (본문 제외).</p>
+  <p class="desc">공지·이벤트를 최신순으로 반환합니다 (본문 제외).</p>
   <h4 class="sec">요청 Query</h4>
   <div class="tblwrap"><table>
     <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
@@ -1370,10 +1369,10 @@ GET /runs?period=202608&amp;cursor=1       필터를 유지한 채 다음 묶음
     { "noticeId": 2, "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
       "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
       "startAt": "2026-08-01", "endAt": "2026-08-31",
-      "published": true, "createdAt": "2026-08-03T10:00:00" },
+      "createdAt": "2026-08-03T10:00:00" },
     { "noticeId": 1, "type": "NOTICE", "title": "포포런 v1.1 업데이트 안내",
       "imageUrl": null, "startAt": null, "endAt": null,
-      "published": true, "createdAt": "2026-08-01T09:00:00" }
+      "createdAt": "2026-08-01T09:00:00" }
   ] }</pre>
 </section>
 
@@ -1386,9 +1385,9 @@ GET /runs?period=202608&amp;cursor=1       필터를 유지한 채 다음 묶음
             "content": "8월 한 달간 갈맷길 3구간을 완주하면...",
             "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
             "startAt": "2026-08-01", "endAt": "2026-08-31",
-            "published": true, "createdAt": "2026-08-03T10:00:00" } }</pre>
+            "createdAt": "2026-08-03T10:00:00" } }</pre>
   <div class="callout"><b>⚠️ <code>content</code>는 HTML입니다.</b> 백오피스 에디터에서 작성되며 굵게(<code>&lt;b&gt;</code>)·목록(<code>&lt;ul&gt;&lt;li&gt;</code>)·링크(<code>&lt;a&gt;</code>)·본문 이미지(<code>&lt;img&gt;</code>)가 들어갈 수 있습니다. 서버가 저장 시 <b>화이트리스트로 필터링</b>(script·이벤트 핸들러 제거)하므로 그대로 렌더해도 안전합니다.<br><br><b>앱은 아래 뷰 페이지를 WebView로 열면 됩니다</b> — 렌더링을 직접 구현할 필요가 없습니다.<br><code>https://popo-run.ddns.net/notice/?id={noticeId}</code><br><br>제목·기간·대표 이미지·본문이 모두 그려진 페이지이고 다크모드도 기기 설정을 따릅니다. <code>content</code>를 직접 렌더하시려면 HTML을 해석할 수 있어야 합니다(평문으로 넣으면 태그가 그대로 보입니다).</div>
-  <p class="errors"><b>에러</b> — <code>404</code> 없는 게시물 <b>또는 게시되지 않은 초안</b> (초안은 존재를 숨기고 404)</p>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 게시물</p>
 </section>
 
 <!-- ═══════════ 백오피스 ═══════════ -->
@@ -1398,7 +1397,7 @@ GET /runs?period=202608&amp;cursor=1       필터를 유지한 채 다음 묶음
 <div class="callout"><b>알림 객체</b><br>
 <code>notificationId</code> 알림 ID (읽음 처리·커서에 사용) · <code>type</code> <code>NOTICE</code>|<code>EVENT</code>|<code>STAMP</code>|<code>SIGNUP</code> · <code>title</code> 제목 · <code>body</code> 본문 요약(없으면 null) · <code>targetId</code> 공지·이벤트면 <code>noticeId</code>(탭 시 상세로 이동), 개인 알림이면 null · <code>read</code> 읽음 여부 · <code>createdAt</code> 생성 시각<br><br>
 <b>알림이 만들어지는 시점</b><br>
-· 공지·이벤트를 <b>초안에서 게시로 바꿀 때</b> 그 시점의 전 회원에게 1건씩. 이미 게시된 글을 수정해도 다시 만들지 않습니다.<br>
+· 공지·이벤트를 <b>등록할 때</b> 그 시점의 전 회원에게 1건씩. 수정해도 다시 만들지 않고, 게시물을 삭제하면 그 알림도 함께 지웁니다.<br>
 · <b>가입 완료 시</b> 본인에게 1건.<br>
 · 이후 가입자는 <b>과거 공지의 알림을 받지 않습니다</b> (가입하자마자 수십 건이 쌓이는 것을 막기 위함).<br>
 · 탈퇴하면 알림도 함께 삭제됩니다.<br><br>
@@ -1475,14 +1474,14 @@ GET /runs?period=202608&amp;cursor=1       필터를 유지한 채 다음 묶음
 
 <section class="ep" id="admin-notices-list">
   <div class="ep-head"><span class="m get">GET</span><span class="path">/admin/notices</span><span class="chip admin">ADMIN</span></div>
-  <p class="desc"><b>초안(미게시) 포함</b> 전체 목록을 최신순으로 반환합니다. <code>type</code> 필터는 <code>GET /notices</code>와 동일합니다.</p>
-  <h4 class="sec">응답 data <span class="light">— 게시물 요약 객체 배열 (published: false인 초안 포함)</span></h4>
+  <p class="desc">전체 목록을 최신순으로 반환합니다. <code>type</code> 필터는 <code>GET /notices</code>와 동일합니다.</p>
+  <h4 class="sec">응답 data <span class="light">— 게시물 요약 객체 배열</span></h4>
   <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>403</code> 권한 없음</p>
 </section>
 
 <section class="ep" id="admin-notices-detail">
   <div class="ep-head"><span class="m get">GET</span><span class="path">/admin/notices/{noticeId}</span><span class="chip admin">ADMIN</span></div>
-  <p class="desc">초안 포함 상세를 반환합니다 (수정 화면의 초기값 조회용).</p>
+  <p class="desc">상세를 반환합니다 (수정 화면의 초기값 조회용).</p>
   <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>403</code> 권한 없음 · <code>404</code> 없는 게시물</p>
 </section>
 
@@ -1498,12 +1497,11 @@ GET /runs?period=202608&amp;cursor=1       필터를 유지한 채 다음 묶음
     <tr><td class="f">imageUrl</td><td class="t">string</td><td class="req">–</td><td>대표 이미지 URL (주로 이벤트용). <code>POST /admin/notices/image</code>로 업로드해 받은 값</td></tr>
     <tr><td class="f">startAt</td><td class="t">date</td><td class="req">–</td><td>이벤트 시작일 (<code>yyyy-MM-dd</code>)</td></tr>
     <tr><td class="f">endAt</td><td class="t">date</td><td class="req">–</td><td>이벤트 종료일 (<code>yyyy-MM-dd</code>)</td></tr>
-    <tr><td class="f">published</td><td class="t">boolean</td><td class="req">–</td><td>게시 여부. <code>false</code>(기본)면 <b>초안</b>으로 저장되어 앱에 노출되지 않음</td></tr>
   </table></div>
   <pre>{ "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
   "content": "8월 한 달간 갈맷길 3구간을 완주하면...",
   "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
-  "startAt": "2026-08-01", "endAt": "2026-08-31", "published": true }</pre>
+  "startAt": "2026-08-01", "endAt": "2026-08-31" }</pre>
   <h4 class="sec">응답 data <span class="light">— 등록된 게시물 상세 객체</span></h4>
   <p class="errors"><b>에러</b> — <code>400</code> 필수값 누락·제목 길이 초과 · <code>401</code> 미인증 · <code>403</code> 권한 없음</p>
 </section>
@@ -1525,16 +1523,16 @@ GET /runs?period=202608&amp;cursor=1       필터를 유지한 채 다음 묶음
 
 <section class="ep" id="admin-notices-update">
   <div class="ep-head"><span class="m patch">PATCH</span><span class="path">/admin/notices/{noticeId}</span><span class="chip admin">ADMIN</span></div>
-  <p class="desc"><b>보낸 필드만 갱신</b>합니다 (null·빈 문자열은 무시). <code>published</code>로 초안↔게시를 전환합니다.</p>
+  <p class="desc"><b>보낸 필드만 갱신</b>합니다 (null·빈 문자열은 무시). 수정 시 알림은 다시 보내지 않습니다.</p>
   <h4 class="sec">요청 Body <span class="light">— 모든 필드 선택, 의미는 POST와 동일</span></h4>
-  <pre>{ "title": "여름 갈맷길 스탬프 이벤트 (연장)", "endAt": "2026-09-15", "published": true }</pre>
+  <pre>{ "title": "여름 갈맷길 스탬프 이벤트 (연장)", "endAt": "2026-09-15" }</pre>
   <h4 class="sec">응답 data <span class="light">— 수정 후 게시물 상세 객체</span></h4>
   <p class="errors"><b>에러</b> — <code>400</code> 제목 길이 초과 · <code>401</code> 미인증 · <code>403</code> 권한 없음 · <code>404</code> 없는 게시물</p>
 </section>
 
 <section class="ep" id="admin-notices-delete">
   <div class="ep-head"><span class="m del">DELETE</span><span class="path">/admin/notices/{noticeId}</span><span class="chip admin">ADMIN</span></div>
-  <p class="desc">게시물을 완전히 삭제합니다 (복구 불가). 앱에서 감추기만 하려면 <code>PATCH</code>로 <code>published: false</code>를 권장합니다.</p>
+  <p class="desc">게시물을 완전히 삭제합니다 (복구 불가). 이 게시물로 발송된 알림도 함께 지웁니다.</p>
   <h4 class="sec">응답 data</h4>
   <p class="note"><code>null</code> — 성공 여부만 반환합니다.</p>
   <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>403</code> 권한 없음 · <code>404</code> 없는 게시물</p>
