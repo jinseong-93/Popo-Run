@@ -637,7 +637,7 @@
 
 <!-- ═══════════ 홈 코스 카드 ═══════════ -->
 <h2 class="domain" id="d-course-guide">🏠 홈 코스 카드 (Course Guide)</h2>
-<p class="domain-note">홈 화면 "어디로 달려볼까요?"에 뿌리는 <b>갈맷길 1~9코스 소개 카드</b>. <code>GET /courses</code>(구간·공공데이터)와 별개인 편집용 콘텐츠로, 서버에 고정 9건이 내장돼 있습니다(별도 적재·수정 불필요, 문구 변경 시 재배포).</p>
+<p class="domain-note">홈 화면 "어디로 달려볼까요?"에 뿌리는 <b>갈맷길 1~9코스 소개 카드</b>. <code>GET /courses</code>(구간·공공데이터)와 별개인 편집용 콘텐츠로, 서버에 고정 9건이 내장돼 있습니다(별도 적재·수정 불필요, 문구 변경 시 재배포). 카드 이미지는 <b>S3</b>에서 서빙하며, <code>imageUrl</code>을 그대로 사용하면 됩니다.</p>
 
 <section class="ep" id="course-guides-list">
   <div class="ep-head"><span class="m get">GET</span><span class="path">/course-guides</span><span class="chip pub">공개</span></div>
@@ -657,7 +657,7 @@
   "data": [
     { "courseNo": 1, "name": "갈맷길 1코스", "route": "임랑 → 송정",
       "distanceKm": 27.5, "durationHours": 9, "terrain": "해안길",
-      "imageUrl": "https://popo-run.ddns.net/images/course-guide/course-01.png" } ] }</pre>
+      "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/course-guide/course-01.jpg" } ] }</pre>
 </section>
 
 <section class="ep" id="course-guides-detail">
@@ -680,7 +680,7 @@
     "distanceKm": 27.5, "durationHours": 9, "terrain": "해안길",
     "catchphrase": "동해에서 시작하는 첫 러닝",
     "description": "임랑부터 송정까지 해수욕장을 잇는 부산 갈맷길의 출발점. 일출과 파도 소리를 벗 삼아 달리는 평탄한 해안 코스예요.",
-    "imageUrl": "https://popo-run.ddns.net/images/course-guide/course-01.png" } }</pre>
+    "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/course-guide/course-01.jpg" } }</pre>
   <p class="errors"><b>에러</b> — <code>404</code> 코스 번호 1~9 밖</p>
 </section>
 

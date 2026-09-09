@@ -90,6 +90,26 @@ sudo systemctl restart popo-run  # 재시작
 
 ---
 
+## 코스 카드 이미지 교체 (재배포 불필요)
+
+홈 화면 코스 카드 이미지(`GET /course-guides`의 `imageUrl`)는 **S3에 있다.** 앱 서버가 아니라
+S3가 직접 서빙하므로, 이미지를 바꿀 때 빌드·전송·재시작이 **전혀 필요 없다.**
+
+| 항목 | 값 |
+|------|-----|
+| 버킷 | `runimages` (ap-northeast-2) |
+| 키 | `course-guide/course-01.jpg` ~ `course-09.jpg` (**고정 — 이름이 곧 URL**) |
+| URL | `https://runimages.s3.ap-northeast-2.amazonaws.com/course-guide/course-0N.jpg` |
+| 규격 | 정사각(1:1) JPEG. 글자가 없는 **배경 사진** — 코스명·거리·시간은 앱이 API 값으로 그린다 |
+
+**교체 방법** — AWS 콘솔 S3 → `runimages` → `course-guide/` → 같은 파일명으로 업로드(덮어쓰기).
+객체에 `Cache-Control`이 없어 앱은 ETag로 재검증하므로 **덮어쓰면 바로 반영된다.**
+
+> 파일명을 바꾸면 URL이 깨진다. 확장자를 `.jpg`가 아닌 것으로 바꾸려면
+> `CourseGuideService.imageUrl()`도 함께 고쳐야 하므로 배포가 필요하다.
+
+---
+
 ## Nginx 관리
 
 ```bash

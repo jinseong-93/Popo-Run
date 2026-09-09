@@ -41,7 +41,7 @@ class CourseGuideControllerTest {
     void 목록은_인증_없이_조회된다() throws Exception {
         when(courseGuideService.getList()).thenReturn(List.of(
                 new CourseGuideSummaryResponse(1, "갈맷길 1코스", "임랑 → 송정", 27.5, 9, "해안길",
-                        "https://popo-run.ddns.net/images/course-guide/course-01.png")));
+                        "https://runimages.s3.ap-northeast-2.amazonaws.com/course-guide/course-01.jpg")));
 
         mockMvc.perform(get("/course-guides"))
                 .andExpect(status().isOk())
@@ -54,7 +54,7 @@ class CourseGuideControllerTest {
         when(courseGuideService.getDetail(3)).thenReturn(
                 new CourseGuideDetailResponse(3, "갈맷길 3코스", "오륙도 → 영도", 42.0, 14, "도심길",
                         "산복도로와 흰여울, 부산의 시간", "신선대·UN기념공원...",
-                        "https://popo-run.ddns.net/images/course-guide/course-03.png"));
+                        "https://runimages.s3.ap-northeast-2.amazonaws.com/course-guide/course-03.jpg"));
 
         mockMvc.perform(get("/course-guides/3"))
                 .andExpect(status().isOk())

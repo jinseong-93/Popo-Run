@@ -49,6 +49,43 @@
 
 # 기록
 
+## 2026-09-09 — 코스 카드 이미지를 S3로 이전 (jar 98MB → 75MB)
+
+**유형:** 리팩토링 · 인프라 | 상태: ✅ 완료
+**관련:** `courseguide/service/CourseGuideService.java`, `config/SecurityConfig.java`, S3 `runimages/course-guide/`
+
+### 배경 / 문제
+같은 날 카드 이미지를 배경 실사진으로 교체하면서(위 항목) 원본을 그대로 넣어 **정적 리소스가 548KB → 22MB**가 됐다.
+이미지가 jar에 패키징되는 구조라 문제가 두 가지였다.
+
+- **이미지 한 장을 바꾸려고 98MB jar을 다시 빌드·전송·재시작**해야 한다. t2.micro라 전송만 몇 분이 걸린다.
+- 22MB 이미지 트래픽을 메모리 1GB짜리 EC2가 직접 감당한다.
+
+이미 공지·프로필 이미지를 올리는 **S3 버킷(`runimages`)이 운영 중**이었는데 코스 이미지만 이 구조 밖에 있었다.
+
+### 진행 / 해결
+이미지를 `s3://runimages/course-guide/course-01.jpg ~ course-09.jpg`에 **고정 키**로 올리고, 서버는 URL만 만든다.
+공지 이미지는 UUID 키를 쓰지만 코스 이미지는 9장 고정이라, 이름을 박아야 **덮어쓰기로 교체**가 된다.
+
+- `CourseGuideService`: URL 베이스를 `app.base-url` → `aws.s3.bucket`·`aws.region` 조합으로 변경.
+  `ImageS3Uploader`와 같은 설정을 재사용해 버킷·리전이 한 곳에서 관리된다. 확장자도 `.png` → `.jpg`.
+- `src/main/resources/static/images/` 삭제, `SecurityConfig`의 `/images/course-guide/**` permitAll 제거.
+- 이제 쓰이지 않는 `app.base-url`을 `application-prod.yml.example`에서 제거.
+- 이미지는 360×360 JPEG로 준비(프론트 요청 사이즈), **9장 합계 384KB** — 원본 22MB 대비 1/57.
+
+### 결정 · 트레이드오프
+- **API 응답 필드는 그대로**라 앱 변경이 없다. `imageUrl` 문자열만 S3 주소로 바뀌므로, 앱이 응답값을
+  그대로 로드하는 한 수정할 게 없다. (URL을 도메인+코스번호로 직접 조립하고 있다면 그때만 수정 필요)
+- S3 객체에 `Cache-Control`을 두지 않았다. 앱이 ETag로 재검증하므로 **덮어쓰면 즉시 반영**된다 —
+  교체 편의가 캐시 효율보다 중요하다고 봤다.
+- 이미지가 git 관리 밖으로 나간다. 교체 절차를 `OPS_GUIDE.md`에 적어 대체했다.
+
+### 결과
+`./gradlew build` 통과, **jar 98MB → 75MB**. 배포 후 `GET /course-guides`가 S3 URL을 반환하고
+9장 모두 200으로 열리는 것을 확인.
+
+---
+
 ## 2026-09-09 — 홈 코스 카드 이미지를 배경 실사진으로 교체
 
 **유형:** 결정 | 상태: ✅ 완료

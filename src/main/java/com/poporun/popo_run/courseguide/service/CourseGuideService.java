@@ -52,12 +52,13 @@ public class CourseGuideService {
                     "철마천을 따라 아홉산·일광산을 휘감는 숲길. 전국 두 번째 공인 MTB 코스이자, 원앙이 쉬어가는 고즈넉한 마무리 코스입니다.")
     );
 
-    // 카드 이미지는 앱 서버가 정적 리소스로 서빙한다 (src/main/resources/static/images/course-guide/)
-    // 절대 URL로 내려주기 위한 베이스. 로컬에서 테스트하려면 application-local.yml에 app.base-url을 넣는다.
-    private final String baseUrl;
+    // 카드 이미지는 S3(runimages/course-guide/)에 고정 키로 올려두고 URL만 내려준다.
+    // 파일명이 고정이라 교체는 같은 키에 덮어쓰면 되고, 재배포가 필요 없다.
+    private final String imageBaseUrl;
 
-    public CourseGuideService(@Value("${app.base-url:https://popo-run.ddns.net}") String baseUrl) {
-        this.baseUrl = baseUrl;
+    public CourseGuideService(@Value("${aws.s3.bucket}") String bucket,
+                              @Value("${aws.region}") String region) {
+        this.imageBaseUrl = "https://" + bucket + ".s3." + region + ".amazonaws.com/course-guide/";
     }
 
     public List<CourseGuideSummaryResponse> getList() {
@@ -78,6 +79,6 @@ public class CourseGuideService {
     }
 
     private String imageUrl(int courseNo) {
-        return baseUrl + String.format("/images/course-guide/course-%02d.png", courseNo);
+        return imageBaseUrl + String.format("course-%02d.jpg", courseNo);
     }
 }

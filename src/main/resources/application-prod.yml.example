@@ -54,9 +54,3 @@ kakao:
 
 # nmc(약국): base-url은 커밋되는 application.yml에 있고 인증키는 galmaetgil.service-key를
 # 재사용하므로, 이 파일에 따로 넣을 키가 없다. (2026-09-02 이후)
-
-# app.base-url: 코스 카드 이미지(GET /course-guides)의 절대 URL을 만들 때 붙이는 베이스.
-#   생략 시 기본값 https://popo-run.ddns.net 을 쓰므로 운영에선 안 넣어도 된다.
-#   도메인이 바뀌면 여기에 명시.
-app:
-  base-url:
