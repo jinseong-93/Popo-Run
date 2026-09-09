@@ -42,6 +42,9 @@ public class SecurityConfig {
                         .requestMatchers("/restaurants", "/restaurants/**").permitAll()
                         .requestMatchers("/attractions", "/attractions/**").permitAll()
                         .requestMatchers("/weather", "/weather/**").permitAll()
+                        // 홈 화면 코스 카드(소개 콘텐츠) + 그 카드 이미지(정적 리소스)
+                        .requestMatchers(HttpMethod.GET, "/course-guides", "/course-guides/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/images/course-guide/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/notices", "/notices/**").permitAll()
                         // 카카오 푸시 발송 실패 콜백(return_url) — 카카오 서버가 호출하므로 인증 없이 공개
                         .requestMatchers(HttpMethod.POST, "/push/kakao/feedback").permitAll()

@@ -235,6 +235,10 @@
     <a class="nav-item" href="#courses-list"><span class="m get">GET</span><span class="p">/courses</span></a>
     <a class="nav-item" href="#courses-detail"><span class="m get">GET</span><span class="p">/courses/{sectionId}</span></a>
   </div>
+  <div class="nav-group"><div class="gtitle">홈 코스 카드</div>
+    <a class="nav-item" href="#course-guides-list"><span class="m get">GET</span><span class="p">/course-guides</span></a>
+    <a class="nav-item" href="#course-guides-detail"><span class="m get">GET</span><span class="p">/course-guides/{courseNo}</span></a>
+  </div>
   <div class="nav-group"><div class="gtitle">즐겨찾기</div>
     <a class="nav-item" href="#favorites-list"><span class="m get">GET</span><span class="p">/favorites</span></a>
     <a class="nav-item" href="#favorites-add"><span class="m post">POST</span><span class="p">/favorites/{sectionId}</span></a>
@@ -629,6 +633,55 @@
     "difficulty": "하", "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101" } }</pre>
   <p class="note"><code>routeDetail</code>의 거리·시간은 갈맷길 공공데이터 원문(도보 기준)입니다. 총 거리·예상시간은 <code>distanceKm</code>·<code>estimatedMinutes</code>를 사용하세요.</p>
   <p class="errors"><b>에러</b> — <code>404</code> 없는 구간</p>
+</section>
+
+<!-- ═══════════ 홈 코스 카드 ═══════════ -->
+<h2 class="domain" id="d-course-guide">🏠 홈 코스 카드 (Course Guide)</h2>
+<p class="domain-note">홈 화면 "어디로 달려볼까요?"에 뿌리는 <b>갈맷길 1~9코스 소개 카드</b>. <code>GET /courses</code>(구간·공공데이터)와 별개인 편집용 콘텐츠로, 서버에 고정 9건이 내장돼 있습니다(별도 적재·수정 불필요, 문구 변경 시 재배포).</p>
+
+<section class="ep" id="course-guides-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/course-guides</span><span class="chip pub">공개</span></div>
+  <p class="desc">1~9코스 카드를 번호 순으로 반환합니다.</p>
+  <h4 class="sec">응답 data[]</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">courseNo</td><td class="t">int</td><td>코스 번호 (1~9)</td></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td>코스명 (예: <code>갈맷길 1코스</code>)</td></tr>
+    <tr><td class="f">route</td><td class="t">string</td><td>출발 → 도착 (예: <code>임랑 → 송정</code>)</td></tr>
+    <tr><td class="f">distanceKm</td><td class="t">double</td><td>총 거리(km)</td></tr>
+    <tr><td class="f">durationHours</td><td class="t">int</td><td>예상 소요시간(시간, 도보 기준)</td></tr>
+    <tr><td class="f">terrain</td><td class="t">string</td><td>지형 구분 (<code>해안길</code> | <code>도심길</code> | <code>강변·해안길</code> | <code>강변·숲길</code> | <code>숲길</code>)</td></tr>
+    <tr><td class="f">imageUrl</td><td class="t">string</td><td>카드 이미지 URL (앱 서버가 정적 서빙)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "courseNo": 1, "name": "갈맷길 1코스", "route": "임랑 → 송정",
+      "distanceKm": 27.5, "durationHours": 9, "terrain": "해안길",
+      "imageUrl": "https://popo-run.ddns.net/images/course-guide/course-01.png" } ] }</pre>
+</section>
+
+<section class="ep" id="course-guides-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/course-guides/{courseNo}</span><span class="chip pub">공개</span></div>
+  <p class="desc">코스 카드 상세 — 목록 필드에 소개 문구·설명을 더해 반환합니다.</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">courseNo</td><td class="t">int</td><td class="req">✓</td><td>코스 번호 (1~9). 범위 밖이면 404</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 목록 필드 전부 + 아래</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">catchphrase</td><td class="t">string</td><td>한 줄 소개 (예: <code>동해에서 시작하는 첫 러닝</code>)</td></tr>
+    <tr><td class="f">description</td><td class="t">string</td><td>코스 설명 (2~3문장)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "courseNo": 1, "name": "갈맷길 1코스", "route": "임랑 → 송정",
+    "distanceKm": 27.5, "durationHours": 9, "terrain": "해안길",
+    "catchphrase": "동해에서 시작하는 첫 러닝",
+    "description": "임랑부터 송정까지 해수욕장을 잇는 부산 갈맷길의 출발점. 일출과 파도 소리를 벗 삼아 달리는 평탄한 해안 코스예요.",
+    "imageUrl": "https://popo-run.ddns.net/images/course-guide/course-01.png" } }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 코스 번호 1~9 밖</p>
 </section>
 
 <!-- ═══════════ 즐겨찾기 ═══════════ -->
