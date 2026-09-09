@@ -86,6 +86,12 @@
 | `GET /courses` | 갈맷길 코스 목록 (최소 정보 + 전체 경로 좌표, JWT 있으면 즐겨찾기 표시) | 공개 |
 | `GET /courses/{sectionId}` | 단일 구간 상세 정보 (경로 좌표 제외) | 공개 |
 
+### 🏠 홈 코스 카드 (Course Guide)
+| 메서드 · 경로 | 설명 | 인증 |
+|---------------|------|------|
+| `GET /course-guides` | 홈 화면 코스 카드 1~9 목록 | 공개 |
+| `GET /course-guides/{courseNo}` | 코스 카드 상세 (소개 문구·설명 포함) | 공개 |
+
 ### ⭐ 즐겨찾기 (Favorite)
 | 메서드 · 경로 | 설명 | 인증 |
 |---------------|------|------|
@@ -749,6 +755,74 @@
 
 - `routeDetail`의 거리·시간은 갈맷길 공공데이터 원문(도보 기준)이다. 총 거리·예상시간은 `distanceKm`·`estimatedMinutes`를 쓴다
 - 에러: `404`(없는 구간)
+
+---
+
+## 🏠 홈 코스 카드 (Course Guide)
+
+> 홈 화면 "어디로 달려볼까요?"에 뿌리는 **갈맷길 1~9코스 소개 카드**. `GET /courses`(구간 단위, 공공데이터)와 별개인 편집용 콘텐츠로, 서버에 고정 9건이 내장돼 있다(별도 적재·수정 불필요, 문구 변경 시 재배포).
+
+### GET /course-guides
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /course-guides` |
+| 인증 | 공개 |
+| 설명 | 1~9코스 카드를 번호 순으로 반환 |
+
+**응답 (`data[]`)**
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `courseNo` | int | 코스 번호 (1~9) |
+| `name` | string | 코스명 (예: `갈맷길 1코스`) |
+| `route` | string | 출발 → 도착 (예: `임랑 → 송정`) |
+| `distanceKm` | double | 총 거리(km) |
+| `durationHours` | int | 예상 소요시간(시간, 도보 기준) |
+| `terrain` | string | 지형 구분 (`해안길` \| `도심길` \| `강변·해안길` \| `강변·숲길` \| `숲길`) |
+| `imageUrl` | string | 카드 이미지 URL (앱 서버가 정적 서빙) |
+
+```json
+{ "success": true, "message": "ok",
+  "data": [
+    { "courseNo": 1, "name": "갈맷길 1코스", "route": "임랑 → 송정",
+      "distanceKm": 27.5, "durationHours": 9, "terrain": "해안길",
+      "imageUrl": "https://popo-run.ddns.net/images/course-guide/course-01.png" }
+  ] }
+```
+
+### GET /course-guides/{courseNo}
+
+| 항목 | 값 |
+|------|-----|
+| URL | `GET /course-guides/{courseNo}` |
+| 인증 | 공개 |
+| 설명 | 코스 카드 상세 — 목록 필드 + 소개 문구·설명 |
+
+**요청 (Path)**
+
+| 파라미터 | 타입 | 필수 | 설명 |
+|----------|------|------|------|
+| `courseNo` | int | ✓ | 코스 번호 (1~9). 범위 밖이면 404 |
+
+**응답 (`data`)** — 목록 필드 전부 + 아래
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `catchphrase` | string | 한 줄 소개 (예: `동해에서 시작하는 첫 러닝`) |
+| `description` | string | 코스 설명 (2~3문장) |
+
+```json
+{ "success": true, "message": "ok",
+  "data": {
+    "courseNo": 1, "name": "갈맷길 1코스", "route": "임랑 → 송정",
+    "distanceKm": 27.5, "durationHours": 9, "terrain": "해안길",
+    "catchphrase": "동해에서 시작하는 첫 러닝",
+    "description": "임랑부터 송정까지 해수욕장을 잇는 부산 갈맷길의 출발점. 일출과 파도 소리를 벗 삼아 달리는 평탄한 해안 코스예요.",
+    "imageUrl": "https://popo-run.ddns.net/images/course-guide/course-01.png" } }
+```
+
+- 에러: `404`(코스 번호 1~9 밖)
 
 ---
 
@@ -2020,3 +2094,4 @@ GET /runs?period=202608&cursor=1       필터를 유지한 채 다음 묶음
 | 2026-08 | 푸시용 디바이스 정보를 로그인에서 분리 — `POST /auth/kakao`의 `deviceToken`·`deviceOs`를 **제거**하고 `PUT /users/me/device`(upsert) 신설. FCM 토큰은 앱 재설치·장기 미사용으로 수시로 바뀌는데 로그인 때만 갱신하면 JWT가 살아 있는 동안 죽은 토큰이 남는다. 앱은 **토큰이 재발급될 때마다** 이 API를 호출해야 한다 |
 | 2026-08 | 닉네임 **중복 불가**로 변경 — `GET /users/nickname/check` 신설(확인 버튼용), `PATCH /users/me`에 중복 검사 추가(중복이면 **409**), `users.nickname`에 DB 유니크 제약. 대소문자는 DB 콜레이션(`utf8mb4_unicode_ci`)이 구분하지 않고 앞뒤 공백은 제거해 저장한다. 가입 시 카카오 닉네임이 겹치면 **숫자를 붙여 자동으로 비켜간다**(가입은 실패시키지 않음) |
 | 2026-09 | 푸시 수신 동의 제거 — `consents.push`, `GET/PATCH /users/me`의 `pushAgreed`, `users.push_agreed_at` 컬럼을 모두 없앰. 이벤트 푸시는 이제 `devices`에 토큰이 등록된 **모든 회원**에게 발송하고, 수신 거부는 기기 OS 알림 설정에서 처리한다. ⚠️ 운영 반영 시 수동 `ALTER TABLE users DROP COLUMN push_agreed_at;` |
+| 2026-09 | 홈 코스 카드 API 추가 — `GET /course-guides`(1~9 목록), `GET /course-guides/{courseNo}`(상세: 소개 문구·설명). `course`(구간·공공데이터)와 별개인 편집용 콘텐츠로 서버에 고정 9건 내장(DB·적재 없음). 카드 이미지는 앱 서버 정적 리소스(`/images/course-guide/course-0N.png`) |

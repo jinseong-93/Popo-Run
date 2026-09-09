@@ -36,9 +36,9 @@ public class ApiCallLogFilter extends OncePerRequestFilter {
     private static final int RESPONSE_LIMIT = 4000;
     // 요청 본문 캐싱 상한 (일반 JSON 요청은 전부 저장, 비정상 대용량만 방어)
     private static final int REQUEST_CACHE_LIMIT = 1024 * 1024;
-    // 로깅 제외 경로 (헬스/스웨거/문서)
+    // 로깅 제외 경로 (헬스/스웨거/문서/정적 이미지 — API 호출이 아니거나 응답이 바이너리)
     private static final List<String> EXCLUDED = List.of(
-            "/actuator", "/health", "/swagger-ui", "/v3/api-docs", "/favicon.ico");
+            "/actuator", "/health", "/swagger-ui", "/v3/api-docs", "/favicon.ico", "/images/");
 
     // JwtAuthenticationFilter가 인증 성공 시 심어두는 호출자 userId (요청 속성)
     public static final String CALLER_ID_ATTRIBUTE = "apilog.callerId";

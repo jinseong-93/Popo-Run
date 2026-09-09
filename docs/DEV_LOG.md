@@ -49,6 +49,29 @@
 
 # 기록
 
+## 2026-09-09 — 홈 화면 코스 카드 API (갈맷길 1~9코스 소개)
+
+**유형:** 기능 | 상태: ✅ 완료
+**관련:** `courseguide/` 도메인, `GET /course-guides`, `GET /course-guides/{courseNo}`, `static/images/course-guide/`
+
+### 배경 / 문제
+홈 화면 "어디로 달려볼까요?"에 갈맷길 1~9코스를 이미지 카드로 보여주고, 탭하면 소개 문구·설명이 있는 상세를 띄운다. 기존 `GET /courses`는 **구간 단위**(1-1, 1-2 …) 공공데이터라 "1코스" 묶음 개념도, 편집한 소개 문구도 없다.
+
+### 진행 / 해결
+- 새 도메인 `courseguide` — 기존 `course`(일일 배치로 갱신)와 섞으면 배치가 편집 콘텐츠를 지운다. 완전 분리.
+- **DB 없음.** 9개 고정·저빈도 변경이라 `CourseGuideService`에 하드코딩(`List<Guide>`). 수정은 재배포. → 배포 시 **서버 DB 작업 불필요**(jar만).
+- API 2종(공개): `GET /course-guides`(카드 리스트 — 번호·코스명·구간·거리·시간·지형·이미지), `GET /course-guides/{courseNo}`(상세 — 위 + `catchphrase`·`description`, 1~9 밖이면 404).
+- 카드 이미지 9장은 `src/main/resources/static/images/course-guide/course-0N.png`로 앱이 정적 서빙. `imageUrl`은 절대 URL(`app.base-url` 기본값 `https://popo-run.ddns.net`, 필수 키 아님).
+- `SecurityConfig`에 `/course-guides`·`/images/course-guide/**` permitAll. `ApiCallLogFilter` 로깅 제외에 `/images/` 추가(바이너리 응답).
+
+### 결정 · 트레이드오프
+- DB+어드민 CRUD도 검토했으나 9개 고정 콘텐츠엔 과설계. 문구는 코드 리뷰로 관리하는 게 더 낫다.
+- 이미지 S3 업로드 대신 리포 정적 리소스 — S3 자격증명 의존 없고 코드와 함께 버전 관리. jar +0.5MB.
+
+### 결과
+- 전체 274개 그린(+6: 서비스 3, 컨트롤러 3). 새 스키마·필수 설정 없음.
+- 문서: `API_SPEC.md`+`index.html`(도메인 섹션·nav·변경이력), `application-prod.yml.example`(app.base-url 주석).
+
 ## 2026-09-08 — 푸시 수신 동의 제거 (토큰 있으면 전원 발송)
 
 **유형:** 기능 · 결정 | 상태: ✅ 완료
