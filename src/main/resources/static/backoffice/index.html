@@ -635,6 +635,13 @@
     document.execCommand(cmd, false, value || null);
   }
 
+  // Enter로 줄바꿈하면 브라우저 기본값(Chrome은 줄마다 <div>)이 나오는데, 서버 화이트리스트
+  // (Safelist.basicWithImages)엔 div가 없어 저장 시 태그만 벗겨지고 줄바꿈이 사라진다.
+  // <br>은 화이트리스트에 있으니 Enter가 항상 <br>을 쓰도록 강제한다.
+  $("f-content").addEventListener("focus", function () {
+    document.execCommand("defaultParagraphSeparator", false, "br");
+  });
+
   $("ed-bold").onclick = function () { exec("bold"); };
   $("ed-ul").onclick = function () { exec("insertUnorderedList"); };
   $("ed-clear").onclick = function () { exec("removeFormat"); };
