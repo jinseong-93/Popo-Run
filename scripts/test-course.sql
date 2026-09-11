@@ -20,7 +20,10 @@
 --   scp -i {키} scripts/test-course.sql ubuntu@{서버}:~/
 --   ssh -i {키} ubuntu@{서버} 'mysql -upoporun -p --default-character-set=utf8mb4 poporun < ~/test-course.sql'
 --
--- ⚠️ 제출 전 제거: 맨 아래 주석의 DELETE + CourseService의 TEST_COURSE_PREFIX 분기
+-- 앱에서 숨기기/다시 보이기 (2026-09-11부터, course.enabled 컬럼):
+--   UPDATE course SET enabled = 0 WHERE section_id LIKE 'T-%';  -- 숨김 (GET /courses에서 제외, 상세 404)
+--   UPDATE course SET enabled = 1 WHERE section_id LIKE 'T-%';  -- 다시 노출
+-- 완전 삭제가 필요하면: 맨 아래 주석의 DELETE + CourseService의 TEST_COURSE_PREFIX 분기 되돌리기
 -- ============================================================
 
 -- T-1 — 거여동 위례둘레 (실기기 테스트용)

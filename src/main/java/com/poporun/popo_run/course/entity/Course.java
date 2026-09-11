@@ -31,9 +31,15 @@ public class Course {
     private String difficulty;    // 난이도 (txt2)
     private String imageUrl;      // 코스 이미지 URL (img)
 
+    // 앱 노출 여부 — 기본 true. 실기기 테스트 코스(T-*)처럼 지우지 않고 숨기고 싶을 때 false로 내린다.
+    // 일일 배치(refreshCourses)가 지우지 않는 T-* 행에만 수동으로 false를 준다 — 배치가 매일 갱신하는
+    // 일반 코스는 Course.from()에서 항상 true로 새로 저장되므로 이 값이 초기화될 일이 없다.
+    @Column(nullable = false)
+    private boolean enabled;
+
     @Builder
     private Course(String sectionId, String courseName, String courseType, String sectionName,
-                   String route, String routeDetail, String difficulty, String imageUrl) {
+                   String route, String routeDetail, String difficulty, String imageUrl, Boolean enabled) {
         this.sectionId = sectionId;
         this.courseName = courseName;
         this.courseType = courseType;
@@ -42,6 +48,8 @@ public class Course {
         this.routeDetail = routeDetail;
         this.difficulty = difficulty;
         this.imageUrl = imageUrl;
+        // 빌더에서 안 건드리면 null → 기본 노출(true). 명시적으로 false를 준 경우만 숨긴다.
+        this.enabled = enabled == null || enabled;
     }
 
     // 외부 API 항목을 엔티티로 변환 (적재용)

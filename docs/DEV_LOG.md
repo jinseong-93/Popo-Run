@@ -49,6 +49,25 @@
 
 # 기록
 
+## 2026-09-11 — 테스트 코스는 삭제 대신 숨김 (`course.enabled`)
+
+**유형:** 기능 · 결정 | 상태: ✅ 완료
+**관련:** `Course`, `CourseRepository`, `CourseService`, `scripts/test-course.sql`
+
+### 배경 / 문제
+BACKLOG엔 "제출 전 T-1~T-4 삭제"로 돼 있었지만, 삭제는 GPX·코드 분기·DB 행을 전부 되돌려야 해서 나중에 다시 테스트하려면 처음부터 재구성해야 한다. **지우지 않고 앱에만 안 보이게** 하고 싶다는 요청.
+
+### 진행 / 해결
+- `Course`에 `enabled`(boolean, 기본 true) 추가 — Lombok `@Builder`가 클래스가 아니라 생성자에 붙어 있어 `@Builder.Default`가 안 먹혀서(컴파일 에러), 생성자 파라미터를 `Boolean`(래퍼)으로 받아 `null`이면 `true`로 채우는 방식으로 우회.
+- `CourseRepository.findByEnabledTrue()` 추가. `CourseService.getCourses()`는 `findAll()` 대신 이걸 쓰고, `getCourse(sectionId)`는 `.filter(Course::isEnabled)`를 추가해 **비활성 코스는 상세도 404**.
+- `refreshCourses()`(일일 배치)는 그대로 — `Course.from()`이 매번 새 엔티티를 만들지만 `enabled` 파라미터를 안 건드리므로 항상 `true`로 저장돼, 배치가 갱신하는 일반 코스는 의도치 않게 숨겨질 일이 없다.
+- 서버 DB: `ALTER TABLE course ADD COLUMN enabled TINYINT(1) NOT NULL DEFAULT 1;` (기존 행 전부 자동으로 true) → `UPDATE course SET enabled = 0 WHERE section_id LIKE 'T-%';`로 T-1~T-4만 숨김. **`ddl-auto: validate`라 이 컬럼을 앱 배포보다 먼저 추가**해야 기동이 실패하지 않는다.
+- `scripts/test-course.sql` 헤더에 숨기기/재노출 SQL 추가. `BACKLOG.md`의 "T-1~T-4 제거" 항목을 "앱 노출 차단"으로 갱신 — 완전 삭제 절차는 남겨두되 지금은 불필요.
+- 테스트 2건 추가(`CourseServiceTest`) — 목록이 `findByEnabledTrue()`를 쓰는지, 비활성 코스 상세가 404인지. 전체 272개 그린.
+
+### 결과
+- GPX·`TEST_COURSE_PREFIX` 분기·DB 행은 전부 유지 — `enabled=1`로 되돌리면 즉시 재노출된다.
+
 ## 2026-09-11 — 운영 배포 전 정리: test-login 제거 · 재가입 쿨다운 복구 · api_call_log 마스킹 복구
 
 **유형:** 이슈 · 결정 | 상태: ✅ 완료 (백엔드 항목) / EC2 8080 포트는 AWS 콘솔 작업 남음
