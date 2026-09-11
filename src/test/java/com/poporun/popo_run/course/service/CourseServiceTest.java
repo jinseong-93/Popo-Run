@@ -57,7 +57,7 @@ class CourseServiceTest {
 
     @Test
     void 코스_목록은_최소정보와_전체좌표를_반환한다() {
-        when(courseRepository.findAll()).thenReturn(List.of(course("1-1")));
+        when(courseRepository.findByEnabledTrue()).thenReturn(List.of(course("1-1")));
 
         String trackJson = "[{\"lat\":35.1,\"lng\":129.1},{\"lat\":35.2,\"lng\":129.2}]";
         CourseTrack track = CourseTrack.builder().section("1-1").pointCount(2).trackJson(trackJson).build();
@@ -81,7 +81,7 @@ class CourseServiceTest {
 
     @Test
     void 로그인_사용자는_즐겨찾기한_구간이_표시된다() {
-        when(courseRepository.findAll()).thenReturn(List.of(course("1-1"), course("1-2")));
+        when(courseRepository.findByEnabledTrue()).thenReturn(List.of(course("1-1"), course("1-2")));
         when(courseTrackRepository.findAll()).thenReturn(List.of());
         when(courseFavoriteRepository.findByUserIdOrderByCreatedAtDesc(1L))
                 .thenReturn(List.of(CourseFavorite.builder().userId(1L).sectionId("1-2").build()));
@@ -107,7 +107,7 @@ class CourseServiceTest {
     // 아예 없어, 총 거리는 경로 좌표에서 계산하고 예상시간은 조깅 페이스 7분30초/km로 환산한다.
     @Test
     void 목록은_경로_좌표로_총거리를_계산한다() {
-        when(courseRepository.findAll()).thenReturn(List.of(course("1-1")));
+        when(courseRepository.findByEnabledTrue()).thenReturn(List.of(course("1-1")));
         // 위도 1도(자오선) = 약 111.19km
         String trackJson = "[{\"lat\":35.0,\"lng\":129.0},{\"lat\":36.0,\"lng\":129.0}]";
         when(courseTrackRepository.findAll()).thenReturn(List.of(
@@ -146,6 +146,25 @@ class CourseServiceTest {
         when(courseRepository.findById("9-9")).thenReturn(Optional.empty());
 
         assertThrows(BusinessException.class, () -> courseService.getCourse("9-9"));
+    }
+
+    // enabled=false는 지우지 않고 숨기는 용도(예: 실기기 테스트 코스). 목록·상세 둘 다 없는 것처럼 취급한다.
+    @Test
+    void 목록_조회는_비활성_코스를_요청하지_않는다() {
+        when(courseRepository.findByEnabledTrue()).thenReturn(List.of());
+        when(courseTrackRepository.findAll()).thenReturn(List.of());
+
+        courseService.getCourses(null);
+
+        verify(courseRepository, never()).findAll();
+    }
+
+    @Test
+    void 비활성_코스_상세_조회는_404다() {
+        Course disabled = Course.builder().sectionId("T-1").enabled(false).build();
+        when(courseRepository.findById("T-1")).thenReturn(Optional.of(disabled));
+
+        assertThrows(BusinessException.class, () -> courseService.getCourse("T-1"));
     }
 
     @Test

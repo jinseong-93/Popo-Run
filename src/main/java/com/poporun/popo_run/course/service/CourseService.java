@@ -56,7 +56,7 @@ public class CourseService {
                 : courseFavoriteRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
                         .map(CourseFavorite::getSectionId)
                         .collect(Collectors.toSet());
-        return courseRepository.findAll().stream()
+        return courseRepository.findByEnabledTrue().stream()
                 .map(course -> {
                     List<Point> track = trackMap.getOrDefault(course.getSectionId(), List.of());
                     double km = distanceKm(track);
@@ -72,6 +72,7 @@ public class CourseService {
     @Transactional(readOnly = true)
     public CourseDetailResponse getCourse(String sectionId) {
         Course course = courseRepository.findById(sectionId)
+                .filter(Course::isEnabled)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         List<Point> track = courseTrackRepository.findById(sectionId)
                 .map(t -> parseTrack(t.getTrackJson()))
