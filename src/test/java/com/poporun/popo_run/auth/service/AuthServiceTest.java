@@ -19,7 +19,6 @@ import com.poporun.popo_run.user.repository.DeviceRepository;
 import com.poporun.popo_run.user.repository.UserRepository;
 import com.poporun.popo_run.notification.service.NotificationService;
 import com.poporun.popo_run.user.repository.WithdrawnUserRepository;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -235,39 +234,6 @@ class AuthServiceTest {
     }
 
     @Test
-    void 테스트_로그인은_테스트_계정을_자동_생성하고_JWT를_발급한다() {
-        when(userRepository.findByKakaoId(-1L)).thenReturn(Optional.empty());
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
-            User saved = inv.getArgument(0);
-            ReflectionTestUtils.setField(saved, "id", 99L);
-            return saved;
-        });
-        when(jwtProvider.createToken(99L, UserRole.USER)).thenReturn("test-jwt");
-
-        LoginResponse response = authService.testLogin();
-
-        assertTrue(response.isNewUser());
-        assertEquals(99L, response.userId());
-        assertEquals("테스트러너", response.nickname());
-        assertEquals("test-jwt", response.accessToken());
-        verify(userRepository).save(argThat(saved -> Long.valueOf(-1L).equals(saved.getKakaoId())));
-    }
-
-    @Test
-    void 테스트_로그인_기존_테스트_계정이_있으면_재사용하고_isNewUser가_false다() {
-        User testUser = User.builder().kakaoId(-1L).nickname("테스트러너").build();
-        ReflectionTestUtils.setField(testUser, "id", 99L);
-        when(userRepository.findByKakaoId(-1L)).thenReturn(Optional.of(testUser));
-        when(jwtProvider.createToken(99L, UserRole.USER)).thenReturn("test-jwt");
-
-        LoginResponse response = authService.testLogin();
-
-        assertFalse(response.isNewUser());
-        assertEquals(99L, response.userId());
-        verify(userRepository, never()).save(any(User.class));
-    }
-
-    @Test
     void 신규_가입시_필수_약관_동의_시각이_기록되고_마케팅_미동의면_null이다() {
         when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
         when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
@@ -425,10 +391,8 @@ class AuthServiceTest {
     }
 
     // ── 재가입 제한(탈퇴 후 7일) ─────────────────────────────
-    // ⚠️ 테스트 배포 기간 동안 쿨다운을 0으로 해제해 둬서 아래 차단 검증 3건은 @Disabled 상태다.
 
     @Test
-    @Disabled("재가입 쿨다운 임시 해제 (2026-08-28) — 운영 배포 전 WithdrawnUser.REJOIN_COOLDOWN 복구와 함께 되살린다")
     void 탈퇴_후_7일이_지나지_않으면_재가입이_거부된다() {
         when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
         when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
@@ -460,7 +424,6 @@ class AuthServiceTest {
 
     // 동의를 받아놓고 거부하면 사용자가 헛수고를 한 셈이 되므로, 쿨다운 검사가 약관 검사보다 앞서야 한다.
     @Test
-    @Disabled("재가입 쿨다운 임시 해제 (2026-08-28) — 운영 배포 전 WithdrawnUser.REJOIN_COOLDOWN 복구와 함께 되살린다")
     void 재가입_차단은_약관_동의_검사보다_먼저_이뤄진다() {
         when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
         when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
@@ -472,24 +435,6 @@ class AuthServiceTest {
                 () -> authService.kakaoLogin(new KakaoLoginRequest("kakao-token", null, null, null)));
 
         assertEquals(ErrorCode.REJOIN_BLOCKED, e.getErrorCode());
-    }
-
-    // ⚠️ 임시 해제(2026-08-28) 확인용 — 쿨다운이 0이라 방금 탈퇴한 계정도 바로 다시 가입된다.
-    //    운영 배포 전 REJOIN_COOLDOWN을 되돌릴 때 이 테스트는 지우고 위 @Disabled 3건을 살린다.
-    @Test
-    void 쿨다운_해제_상태에서는_방금_탈퇴해도_바로_재가입된다() {
-        when(kakaoApiClient.getUserInfo(anyString())).thenReturn(kakaoUser());
-        when(userRepository.findByKakaoId(KAKAO_ID)).thenReturn(Optional.empty());
-        when(withdrawnUserRepository.findById(KAKAO_ID))
-                .thenReturn(Optional.of(WithdrawnUser.of(KAKAO_ID, LocalDateTime.now())));
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(jwtProvider.createToken(any(), any())).thenReturn("our-jwt");
-
-        LoginResponse response = authService.kakaoLogin(
-                new KakaoLoginRequest("kakao-token", consents(false), null, null));
-
-        assertTrue(response.isNewUser());
-        verify(userRepository).save(any(User.class));
     }
 
     // 기존 회원 로그인은 탈퇴 이력과 무관해야 한다 (재가입 후 다시 탈퇴하기 전까지 이력이 남아 있을 수 있음)
@@ -507,7 +452,6 @@ class AuthServiceTest {
     }
 
     @Test
-    @Disabled("재가입 쿨다운 임시 해제 (2026-08-28) — 운영 배포 전 WithdrawnUser.REJOIN_COOLDOWN 복구와 함께 되살린다")
     void 가입_여부_확인은_쿨다운_중이면_재가입_가능_시각을_알려준다() {
         LocalDateTime withdrawnAt = LocalDateTime.now().minusDays(2);
         when(kakaoApiClient.getUserInfo("kakao-token")).thenReturn(kakaoUser());

@@ -154,7 +154,7 @@ Phase 6    배포 / 마무리 (통합 테스트 → 운영 배포 → 제출)
 ### 배포 전 점검 체크리스트
 
 **보안**
-- [ ] **테스트 로그인 API(`POST /auth/test-login`) 제거** — 개발 단계 전용(무인증 JWT 발급). 프론트에 제거 일정 공유 후 엔드포인트·서비스 메서드·테스트·문서(API_SPEC, `/docs/`) 함께 삭제
+- [x] **테스트 로그인 API(`POST /auth/test-login`) 제거** — ✅ 2026-09-11 완료. 엔드포인트·서비스 메서드·테스트·백오피스 버튼·문서(API_SPEC, `/docs/`, OPS_GUIDE) 함께 삭제
 - [ ] JWT secret·공공데이터 API 키가 코드·Git에 노출되지 않았는지 (환경변수 / `application-*.yml` gitignore 확인)
 - [ ] 에러 응답에 스택트레이스·내부 정보 노출 없는지 (`GlobalExceptionHandler`가 일반 메시지만 반환)
 - [ ] 모든 입력값 검증(`@Valid`) 적용 여부

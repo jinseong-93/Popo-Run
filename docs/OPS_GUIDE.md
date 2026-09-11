@@ -370,11 +370,10 @@ gunzip < /tmp/poporun_YYYYMMDD_HHMM.sql.gz | sudo mariadb poporun
 
 `users`에 행이 있어야 권한을 줄 수 있다. 계정 생성은 **앱에서 카카오 로그인**으로 한다(백오피스에서는 가입 불가).
 
-> 앱이 아직 동작하지 않는 개발 단계에서는 관리 화면의 **"개발용 · 테스트 계정으로 로그인"** 버튼(= `POST /auth/test-login`)으로
-> 고정 테스트 계정을 만들어 쓸 수 있다. 이 계정도 `role = 'ADMIN'`이 없으면 똑같이 튕겨난다.
-> ⚠️ 이 버튼과 `/auth/test-login`은 **운영 제출 전 함께 제거**한다 (`DEV_PLAN.md` Phase 6).
+> 개발용 테스트 로그인(`POST /auth/test-login`, 백오피스의 "개발용 · 테스트 계정으로 로그인" 버튼)은
+> 운영 배포 전 제거했다(2026-09-11). 지금은 **앱에서 실제 카카오 로그인으로 가입한 계정**만 쓸 수 있다.
 
-계정을 만든 뒤 응답의 `userId`를 쓰거나 DB에서 확인한다.
+가입한 뒤 응답의 `userId`를 쓰거나 DB에서 확인한다.
 
 ```sql
 SELECT id, nickname, email, role FROM users ORDER BY id DESC;

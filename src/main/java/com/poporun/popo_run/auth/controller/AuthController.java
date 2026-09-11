@@ -62,11 +62,4 @@ public class AuthController {
     public ApiResponse<LoginResponse> kakaoWebLogin(@Valid @RequestBody KakaoWebLoginRequest request) {
         return ApiResponse.ok(authService.kakaoWebLogin(request.code(), request.purpose()));
     }
-
-    @Operation(summary = "테스트 로그인 (개발용)",
-            description = "카카오 없이 고정 테스트 계정으로 JWT를 발급합니다. 응답은 카카오 로그인과 동일합니다. ⚠️ 운영(공모전 제출) 전 제거 예정.")
-    @PostMapping("/test-login")
-    public ApiResponse<LoginResponse> testLogin() {
-        return ApiResponse.ok(authService.testLogin());
-    }
 }
