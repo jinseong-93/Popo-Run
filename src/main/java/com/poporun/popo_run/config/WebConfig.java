@@ -22,5 +22,9 @@ public class WebConfig implements WebMvcConfigurer {
         // /withdraw → 회원 탈퇴 페이지 (static/withdraw/index.html), 스토어 제출용 계정 삭제 URL
         registry.addViewController("/withdraw").setViewName("forward:/withdraw/index.html");
         registry.addViewController("/withdraw/").setViewName("forward:/withdraw/index.html");
+        // /legal → 약관·개인정보 처리방침 (static/legal/index.html), 로그인 없이 열람. 스토어 심사·앱 동의화면 링크용
+        //   탭 딥링크: /legal?doc=privacy | location | terms
+        registry.addViewController("/legal").setViewName("forward:/legal/index.html");
+        registry.addViewController("/legal/").setViewName("forward:/legal/index.html");
     }
 }
