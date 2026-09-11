@@ -25,10 +25,8 @@ import java.time.LocalDateTime;
 public class WithdrawnUser {
 
     // 탈퇴 후 이 기간이 지나야 다시 가입할 수 있다.
-    // ⚠️ 임시 해제 (2026-08-28) — 테스트 배포 중이라 같은 계정으로 탈퇴·재가입을 반복해야 해서 0으로 둔다.
-    //    0이면 isBlockedAt()이 항상 false라 가입이 막히지 않는다. 탈퇴 이력 자체는 그대로 남긴다.
-    //    운영 배포 전 Duration.ofDays(7)로 되돌리고, AuthServiceTest의 @Disabled 3건도 함께 푼다.
-    public static final Duration REJOIN_COOLDOWN = Duration.ZERO;
+    // 2026-08-28~09-11 테스트 배포 기간 동안 0으로 임시 해제했다가 운영 배포 전 복구.
+    public static final Duration REJOIN_COOLDOWN = Duration.ofDays(7);
 
     // 카카오 회원번호 — 연결 끊기(unlink) 후 재로그인해도 같은 값이 부여되므로 재가입을 식별할 수 있다.
     @Id

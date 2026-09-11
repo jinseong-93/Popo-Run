@@ -220,7 +220,6 @@
   <div class="nav-group"><div class="gtitle">인증</div>
     <a class="nav-item" href="#auth-kakao"><span class="m post">POST</span><span class="p">/auth/kakao</span></a>
     <a class="nav-item" href="#auth-kakao-check"><span class="m post">POST</span><span class="p">/auth/kakao/check</span></a>
-    <a class="nav-item" href="#auth-test-login"><span class="m post">POST</span><span class="p">/auth/test-login</span></a>
   </div>
   <div class="nav-group"><div class="gtitle">회원</div>
     <a class="nav-item" href="#users-me-get"><span class="m get">GET</span><span class="p">/users/me</span></a>
@@ -389,22 +388,8 @@
         └─ registered=false                     → 약관 동의 화면
                                                 → POST /auth/kakao { accessToken, consents } → 가입</pre>
   <div class="callout"><b>재가입 제한</b> — 탈퇴한 계정은 <b>7일이 지나야 다시 가입</b>할 수 있습니다. 제한 중에 <code>POST /auth/kakao</code>로 가입을 시도하면 <code>400 탈퇴 후 7일이 지나야 다시 가입할 수 있습니다.</code>가 반환됩니다. 이 확인 API를 먼저 부르면 사용자가 약관 동의를 마친 뒤 거부당하는 일을 막을 수 있습니다.</div>
-  <div class="callout"><b>⚠️ 현재 임시 해제 (2026-08-28)</b> — 테스트 배포 기간 동안 재가입 제한이 <b>동작하지 않습니다</b>. 탈퇴 직후 같은 카카오 계정으로 바로 다시 가입되며 <code>rejoinableAt</code>도 내려오지 않습니다. 운영 배포 전 7일로 되돌립니다.</div>
   <p class="note">이 API 없이도 <code>POST /auth/kakao</code>를 <code>consents</code> 없이 호출해 <code>400</code>이 오면 미가입으로 판단할 수 있습니다. 다만 정상 분기를 에러로 처리하게 되고, 기존 회원은 그 호출로 <b>로그인까지 되어버립니다.</b> 화면 분기 목적이면 이 API를 쓰세요.</p>
   <p class="errors"><b>에러</b> — <code>400</code> accessToken 누락 · <code>401</code> 유효하지 않은 카카오 토큰 · <code>503</code> 카카오 API 장애·타임아웃</p>
-</section>
-
-<section class="ep" id="auth-test-login">
-  <div class="ep-head"><span class="m post">POST</span><span class="path">/auth/test-login</span><span class="chip pub">공개</span></div>
-  <p class="desc"><b>프론트 개발용</b> — 카카오 없이 고정 테스트 계정으로 JWT를 발급합니다. 응답 스키마는 <code>POST /auth/kakao</code>와 동일하므로 기존 로그인 처리 코드를 그대로 사용하면 됩니다.</p>
-  <h4 class="sec">요청</h4>
-  <p class="note">본문 없음.</p>
-  <h4 class="sec">응답 data</h4>
-  <p class="note"><code>POST /auth/kakao</code>와 동일 — <code>accessToken</code>·<code>userId</code>·<code>nickname</code>·<code>isNewUser</code>.</p>
-  <pre>{ "success": true, "message": "ok",
-  "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 99, "nickname": "테스트러너", "isNewUser": false } }</pre>
-  <p class="note">모든 호출이 <b>같은 테스트 계정 하나</b>로 로그인됩니다 (최초 호출 시 자동 생성). 발급된 JWT의 만료·사용법은 일반 로그인과 동일합니다.</p>
-  <div class="callout"><b>⚠️ 개발 단계 전용</b> — 운영(공모전 제출) 전 제거됩니다. 이 API에 의존하는 코드는 개발 빌드로 한정하세요.</div>
 </section>
 
 <!-- ═══════════ 회원 ═══════════ -->
@@ -561,7 +546,6 @@
   <pre>{ "success": true, "message": "ok", "data": null }</pre>
   <p class="note">개인정보 파기 원칙에 따라 소프트 삭제가 아닌 <b>완전 삭제</b>입니다. 프론트는 탈퇴 성공 후 저장된 JWT를 폐기하세요 — 삭제된 계정의 토큰으로 호출하면 <code>404</code>가 반환됩니다.</p>
   <div class="callout"><b>탈퇴 후 7일간 재가입할 수 없습니다.</b> 이를 위해 서버가 <b>카카오 회원번호와 탈퇴 시각만</b> 따로 보관하며(닉네임·이메일·기록은 남기지 않음), 7일이 지나면 그 이력도 일일 배치가 지웁니다. 7일이 지난 뒤 같은 카카오로 로그인하면 <b>신규 회원으로 가입</b>됩니다(<code>isNewUser: true</code>).</div>
-  <div class="callout"><b>⚠️ 현재 임시 해제 (2026-08-28)</b> — 테스트 배포 기간 동안 재가입 제한이 <b>동작하지 않습니다</b>. 탈퇴 직후 같은 카카오 계정으로 바로 다시 가입되며 <code>rejoinableAt</code>도 내려오지 않습니다. 운영 배포 전 7일로 되돌립니다.</div>
   <p class="note">탈퇴 시 서버가 <b>카카오 연결 끊기</b>(<code>/v1/user/unlink</code>)도 호출해 카카오 '연결된 서비스' 목록에서 앱을 제거합니다. 연결 끊기가 실패해도 <b>탈퇴는 정상 처리</b>되며 응답은 동일하게 성공입니다.</p>
   <div class="callout"><b>웹 탈퇴 페이지도 있습니다</b> — <code>https://popo-run.ddns.net/withdraw/</code><br><br>앱 설치 없이 계정을 삭제할 수 있는 URL을 요구하는 Google Play 요건 때문에 만든 페이지로, 카카오 로그인 → 확인 → 삭제까지 스스로 처리합니다. <b>앱에서는 쓸 일이 없습니다.</b><br><br><b>앱 내 탈퇴 화면은 이 페이지를 WebView로 감싸지 말고 네이티브로 만들어 주세요.</b> 앱은 이미 JWT가 있어 <code>DELETE /users/me</code>를 바로 호출하면 되는데, WebView는 앱의 로그인 상태를 물려받지 못해 사용자가 카카오 로그인을 다시 해야 합니다.</div>
   <p class="errors"><b>에러</b> — <code>400</code> <b>사유 누락</b> · <code>detail</code> 100자 초과 · 없는 사유 코드 · <code>401</code> 미인증 · <code>404</code> 유저 없음</p>

@@ -49,6 +49,28 @@
 
 # 기록
 
+## 2026-09-11 — 운영 배포 전 정리: test-login 제거 · 재가입 쿨다운 복구 · api_call_log 마스킹 복구
+
+**유형:** 이슈 · 결정 | 상태: ✅ 완료 (백엔드 항목) / EC2 8080 포트는 AWS 콘솔 작업 남음
+**관련:** `AuthController`/`AuthService`, `WithdrawnUser`, `ApiCallLogFilter`, `static/backoffice/index.html`
+
+### 배경
+전체 프로젝트 점검에서 "운영 전 반드시" 4건을 코드로 확인(문서만 믿지 않고 실제 상태 검증):
+1. `POST /auth/test-login` — 무인증 JWT 발급, 여전히 존재
+2. **EC2 8080 포트 보안그룹 공개** — `curl http://{IP}:8080/health` 직접 200 응답 확인. Nginx(80/443) 우회 가능한 상태였음(신규 발견)
+3. `api_call_log` 요청 본문 마스킹 — 2026-09-03(`ee8d851`, 디바이스 토큰 디버깅 목적)에 제거된 채 **복구가 누락**돼 있었음. `/auth/kakao` 카카오 액세스 토큰이 30일간 평문 저장 중이었음
+4. 재가입 쿨다운 `WithdrawnUser.REJOIN_COOLDOWN = Duration.ZERO` (2026-08-28 임시 해제, 복구 누락)
+
+### 진행 / 해결
+- **`/auth/test-login` 제거**: `AuthController`·`AuthService`의 엔드포인트/메서드/상수, `AuthServiceTest` 2건, 백오피스의 "개발용 · 테스트 계정으로 로그인" 버튼(HTML+JS, `POST /auth/test-login` 호출부) 전부 삭제. 문서 `API_SPEC.md`·`/docs/index.html`·`DEV_PLAN.md`(체크 완료)·`OPS_GUIDE.md` 동기화.
+- **`api_call_log` 마스킹 복구**: `ApiCallLogFilter`에 `SENSITIVE = ["/auth"]` + `isSensitive()` + `requestParam()` 마스킹 분기 재추가. `ApiCallLogFilterTest` 복구.
+- **재가입 쿨다운 복구**: `REJOIN_COOLDOWN = Duration.ofDays(7)`. `AuthServiceTest`의 `@Disabled` 3건 해제 + 임시 확인용 테스트(`쿨다운_해제_상태에서는...`) 삭제.
+- **EC2 8080**: 코드로 못 고치는 AWS 콘솔 작업이라 `BACKLOG.md` "알고 있는 리스크"에 등록만 하고 넘어감. 보안 그룹에서 8080 인바운드를 제거하거나 소스를 localhost로 제한해야 함.
+
+### 결과
+- 전체 270개 그린 (0 skipped — 그동안 꺼져 있던 3건 포함).
+- ⚠️ **`POST /auth/test-login`을 개발 빌드에서 쓰고 있었다면 프론트에 제거 공지 필요** — 이후로는 실제 카카오 로그인만 가능.
+
 ## 2026-09-11 — 약관·개인정보 처리방침 웹페이지 (`/legal`)
 
 **유형:** 기능 | 상태: ✅ 완료 (서비스 이용약관 일부는 추후 보완)

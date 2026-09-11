@@ -157,13 +157,6 @@
     <p class="hint">백오피스에서는 가입할 수 없습니다. 앱에서 가입한 뒤
       <code>UPDATE users SET role = 'ADMIN' WHERE id = {회원ID};</code>로 권한을 주고 <b>다시 로그인</b>하세요. (docs/OPS_GUIDE.md)</p>
     <div class="msg" id="login-msg"></div>
-
-    <!-- ⚠️ 개발 단계 전용 — POST /auth/test-login과 함께 운영 제출 전 제거 (DEV_PLAN Phase 6) -->
-    <div style="margin-top:18px; padding-top:14px; border-top:1px dashed var(--line)">
-      <button class="small" id="btn-test-login">개발용 · 테스트 계정으로 로그인</button>
-      <p class="hint">카카오 없이 고정 테스트 계정으로 들어갑니다. 그 계정에도 <code>role = 'ADMIN'</code>이 부여돼 있어야 합니다.
-        <b>운영 제출 전 제거되는 기능입니다.</b></p>
-    </div>
   </div>
 
   <!-- ── 목록 ── -->
@@ -397,15 +390,6 @@
     return true;
   }
 
-  // ⚠️ 개발 단계 전용 — /auth/test-login과 함께 운영 제출 전 제거.
-  // 테스트 계정도 ADMIN이 아니면 똑같이 튕겨난다.
-  function testLogin() {
-    clearMsg($("login-msg"));
-    api("POST", "/auth/test-login")
-      .then(enterIfAdmin)
-      .catch(function (e) { msg($("login-msg"), e.message, "err"); });
-  }
-
   function showLoginOnly() {
     $("who").textContent = "";
     hide($("btn-logout"));
@@ -632,7 +616,6 @@
 
   // ── 시작 ─────────────────────────────────────────────────
   $("btn-login").onclick = login;
-  $("btn-test-login").onclick = testLogin;
   $("btn-logout").onclick = function () { logout(); };
 
   $("btn-reload").onclick = loadList;
