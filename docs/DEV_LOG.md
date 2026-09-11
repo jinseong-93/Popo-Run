@@ -49,6 +49,24 @@
 
 # 기록
 
+## 2026-09-11 — 약관·개인정보 처리방침 웹페이지 (`/legal`)
+
+**유형:** 기능 | 상태: ✅ 완료 (서비스 이용약관 일부는 추후 보완)
+**관련:** `static/legal/index.html`, `config/WebConfig`, `config/SecurityConfig`
+
+### 배경
+앱 스토어(특히 iOS) 심사에 **로그인 없이 볼 수 있는 개인정보 처리방침 URL**이 필요. 위치기반서비스(백그라운드 위치 수집)라 위치정보 이용약관도 요구됨.
+
+### 진행
+- `static/legal/index.html` 단일 페이지에 3개 문서(개인정보 처리방침 / 위치정보 이용약관 / 서비스 이용약관)를 탭으로. 딥링크 `?doc=privacy|location|terms` (Apple Privacy Policy URL·앱 동의화면 링크용).
+- `WebConfig`에 `/legal`·`/legal/` → `forward:/legal/index.html`, `SecurityConfig`에 `GET /legal`·`/legal/**` permitAll (기존 `/docs`·`/withdraw` 패턴 그대로).
+- 다크모드·`word-break: keep-all`·safe-area 대응, 외부 의존 없음(다른 static 페이지와 동일).
+- 문의 이메일 `sudo9100@gmail.com`, 시행일 2026-09-11.
+
+### 미완
+- **서비스 이용약관 제4조까지만** 게시(제1~4조: 목적·정의·효력·서비스 제공). 제5조 이하(회원 의무·콘텐츠·이용 제한·면책·분쟁 해결) 문안 확정되면 페이지 업데이트.
+- BACKLOG의 ⚠️(재가입 7일 보관 근거, api_call_log IP·30일 보관)가 방침 문안에 실제 반영됐는지 제출 전 대조.
+
 ## 2026-09-11 — EC2 과부하 완화 (스왑 · JVM 튜닝 · 백업 · ddl-auto)
 
 **유형:** 인프라 · 이슈 | 상태: ✅ 완료(서버 적용분) / 🔄 `ddl-auto`는 다음 배포에 반영
