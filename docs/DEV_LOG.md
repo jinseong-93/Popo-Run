@@ -49,31 +49,14 @@
 
 # 기록
 
-## 2026-09-11 — 세션 인계: `develop`엔 반영, 서버엔 미배포
+## 2026-09-11 — 세션 인계: 미완료 항목 정리
 
-**유형:** 결정 | 상태: 🔄 다음 세션에서 이어감 (토큰 소진, 노트북에서 재개 예정)
+**유형:** 결정 | 상태: ✅ PR #97까지 배포 완료 (아래는 그 외 남은 것)
 
-`feature/course-enabled-flag`(PR #97)까지 **`develop`에 머지 완료.** 서버 배포는 진행 안 함 — 아래를 다음 세션에서 순서대로.
+`feature/course-enabled-flag`(PR #97)까지 `develop` 머지 + **서버 배포·검증 완료**
+(DB 컬럼 선추가 → jar 배포 순서로 진행, `GET /courses` 23개로 정상 축소·`GET /courses/T-1` 404 확인).
 
-### 1. PR #97 (`course.enabled`) 배포 — 순서 중요
-
-`ddl-auto: validate`라 **DB 컬럼을 먼저 추가하고 나서 jar를 올려야** 기동이 안 죽는다.
-
-```sql
--- 1) 서버 DB (jar 배포 전)
-ALTER TABLE course ADD COLUMN enabled TINYINT(1) NOT NULL DEFAULT 1;
-UPDATE course SET enabled = 0 WHERE section_id LIKE 'T-%';
-```
-```
--- 2) 그다음 로컬 빌드 → scp → stop/start (deploy 스킬 참고)
--- 3) 검증: GET /courses에 T-1~T-4 안 보이는지, GET /courses/T-1 404인지
-```
-
-### 2. 그 외 미배포 상태 (참고)
-
-`develop`엔 있는데 서버에 아직 안 올라간 건 **PR #97 하나뿐** — `#96`(test-login 제거·재가입 쿨다운·apilog 마스킹)까지는 이미 배포·검증 완료된 상태([2026-09-11 다른 항목] 참고).
-
-### 3. 세션 전반의 미완료 항목 (배포와 무관, `BACKLOG.md`에 상세)
+### 세션 전반의 미완료 항목 (배포와 무관, `BACKLOG.md`에 상세)
 
 - **EC2 8080 포트 보안그룹 공개** — AWS 콘솔에서 인바운드 삭제 필요 (코드로 못 고침)
 - Elastic IP 미연결 — 다음 Stop/Start 때 IP 또 바뀔 수 있음
