@@ -49,6 +49,41 @@
 
 # 기록
 
+## 2026-09-11 — 세션 인계: `develop`엔 반영, 서버엔 미배포
+
+**유형:** 결정 | 상태: 🔄 다음 세션에서 이어감 (토큰 소진, 노트북에서 재개 예정)
+
+`feature/course-enabled-flag`(PR #97)까지 **`develop`에 머지 완료.** 서버 배포는 진행 안 함 — 아래를 다음 세션에서 순서대로.
+
+### 1. PR #97 (`course.enabled`) 배포 — 순서 중요
+
+`ddl-auto: validate`라 **DB 컬럼을 먼저 추가하고 나서 jar를 올려야** 기동이 안 죽는다.
+
+```sql
+-- 1) 서버 DB (jar 배포 전)
+ALTER TABLE course ADD COLUMN enabled TINYINT(1) NOT NULL DEFAULT 1;
+UPDATE course SET enabled = 0 WHERE section_id LIKE 'T-%';
+```
+```
+-- 2) 그다음 로컬 빌드 → scp → stop/start (deploy 스킬 참고)
+-- 3) 검증: GET /courses에 T-1~T-4 안 보이는지, GET /courses/T-1 404인지
+```
+
+### 2. 그 외 미배포 상태 (참고)
+
+`develop`엔 있는데 서버에 아직 안 올라간 건 **PR #97 하나뿐** — `#96`(test-login 제거·재가입 쿨다운·apilog 마스킹)까지는 이미 배포·검증 완료된 상태([2026-09-11 다른 항목] 참고).
+
+### 3. 세션 전반의 미완료 항목 (배포와 무관, `BACKLOG.md`에 상세)
+
+- **EC2 8080 포트 보안그룹 공개** — AWS 콘솔에서 인바운드 삭제 필요 (코드로 못 고침)
+- Elastic IP 미연결 — 다음 Stop/Start 때 IP 또 바뀔 수 있음
+- `api_call_log` 응답 마스킹(`/users/me`)·탈퇴 시 선별 삭제 — 미구현
+- CORS `allowedOrigins("*")` — 좁히기 권장
+- 서비스 이용약관(`/legal?doc=terms`) 제5조 이후 — 미작성
+- 개인정보처리방침 문안이 BACKLOG의 ⚠️ 항목(재가입 7일 보관 근거 등)을 실제로 담고 있는지 대조 필요
+- no-ip 도메인 30일 갱신 확인, 공공데이터 API 운영키 쿼터 확인
+- `.claude/settings.local.json`의 SSH 허용 rule — 옛 IP(`13.125.247.155`) 그대로면 새 IP(`15.165.158.249`)로 갱신
+
 ## 2026-09-11 — 테스트 코스는 삭제 대신 숨김 (`course.enabled`)
 
 **유형:** 기능 · 결정 | 상태: ✅ 완료
