@@ -49,6 +49,26 @@
 
 # 기록
 
+## 2026-09-11 — EC2 과부하 완화 (스왑 · JVM 튜닝 · 백업 · ddl-auto)
+
+**유형:** 인프라 · 이슈 | 상태: ✅ 완료(서버 적용분) / 🔄 `ddl-auto`는 다음 배포에 반영
+**관련:** `/etc/systemd/system/popo-run.service`, `db-backup.sh`, `application-prod.yml`, `docs/DEPLOY_GUIDE.md`
+
+### 배경
+배포(백업·전송·재시작) 때마다 CPU가 풀차고 한 번씩 서버 전체가 먹통(2026-09-09 장애). 점검하니 **t3.micro(2 vCPU, RAM 908MB)에 스왑 0**, 여유 RAM 46MB. t3는 `unlimited` 모드라 CPU 하드 스로틀은 아님 → 실제 원인은 **메모리 압박**. 배포 시 `systemctl restart`가 구/신 JVM(각 RSS ~380MB)을 순간 공존시켜 900MB를 넘김 → OOM-kill → 반쯤 죽은 채 매달림.
+(빌드는 원래 로컬에서만 함 — EC2는 JRE만, Gradle 안 돎. 배포 부하 = jar `cp`/`scp` IO + JVM 콜드스타트뿐.)
+
+### 진행
+- **스왑 2GB** 추가(`/swapfile`, fstab, `swappiness=10`). 적용 즉시 가용 RAM 119→228MB.
+- **JVM 플래그**(`ExecStart`): `-Xms128m -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError`. 기동 CPU 시간 **42s → 20s**, 메모리 391M → 364M.
+- **배포 순서**: `restart` → `stop` 후 `start` (종료·기동 겹침 제거).
+- **`db-backup.sh`**: `nice -n 19 ionice -c3 mysqldump ... | gzip -1` — 앱에 CPU·IO 양보, 압축 CPU 3배↓. 테스트 2.4s.
+- **`application-prod.yml`**: `ddl-auto: update` → `validate` — 매 기동 스키마 diff/DDL 대신 검증만. ⚠️ jar 번들 설정이라 **다음 배포부터 적용**. 첫 기동 시 엔티티↔테이블 불일치면 부팅 실패 → 헬스체크로 잡고 `update` 롤백.
+
+### 결과
+- 스왑·JVM·백업은 서버 직접 적용·검증 완료. `DEPLOY_GUIDE.md` 9단계에 스왑·JVM 플래그 반영.
+- 근본책(미적용): MariaDB → RDS 프리티어 분리 / t3.small 승격 / CloudWatch 메모리 알람.
+
 ## 2026-09-09 — 코스 카드 이미지를 S3로 이전 (jar 98MB → 75MB)
 
 **유형:** 리팩토링 · 인프라 | 상태: ✅ 완료

@@ -22,7 +22,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto:
+      ddl-auto:            # validate 권장 (스키마 변경은 수동 DDL). update는 매 기동 diff/DDL로 느림
     show-sql:
 
 logging:

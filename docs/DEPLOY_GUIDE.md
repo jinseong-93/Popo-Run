@@ -198,6 +198,20 @@ sudo certbot --nginx -d popo-run.ddns.net
 
 SSH 종료 후에도 서버가 계속 실행되도록 systemd 서비스로 등록
 
+### 9-0. 스왑 (RAM 1GB 인스턴스면 필수)
+
+RAM 908MB에 MariaDB + JVM + Nginx가 같이 떠서 여유가 수십 MB뿐이다. 스왑이 없으면
+배포 시(구/신 JVM 순간 공존) OOM-kill → 서버 전체 무응답. 2026-09-11에 이걸로 장애.
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swap.conf && sudo sysctl -p /etc/sysctl.d/99-swap.conf
+```
+
+### 9-1. systemd 서비스
+
 ```bash
 sudo nano /etc/systemd/system/popo-run.service
 ```
@@ -211,7 +225,10 @@ After=network.target
 
 [Service]
 User=ubuntu
-ExecStart=/usr/bin/java -jar -Dspring.profiles.active=prod /home/ubuntu/popo-run.jar
+# JVM 튜닝: 힙 상한 고정 + SerialGC(1~2 vCPU엔 G1보다 가벼움)
+# + TieredStopAtLevel=1(C2 JIT 생략 → 기동 CPU 스파이크 42s→20s)
+# + ExitOnOutOfMemoryError(OOM 시 좀비로 안 남고 즉시 죽어 재시작)
+ExecStart=/usr/bin/java -Xms128m -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -Dspring.profiles.active=prod -jar /home/ubuntu/popo-run.jar
 Restart=always
 
 [Install]
