@@ -107,7 +107,7 @@ NoticeService.notifyMembers
 ```
 
 - **os 분기**: `DeviceOs.IOS` → `for_apns`(`message`=`"{제목}: {본문}"` 문자열 + `apns_env`), 그 외 → `for_fcm`(`notification`={title,body}). 한 기기라 한쪽만 채운다.
-- **`apns_env`**: `kakao.push-apns-env` 설정값(`sandbox`|`production`, 카카오 기본 `production`). **개발 빌드 토큰은 `sandbox`** 라야 APNs가 전달한다 — 릴리스 빌드 전환 시 `production` 으로. (`@Value` 기본값은 `production`, 운영 yml 이 현재 `sandbox`)
+- **`apns_env`**: `kakao.push-apns-env` 설정값(`sandbox`|`production`, 카카오 기본 `production`). **개발 빌드 토큰은 `sandbox`** 라야 APNs가 전달한다 — TestFlight·App Store 빌드 토큰은 `production`. **서버가 운영인지가 아니라 iOS 앱 빌드 종류로 정한다.** (`@Value` 기본값은 `production`. 2026-09-13 기준 iOS 앱이 **TestFlight 배포 중이라 `production`**이어야 한다 — 틀리면 APNs가 토큰을 거부하고, `return_url` 피드백으로 그 기기 토큰이 `devices`에서 삭제된다)
 - **딥링크 data**: `custom_field.type`(= `EVENT`), `custom_field.target_id`(= noticeId).
 - **문구**: 인앱 알림과 동일 — 제목 `새 이벤트가 등록되었습니다`, 본문 = 공지 제목.
 

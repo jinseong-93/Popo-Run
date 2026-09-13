@@ -63,7 +63,7 @@
 셋 다 기본값·빈 값으로 **서버는 정상 기동**해서 기존 배포 스킬의 필수 키 검사(`@Value` 기본값 없는 키만 대조)로는 잡히지 않는다.
 
 ### 진행 / 해결
-- 맥북 yml 3건 수정. 푸시 값은 예시 파일·`PUSH.md` 기준으로 채움.
+- 맥북 yml 3건 수정. 푸시 값은 처음에 `PUSH.md`의 "운영 yml이 현재 `sandbox`" 문구대로 채웠으나, iOS 앱이 **TestFlight 배포 중**이라 `production`이 맞았다. 운영 jar의 설정을 확인해(`push-apns-env: production`) 맥북 값과 `PUSH.md`를 바로잡음. `apns_env`는 서버 환경이 아니라 **iOS 앱 빌드 종류**(Xcode 개발 빌드=sandbox, TestFlight·App Store=production)로 정한다.
 - 배포 스킬 사전 검사 확장 — **example에만 있는 키(⚠️) · 빈 값 `""`(❌) · `ddl-auto`≠`validate`(❌)**. 옛 상태를 재현한 사본으로 세 가지 모두 잡히는 것 확인.
 - 배포 스킬·`OPS_GUIDE` 재배포 절차를 맥·PC 공용(OS별 키 경로, 상대 jar 경로)으로 바꾸고 `restart` → `stop` 후 `start`(2026-09-11 결정 반영).
 - 서버가 호출하는 외부 API 15종(공공데이터 10·카카오 4종·S3 2)을 목적·호출 시점·호출량·실패 처리 기준으로 `docs/EXTERNAL_API.md`에 정리.
