@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="네이버지도" xmlns="http://www.topografix.com/GPX/1/1" xmlns:nmap="https://map.naver.com/gpx/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+  <metadata>
+    <name>GS강서N타워-서울 영등포구 선유로 82_260913</name>
+    <desc>GS강서N타워-신동아하이팰리스-서울 영등포구 영등포로6길 26-서울 영등포구 양평동2가 42-1-서울 영등포구 오목로 390-서울 영등포구 영등포로2길 34-서울 영등포구 문래동6가 45-2-서울 영등포구 문래동6가 45-2-서울 영등포구 문래동6가 45-1-서울 영등포구 선유로 63-서울 영등포구 선유로 75-서울 영등포구 선유로 82</desc>
+    <author><name>네이버지도</name></author>
+    <link href="https://map.naver.com"><text>네이버지도</text></link>
+    <time>2026-09-13T11:10:42.779Z</time>
+    <bounds minlat="37.5197036" minlon="126.8812391" maxlat="37.5235389" maxlon="126.8903377"/>
+    <extensions>
+      <nmap:walkCourse schemaVersion="1.0">
+        <nmap:distance>2361</nmap:distance>
+        <nmap:duration>2426.2</nmap:duration>
+        <nmap:stepCount>3690</nmap:stepCount>
+        <nmap:calories>129</nmap:calories>
+        <nmap:totalAscent>5</nmap:totalAscent>
+        <nmap:totalDescent>5</nmap:totalDescent>
+        <nmap:altMin>10</nmap:altMin>
+        <nmap:altMax>15</nmap:altMax>
+        <nmap:waypoints>
+          <nmap:waypoint index="0" lat="37.5215057" lon="126.8903377">
+            <nmap:type>start</nmap:type>
+            <nmap:name>GS강서N타워</nmap:name>
+            <nmap:desc>서울 영등포구 선유로 82</nmap:desc>
+          </nmap:waypoint>
+          <nmap:waypoint index="1" lat="37.5218059" lon="126.8851443">
+            <nmap:type>waypoint</nmap:type>
+            <nmap:name>신동아하이팰리스</nmap:name>
+            <nmap:desc>서울 영등포구 선유서로 67</nmap:desc>
+          </nmap:waypoint>
+          <nmap:waypoint index="2" lat="37.5228443" lon="126.8818743">
+            <nmap:type>waypoint</nmap:type>
+            <nmap:name>경유지 #2</nmap:name>
+            <nmap:desc>서울 영등포구 영등포로6길 26</nmap:desc>
+          </nmap:waypoint>
+          <nmap:waypoint index="3" lat="37.5234695" lon="126.8816371">
+            <nmap:type>waypoint</nmap:type>
+            <nmap:name>경유지 #3</nmap:name>
+            <nmap:desc>서울 영등포구 양평동2가 42-1</nmap:desc>
+          </nmap:waypoint>
+          <nmap:waypoint index="4" lat="37.5234884" lon="126.8812714">
+            <nmap:type>waypoint</nmap:type>
+            <nmap:name>경유지 #4</nmap:name>
+            <nmap:desc>서울 영등포구 오목로 390</nmap:desc>
+          </nmap:waypoint>
+          <nmap:waypoint index="5" lat="37.5202672" lon="126.8816636">
+            <nmap:type>waypoint</nmap:type>
+            <nmap:name>경유지 #5</nmap:name>
+            <nmap:desc>서울 영등포구 영등포로2길 34</nmap:desc>
+          </nmap:waypoint>
+          <nmap:waypoint index="6" lat="37.5202823" lon="126.8821399">
+            <nmap:type>waypoint</nmap:type>
+            <nmap:name>경유지 #6</nmap:name>
+            <nmap:desc>서울 영등포구 문래동6가 45-2</nmap:desc>
+          </nmap:waypoint>
+          <nmap:waypoint index="7" lat="37.5200758" lon="126.8821235">
+            <nmap:type>waypoint</nmap:type>
+            <nmap:name>경유지 #7</nmap:name>
+            <nmap:desc>서울 영등포구 문래동6가 45-2</nmap:desc>
+          </nmap:waypoint>
+          <nmap:waypoint index="8" lat="37.5197124" lon="126.8846919">
+            <nmap:type>waypoint</nmap:type>
+            <nmap:name>경유지 #8</nmap:name>
+            <nmap:desc>서울 영등포구 문래동6가 45-1</nmap:desc>
+          </nmap:waypoint>
+          <nmap:waypoint index="9" lat="37.5198645" lon="126.889156">
+            <nmap:type>waypoint</nmap:type>
+            <nmap:name>경유지 #9</nmap:name>
+            <nmap:desc>서울 영등포구 선유로 63</nmap:desc>
+          </nmap:waypoint>
+          <nmap:waypoint index="10" lat="37.5208626" lon="126.8895689">
+            <nmap:type>waypoint</nmap:type>
+            <nmap:name>경유지 #10</nmap:name>
+            <nmap:desc>서울 영등포구 선유로 75</nmap:desc>
+          </nmap:waypoint>
+          <nmap:waypoint index="11" lat="37.5212751" lon="126.8900148">
+            <nmap:type>goal</nmap:type>
+            <nmap:name>도착지</nmap:name>
+            <nmap:desc>서울 영등포구 선유로 82</nmap:desc>
+          </nmap:waypoint>
+        </nmap:waypoints>
+      </nmap:walkCourse>
+    </extensions>
+  </metadata>
+  <trk>
+    <name>GS강서N타워-서울 영등포구 선유로 82_260913</name>
+    <desc>GS강서N타워-신동아하이팰리스-서울 영등포구 영등포로6길 26-서울 영등포구 양평동2가 42-1-서울 영등포구 오목로 390-서울 영등포구 영등포로2길 34-서울 영등포구 문래동6가 45-2-서울 영등포구 문래동6가 45-2-서울 영등포구 문래동6가 45-1-서울 영등포구 선유로 63-서울 영등포구 선유로 75-서울 영등포구 선유로 82</desc>
+    <type>walking</type>
+    <trkseg>
+      <trkpt lat="37.5215057" lon="126.8903377"><ele>10</ele></trkpt>
+      <trkpt lat="37.5215562" lon="126.889991"><ele>10</ele></trkpt>
+      <trkpt lat="37.5212908" lon="126.8899286"><ele>10</ele></trkpt>
+      <trkpt lat="37.5211582" lon="126.8898958"><ele>10</ele></trkpt>
+      <trkpt lat="37.5209638" lon="126.8896009"><ele>10</ele></trkpt>
+      <trkpt lat="37.5210008" lon="126.8896107"><ele>10</ele></trkpt>
+      <trkpt lat="37.5211083" lon="126.8887917"><ele>10</ele></trkpt>
+      <trkpt lat="37.5211255" lon="126.8886388"><ele>10</ele></trkpt>
+      <trkpt lat="37.5211501" lon="126.8885062"><ele>10</ele></trkpt>
+      <trkpt lat="37.5212449" lon="126.8878411"><ele>10</ele></trkpt>
+      <trkpt lat="37.5212733" lon="126.887584"><ele>10</ele></trkpt>
+      <trkpt lat="37.5212907" lon="126.887456"><ele>10</ele></trkpt>
+      <trkpt lat="37.5213089" lon="126.8873291"><ele>10</ele></trkpt>
+      <trkpt lat="37.5214651" lon="126.886341"><ele>10</ele></trkpt>
+      <trkpt lat="37.5216331" lon="126.8853641"><ele>10</ele></trkpt>
+      <trkpt lat="37.5216024" lon="126.8853553"><ele>10</ele></trkpt>
+      <trkpt lat="37.5216403" lon="126.8851762"><ele>10</ele></trkpt>
+      <trkpt lat="37.5217784" lon="126.8852136"><ele>10</ele></trkpt>
+      <trkpt lat="37.5218059" lon="126.8851443"><ele>10</ele></trkpt>
+      <trkpt lat="37.5218059" lon="126.885142"><ele>10</ele></trkpt>
+      <trkpt lat="37.5218219" lon="126.8851023"><ele>10</ele></trkpt>
+      <trkpt lat="37.5218636" lon="126.8847987"><ele>10</ele></trkpt>
+      <trkpt lat="37.5222598" lon="126.8848882"><ele>10</ele></trkpt>
+      <trkpt lat="37.5222841" lon="126.8848937"><ele>10</ele></trkpt>
+      <trkpt lat="37.5223008" lon="126.8847962"><ele>10</ele></trkpt>
+      <trkpt lat="37.5223129" lon="126.8847078"><ele>10</ele></trkpt>
+      <trkpt lat="37.5223952" lon="126.8842421"><ele>10</ele></trkpt>
+      <trkpt lat="37.5224057" lon="126.884182"><ele>10</ele></trkpt>
+      <trkpt lat="37.5224472" lon="126.8841884"><ele>10</ele></trkpt>
+      <trkpt lat="37.5225073" lon="126.8837749"><ele>10</ele></trkpt>
+      <trkpt lat="37.5225683" lon="126.8833738"><ele>10</ele></trkpt>
+      <trkpt lat="37.5226329" lon="126.8829873"><ele>10</ele></trkpt>
+      <trkpt lat="37.5227123" lon="126.882474"><ele>10</ele></trkpt>
+      <trkpt lat="37.5227481" lon="126.8822519"><ele>10</ele></trkpt>
+      <trkpt lat="37.5227993" lon="126.8818758"><ele>10</ele></trkpt>
+      <trkpt lat="37.5228443" lon="126.8818743"><ele>10</ele></trkpt>
+      <trkpt lat="37.5228434" lon="126.8818743"><ele>10</ele></trkpt>
+      <trkpt lat="37.522884" lon="126.8818751"><ele>10</ele></trkpt>
+      <trkpt lat="37.5231246" lon="126.8818686"><ele>10</ele></trkpt>
+      <trkpt lat="37.5231968" lon="126.881877"><ele>10</ele></trkpt>
+      <trkpt lat="37.5232311" lon="126.8818903"><ele>10</ele></trkpt>
+      <trkpt lat="37.5232582" lon="126.881906"><ele>10</ele></trkpt>
+      <trkpt lat="37.5233191" lon="126.8818308"><ele>10.26</ele></trkpt>
+      <trkpt lat="37.5233553" lon="126.881852"><ele>10.12</ele></trkpt>
+      <trkpt lat="37.5233689" lon="126.8818643"><ele>10.12</ele></trkpt>
+      <trkpt lat="37.5234661" lon="126.8816756"><ele>11.78</ele></trkpt>
+      <trkpt lat="37.5234695" lon="126.8816371"><ele>12.14</ele></trkpt>
+      <trkpt lat="37.5234695" lon="126.8816349"><ele>12.16</ele></trkpt>
+      <trkpt lat="37.5234887" lon="126.8813337"><ele>15</ele></trkpt>
+      <trkpt lat="37.5235067" lon="126.8813234"><ele>15</ele></trkpt>
+      <trkpt lat="37.5235228" lon="126.8813062"><ele>15</ele></trkpt>
+      <trkpt lat="37.5235389" lon="126.8812801"><ele>15</ele></trkpt>
+      <trkpt lat="37.5234884" lon="126.8812714"><ele>15</ele></trkpt>
+      <trkpt lat="37.5234875" lon="126.8812715"><ele>15</ele></trkpt>
+      <trkpt lat="37.5232971" lon="126.8812391"><ele>15</ele></trkpt>
+      <trkpt lat="37.5227439" lon="126.8812731"><ele>15</ele></trkpt>
+      <trkpt lat="37.5223296" lon="126.8813342"><ele>14.99</ele></trkpt>
+      <trkpt lat="37.5214965" lon="126.8814746"><ele>14.98</ele></trkpt>
+      <trkpt lat="37.5207247" lon="126.8815942"><ele>15</ele></trkpt>
+      <trkpt lat="37.5202672" lon="126.8816636"><ele>15</ele></trkpt>
+      <trkpt lat="37.5202654" lon="126.8816647"><ele>15</ele></trkpt>
+      <trkpt lat="37.5202168" lon="126.8816719"><ele>15</ele></trkpt>
+      <trkpt lat="37.5202499" lon="126.882148"><ele>10</ele></trkpt>
+      <trkpt lat="37.5202518" lon="126.8821627"><ele>10</ele></trkpt>
+      <trkpt lat="37.5202824" lon="126.8821602"><ele>10</ele></trkpt>
+      <trkpt lat="37.5202823" lon="126.8821399"><ele>10</ele></trkpt>
+      <trkpt lat="37.5202823" lon="126.8821387"><ele>10</ele></trkpt>
+      <trkpt lat="37.5202822" lon="126.8821206"><ele>10</ele></trkpt>
+      <trkpt lat="37.5201858" lon="126.882135"><ele>10</ele></trkpt>
+      <trkpt lat="37.520156" lon="126.8821149"><ele>10</ele></trkpt>
+      <trkpt lat="37.5200992" lon="126.882121"><ele>10</ele></trkpt>
+      <trkpt lat="37.5200758" lon="126.8821235"><ele>10</ele></trkpt>
+      <trkpt lat="37.5200749" lon="126.8821235"><ele>10</ele></trkpt>
+      <trkpt lat="37.5200992" lon="126.882121"><ele>10</ele></trkpt>
+      <trkpt lat="37.5200951" lon="126.8821844"><ele>10</ele></trkpt>
+      <trkpt lat="37.5200366" lon="126.8825515"><ele>10</ele></trkpt>
+      <trkpt lat="37.5199591" lon="126.8830727"><ele>10</ele></trkpt>
+      <trkpt lat="37.5198832" lon="126.8835622"><ele>10</ele></trkpt>
+      <trkpt lat="37.5198588" lon="126.8837152"><ele>10</ele></trkpt>
+      <trkpt lat="37.5197484" lon="126.8844901"><ele>10</ele></trkpt>
+      <trkpt lat="37.5197124" lon="126.8846919"><ele>10</ele></trkpt>
+      <trkpt lat="37.5197124" lon="126.8846907"><ele>10</ele></trkpt>
+      <trkpt lat="37.5197036" lon="126.8847327"><ele>10</ele></trkpt>
+      <trkpt lat="37.5197749" lon="126.8847502"><ele>10</ele></trkpt>
+      <trkpt lat="37.5197618" lon="126.8848284"><ele>10</ele></trkpt>
+      <trkpt lat="37.5197479" lon="126.8849156"><ele>10</ele></trkpt>
+      <trkpt lat="37.5201215" lon="126.8850042"><ele>10</ele></trkpt>
+      <trkpt lat="37.5203489" lon="126.8850612"><ele>10</ele></trkpt>
+      <trkpt lat="37.5204058" lon="126.8850777"><ele>10</ele></trkpt>
+      <trkpt lat="37.5204448" lon="126.8851204"><ele>10</ele></trkpt>
+      <trkpt lat="37.5204675" lon="126.8851632"><ele>10</ele></trkpt>
+      <trkpt lat="37.5204842" lon="126.88524"><ele>10</ele></trkpt>
+      <trkpt lat="37.5204343" lon="126.8855313"><ele>10</ele></trkpt>
+      <trkpt lat="37.5203547" lon="126.885997"><ele>10</ele></trkpt>
+      <trkpt lat="37.5203424" lon="126.8860684"><ele>10</ele></trkpt>
+      <trkpt lat="37.5203101" lon="126.8862645"><ele>10</ele></trkpt>
+      <trkpt lat="37.5202143" lon="126.8869012"><ele>10</ele></trkpt>
+      <trkpt lat="37.5201803" lon="126.8871357"><ele>10</ele></trkpt>
+      <trkpt lat="37.5201734" lon="126.8871867"><ele>10</ele></trkpt>
+      <trkpt lat="37.520155" lon="126.8872978"><ele>10</ele></trkpt>
+      <trkpt lat="37.5201446" lon="126.8873771"><ele>10</ele></trkpt>
+      <trkpt lat="37.5200289" lon="126.8881679"><ele>10</ele></trkpt>
+      <trkpt lat="37.5200105" lon="126.8882801"><ele>10</ele></trkpt>
+      <trkpt lat="37.5199912" lon="126.8883889"><ele>10</ele></trkpt>
+      <trkpt lat="37.5199625" lon="126.8885747"><ele>10</ele></trkpt>
+      <trkpt lat="37.5198908" lon="126.8890019"><ele>10</ele></trkpt>
+      <trkpt lat="37.5198645" lon="126.889156"><ele>10</ele></trkpt>
+      <trkpt lat="37.5198654" lon="126.8891549"><ele>10</ele></trkpt>
+      <trkpt lat="37.5198549" lon="126.8892172"><ele>10</ele></trkpt>
+      <trkpt lat="37.5199082" lon="126.8892315"><ele>10</ele></trkpt>
+      <trkpt lat="37.5199822" lon="126.889249"><ele>10</ele></trkpt>
+      <trkpt lat="37.520014" lon="126.8893053"><ele>10</ele></trkpt>
+      <trkpt lat="37.5200547" lon="126.8893401"><ele>10</ele></trkpt>
+      <trkpt lat="37.5204023" lon="126.8894459"><ele>10</ele></trkpt>
+      <trkpt lat="37.5204475" lon="126.8894591"><ele>10</ele></trkpt>
+      <trkpt lat="37.5205151" lon="126.8894721"><ele>10</ele></trkpt>
+      <trkpt lat="37.5207318" lon="126.8895326"><ele>10</ele></trkpt>
+      <trkpt lat="37.5208202" lon="126.8895568"><ele>10</ele></trkpt>
+      <trkpt lat="37.5208626" lon="126.8895689"><ele>10</ele></trkpt>
+      <trkpt lat="37.5208617" lon="126.8895689"><ele>10</ele></trkpt>
+      <trkpt lat="37.5209638" lon="126.8896009"><ele>10</ele></trkpt>
+      <trkpt lat="37.5211582" lon="126.8898958"><ele>10</ele></trkpt>
+      <trkpt lat="37.5212908" lon="126.8899286"><ele>10</ele></trkpt>
+      <trkpt lat="37.5212751" lon="126.8900148"><ele>10</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>
