@@ -83,9 +83,13 @@ spring:
     driver-class-name: org.mariadb.jdbc.Driver
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate   # SSH 터널로 운영 DB에 붙으므로 스키마를 절대 바꾸지 않는다
     show-sql: true
 ```
+
+> ⚠️ **`ddl-auto`는 반드시 `validate`.** 로컬 서버는 터널로 **운영 DB**에 붙는다 — `update`면 로컬 실행만으로
+> 운영 스키마가 바뀐다. 엔티티에 컬럼을 추가했다면 서버 기동 전에 DB에 `ALTER TABLE`을 먼저 적용해야 한다
+> (안 하면 기동 시 스키마 검증 실패).
 
 ---
 

@@ -41,8 +41,27 @@ for f in glob.glob('src/main/java/**/*.java', recursive=True):
 
 missing = sorted(k for k in need if k not in have)
 print('\n'.join('❌ 누락: ' + k for k in missing) or f'✅ 필수 키 {len(need)}개 모두 존재')
+
+# 기본값이 있어 기동은 되지만 빠지면 기능이 조용히 달라지는 키 (예: kakao.push-return-url)
+prod = keys('src/main/resources/application-prod.yml')
+for k in sorted(keys('src/main/resources/application-prod.yml.example') - prod):
+    print('⚠️ example에만 있는 키: ' + k)
+
+text = io.open('src/main/resources/application-prod.yml', encoding='utf-8').read()
+# 빈 값은 application.yml의 정상 값을 덮어쓴다 (2026-09-01 nmc.base-url: "" → 약국 갱신 실패)
+for m in re.finditer(r'^\s*([A-Za-z0-9_.-]+):\s*(""|\'\')\s*$', text, re.M):
+    print('❌ 빈 값: ' + m.group(1))
+ddl = re.search(r'ddl-auto:\s*(\S+)', text)
+if not ddl or ddl.group(1) != 'validate':
+    print('❌ ddl-auto가 validate가 아님: ' + (ddl.group(1) if ddl else '없음'))
 EOF
 ```
+
+> Windows에 `python3`가 없으면 `python`으로 실행한다.
+>
+> **example·빈 값·ddl-auto 검사를 넣은 이유 (2026-09-13):** 맥북과 PC의 `application-prod.yml`이 서로 달라져 있었다.
+> 맥북 쪽은 `nmc.base-url: ""`(응급 복구용)이 커밋된 정상 주소를 덮어쓰고, `ddl-auto: update`, 푸시 키 2개 누락 상태였다.
+> 셋 다 기본값이나 빈 값으로 **기동은 정상**이라 위의 필수 키 검사로는 잡히지 않는다.
 
 > **왜 넣었나 (2026-08-27):** 맥북의 `application-prod.yml`에 `kakao:` 블록이 통째로 없는 채로 빌드·배포돼
 > **회원 탈퇴 시 카카오 unlink와 웹 탈퇴 페이지가 조용히 깨졌다.** 기동·헬스체크는 모두 정상이라
@@ -60,7 +79,16 @@ EOF
 
 ## 절차
 
-```powershell
+> 맥북·윈도우 PC 공용. 명령은 **프로젝트 루트에서** 실행하고, `{키}`만 OS에 맞게 바꾼다.
+>
+> | OS | `{키}` |
+> |----|--------|
+> | Windows | `C:\key\popo-run-key.pem` |
+> | macOS | `~/key/popo-run-key.pem` |
+>
+> jar 경로는 두 OS 모두 상대경로 `build/libs/popo-run.jar`를 쓴다.
+
+```bash
 # 1. 빌드 (테스트 포함)
 ./gradlew build
 
@@ -68,20 +96,23 @@ EOF
 ssh -i "{키}" ubuntu@15.165.158.249 "cp ~/popo-run.jar ~/popo-run.jar.bak"
 
 # 3. jar 전송
-scp -i "C:\key\popo-run-key.pem" "C:\Users\user\Desktop\KJS\Popo-Run\build\libs\popo-run.jar" ubuntu@15.165.158.249:~/
+scp -i "{키}" build/libs/popo-run.jar ubuntu@15.165.158.249:~/
 
-# 4. 서비스 재시작 + 상태 확인
-ssh -i "C:\key\popo-run-key.pem" ubuntu@15.165.158.249 "sudo systemctl restart popo-run && sleep 5 && sudo systemctl status popo-run --no-pager -l | head -20"
+# 4. 서비스 중지 → 시작 + 상태 확인 (restart 대신 stop 후 start — 아래 "왜 stop/start인가")
+ssh -i "{키}" ubuntu@15.165.158.249 "sudo systemctl stop popo-run && sudo systemctl start popo-run && sleep 5 && sudo systemctl status popo-run --no-pager -l | head -20"
 ```
+
+> **왜 stop/start인가 (2026-09-11):** RAM 908MB 서버라 기존 JVM이 완전히 내려가기 전에 새 JVM이 뜨면
+> 메모리가 부족해 서버 전체가 먹통이 된 적이 있다(2026-09-09). 종료를 끝낸 뒤 기동한다. 배경은 `docs/DEV_LOG.md` 2026-09-11.
 
 ## 배포 후 검증
 
-```powershell
-# 헬스체크 (success: true 확인)
-curl.exe https://popo-run.ddns.net/health
+```bash
+# 헬스체크 (success: true 확인) — Windows PowerShell에서는 curl.exe
+curl https://popo-run.ddns.net/health
 ```
 
-- 실패(502 등) 시 로그 확인: `ssh ... "sudo journalctl -u popo-run -n 100 --no-pager"`
+- 실패(502 등) 시 로그 확인: `ssh -i "{키}" ubuntu@15.165.158.249 "sudo journalctl -u popo-run -n 100 --no-pager"`
 - 배치 적재 데이터 스키마가 바뀐 배포라면, 해당 테이블 재적재 필요 여부를 사용자에게 알린다
   (예: `course_track`은 비어 있을 때만 적재 → 테이블 비우고 재시작해야 반영).
 
@@ -90,7 +121,7 @@ curl.exe https://popo-run.ddns.net/health
 배포 후 기동에 실패하면(재시작 루프 → 502) 백업본으로 되돌린다.
 
 ```bash
-ssh -i "{키}" ubuntu@15.165.158.249 "cp ~/popo-run.jar.bak ~/popo-run.jar && sudo systemctl restart popo-run"
+ssh -i "{키}" ubuntu@15.165.158.249 "sudo systemctl stop popo-run && cp ~/popo-run.jar.bak ~/popo-run.jar && sudo systemctl start popo-run"
 ```
 
 > **왜 필요한가 (2026-09-01):** 설정 누락으로 기동 실패한 jar을 올렸는데, 배포가 같은 경로에

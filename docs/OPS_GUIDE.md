@@ -19,12 +19,14 @@ ssh -i ~/key/popo-run-key.pem ubuntu@15.165.158.249
 
 ## 재배포 (코드 변경 후)
 
-### 1. 로컬에서
+> Claude Code에서는 `deploy` 스킬("배포해줘")이 아래 절차에 설정 키 검사·jar 백업·헬스체크까지 붙여 실행한다.
+
+### 1. 로컬에서 (프로젝트 루트)
 
 **Windows (PowerShell)**
 ```powershell
 ./gradlew bootJar
-scp -i "C:\key\popo-run-key.pem" "C:\Users\user\Desktop\KJS\Popo-Run\build\libs\popo-run.jar" ubuntu@15.165.158.249:~/
+scp -i "C:\key\popo-run-key.pem" build/libs/popo-run.jar ubuntu@15.165.158.249:~/
 ```
 
 **macOS / Linux**
@@ -33,15 +35,21 @@ scp -i "C:\key\popo-run-key.pem" "C:\Users\user\Desktop\KJS\Popo-Run\build\libs\
 scp -i ~/key/popo-run-key.pem build/libs/popo-run.jar ubuntu@15.165.158.249:~/
 ```
 
+> ⚠️ `application-prod.yml`은 PC마다 따로 있는 gitignore 파일이다. 다른 PC에서 빌드하기 전에
+> `application-prod.yml.example`과 키가 같은지, `ddl-auto: validate`인지, 빈 값(`""`)이 없는지 확인한다.
+
 ### 2. EC2에서
 
 ```bash
-# 서비스 재시작
-sudo systemctl restart popo-run
+# 서비스 중지 → 시작 (restart 대신)
+sudo systemctl stop popo-run && sudo systemctl start popo-run
 
 # 상태 확인
 sudo systemctl status popo-run
 ```
+
+> **restart 대신 stop → start (2026-09-11):** RAM 908MB 서버라 기존·신규 JVM이 잠깐이라도 같이 뜨면
+> 메모리 부족으로 서버 전체가 먹통이 된다(2026-09-09 장애). 종료가 끝난 뒤 기동한다.
 
 ---
 
