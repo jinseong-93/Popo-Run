@@ -17,6 +17,14 @@
 --
 -- 일일 배치(05:00)는 CourseService가 'T-' 접두사를 제외하고 지우므로 살아남는다.
 --
+-- ⚠️ 새 코스를 넣은 직후에는 날씨가 없다 (2026-09-13 T-5 추가 때 앱 크래시):
+--   날씨는 매시 20분 배치(WeatherBatch)가 course_track의 출발점 격자를 모아 적재한다.
+--   그래서 다음 20분이 오기 전까지 GET /weather/courses/{새 코스}가 "weather": null을 준다.
+--   앱이 null 날씨를 처리하지 못해 그 코스를 누르면 꺼진다 (GPX·좌표 문제 아님).
+--   → SQL 적용 후 **다음 매시 20분이 지난 뒤** 앱에서 테스트할 것.
+--     서버 재시작으로는 안 채워진다 (기동 시 날씨 적재는 테이블이 비어 있을 때만).
+--   → 완주 스탬프도 원래는 05:00 배치가 만들므로, 코스 블록마다 stamp INSERT IGNORE를 함께 넣는다 (T-5 참고).
+--
 -- 실행:
 --   scp -i {키} scripts/test-course.sql ubuntu@{서버}:~/
 --   ssh -i {키} ubuntu@{서버} 'mysql -upoporun -p --default-character-set=utf8mb4 poporun < ~/test-course.sql'
