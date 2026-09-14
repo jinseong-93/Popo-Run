@@ -62,6 +62,8 @@ public class SecurityConfig {
                         .requestMatchers("/withdraw", "/withdraw/**").permitAll()
                         // 약관·개인정보 처리방침(정적 HTML). 로그인 없이 열람 — 스토어 심사·앱 동의화면 링크용.
                         .requestMatchers(HttpMethod.GET, "/legal", "/legal/**").permitAll()
+                        // 고객지원 페이지(정적 HTML). App Store Support URL이라 로그인 없이 열람.
+                        .requestMatchers(HttpMethod.GET, "/support", "/support/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 // 미인증(401)·권한부족(403)도 공통 응답 형식(ApiResponse)으로 반환

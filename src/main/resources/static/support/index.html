@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>고객지원 | 포포런</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1a1a1a;
+    --muted: #8a8f98;
+    --line: #ececef;
+    --accent: #2f6bff;
+    --card: #fafafb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16171a;
+      --fg: #eaeaec;
+      --muted: #8f949c;
+      --line: #2a2c31;
+      --accent: #6f9bff;
+      --card: #1d1f23;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
+                 "Noto Sans KR", system-ui, sans-serif;
+    line-height: 1.75;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 28px 20px calc(56px + env(safe-area-inset-bottom));
+  }
+  h1 { font-size: 20px; margin: 0 0 16px; word-break: keep-all; }
+  p { font-size: 14.5px; margin: 8px 0; word-break: keep-all; }
+
+  .contacts {
+    margin-top: 24px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .contact {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  .contact + .contact { border-top: 1px solid var(--line); }
+  .label { font-size: 13.5px; color: var(--muted); flex-shrink: 0; }
+  .contact a {
+    color: var(--accent);
+    font-size: 15px;
+    text-decoration: none;
+    word-break: break-all;
+    text-align: right;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>포포런 고객지원</h1>
+  <p>포포런을 이용하시면서 궁금한 점이나 불편한 점이 있으면 아래 연락처로 문의해 주세요.</p>
+  <p>확인 후 빠르게 답변드리겠습니다.</p>
+
+  <div class="contacts">
+    <div class="contact">
+      <span class="label">이메일</span>
+      <a href="mailto:poporun.app@gmail.com">poporun.app@gmail.com</a>
+    </div>
+    <div class="contact">
+      <span class="label">전화</span>
+      <a href="tel:010-2585-9212">010-2585-9212</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

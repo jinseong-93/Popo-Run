@@ -49,6 +49,21 @@
 
 # 기록
 
+## 2026-09-14 — 고객지원 페이지 (`/support`)
+
+**유형:** 기능 | 상태: ✅ 완료 (배포 필요)
+**관련:** `static/support/index.html`, `config/WebConfig`, `config/SecurityConfig`
+
+### 배경
+앱 심사에 사용자가 개발자에게 연락할 수 있는 안내가 필요하다. Apple은 App Store Connect에 **Support URL**(연락처가 있는 웹페이지)을 필수로 받는다.
+
+### 진행
+- 안내 문구 + 문의 이메일(`mailto:`)·전화(`tel:`)만 둔 단일 정적 페이지. 앱에서 링크로 열어도 되고 Support URL로도 쓴다.
+- `/legal`과 같은 패턴 — `WebConfig`에 `/support`·`/support/` → `forward:/support/index.html`, `SecurityConfig`에 `GET /support`·`/support/**` permitAll. 다크모드·safe-area 대응, 외부 의존 없음.
+
+### 결과
+- 빌드·테스트 272개 통과. 배포 후 `{Base URL}/support`로 열람.
+
 ## 2026-09-14 — 새 테스트 코스(T-5)만 누르면 앱이 꺼지는 문제
 
 **유형:** 이슈 | 상태: ✅ 원인 확인 (근본 수정은 앱의 null 처리)
