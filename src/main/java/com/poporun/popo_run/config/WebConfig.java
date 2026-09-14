@@ -26,5 +26,8 @@ public class WebConfig implements WebMvcConfigurer {
         //   탭 딥링크: /legal?doc=privacy | location | terms
         registry.addViewController("/legal").setViewName("forward:/legal/index.html");
         registry.addViewController("/legal/").setViewName("forward:/legal/index.html");
+        // /support → 고객지원(문의 이메일·전화) 페이지 (static/support/index.html), App Store Support URL용
+        registry.addViewController("/support").setViewName("forward:/support/index.html");
+        registry.addViewController("/support/").setViewName("forward:/support/index.html");
     }
 }
