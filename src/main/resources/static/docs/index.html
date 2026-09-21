@@ -1,0 +1,1608 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Popo-Run API 명세</title>
+<style>
+  :root {
+    --bg: #F5F8F8;
+    --surface: #FFFFFF;
+    --ink: #182930;
+    --muted: #5B7078;
+    --line: #DBE5E7;
+    --accent: #0B6E7F;
+    --accent-ink: #085462;
+    --accent-soft: #E1EFF1;
+    --code-bg: #EFF4F5;
+    --code-ink: #2A4048;
+    --get: #1D5FC2; --get-bg: #E7EFFA;
+    --post: #187047; --post-bg: #E5F2EB;
+    --patch: #925700; --patch-bg: #F7EEDC;
+    --del: #B0362E; --del-bg: #F8E8E6;
+    --chip-jwt-bg: #E1EFF1; --chip-jwt-ink: #085462;
+    --chip-pub-bg: #EDF1F2; --chip-pub-ink: #5B7078;
+    --shadow: 0 1px 2px rgba(24, 41, 48, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0E171B;
+      --surface: #162228;
+      --ink: #DEE9EC;
+      --muted: #8CA2AA;
+      --line: #263A42;
+      --accent: #57B9C9;
+      --accent-ink: #7FCCD9;
+      --accent-soft: #123239;
+      --code-bg: #101B20;
+      --code-ink: #B9CDD3;
+      --get: #85B2EF; --get-bg: #17293F;
+      --post: #7CC9A3; --post-bg: #143023;
+      --patch: #DFB06A; --patch-bg: #362A14;
+      --del: #E58E87; --del-bg: #3B1D1A;
+      --chip-jwt-bg: #123239; --chip-jwt-ink: #7FCCD9;
+      --chip-pub-bg: #1D2B31; --chip-pub-ink: #8CA2AA;
+      --shadow: none;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #F5F8F8; --surface: #FFFFFF; --ink: #182930; --muted: #5B7078; --line: #DBE5E7;
+    --accent: #0B6E7F; --accent-ink: #085462; --accent-soft: #E1EFF1;
+    --code-bg: #EFF4F5; --code-ink: #2A4048;
+    --get: #1D5FC2; --get-bg: #E7EFFA; --post: #187047; --post-bg: #E5F2EB;
+    --patch: #925700; --patch-bg: #F7EEDC; --del: #B0362E; --del-bg: #F8E8E6;
+    --chip-jwt-bg: #E1EFF1; --chip-jwt-ink: #085462; --chip-pub-bg: #EDF1F2; --chip-pub-ink: #5B7078;
+    --shadow: 0 1px 2px rgba(24, 41, 48, 0.05);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E171B; --surface: #162228; --ink: #DEE9EC; --muted: #8CA2AA; --line: #263A42;
+    --accent: #57B9C9; --accent-ink: #7FCCD9; --accent-soft: #123239;
+    --code-bg: #101B20; --code-ink: #B9CDD3;
+    --get: #85B2EF; --get-bg: #17293F; --post: #7CC9A3; --post-bg: #143023;
+    --patch: #DFB06A; --patch-bg: #362A14; --del: #E58E87; --del-bg: #3B1D1A;
+    --chip-jwt-bg: #123239; --chip-jwt-ink: #7FCCD9; --chip-pub-bg: #1D2B31; --chip-pub-ink: #8CA2AA;
+    --shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  code, pre, .path { font-family: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace; }
+
+  .wrap { display: flex; min-height: 100vh; }
+
+  /* ── 사이드바 ── */
+  nav.side {
+    width: 264px; flex-shrink: 0;
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    padding: 20px 14px 40px;
+  }
+  .brand { padding: 4px 10px 14px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+  .brand b { font-size: 17px; letter-spacing: -0.01em; }
+  .brand .sub { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .filter {
+    width: 100%; padding: 7px 10px; margin: 0 0 12px;
+    border: 1px solid var(--line); border-radius: 6px;
+    background: var(--bg); color: var(--ink); font-size: 13px;
+  }
+  .filter:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  .nav-group { margin-bottom: 4px; }
+  .nav-group > .gtitle {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); padding: 10px 10px 4px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 7px;
+    padding: 5px 10px; border-radius: 6px;
+    color: var(--ink); text-decoration: none; font-size: 13px;
+  }
+  .nav-item:hover { background: var(--accent-soft); }
+  .nav-item.active { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .nav-item .m {
+    font-size: 9.5px; font-weight: 800; letter-spacing: 0.04em;
+    width: 38px; flex-shrink: 0; text-align: center;
+    padding: 1px 0; border-radius: 4px;
+  }
+  .nav-item .p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .m.get { color: var(--get); background: var(--get-bg); }
+  .m.post { color: var(--post); background: var(--post-bg); }
+  .m.patch { color: var(--patch); background: var(--patch-bg); }
+  .m.del { color: var(--del); background: var(--del-bg); }
+
+  /* ── 본문 ── */
+  main { flex: 1; min-width: 0; padding: 36px 44px 100px; }
+  .content { max-width: 820px; }
+
+  header.top h1 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 6px; text-wrap: balance; }
+  header.top .lede { color: var(--muted); margin: 0 0 20px; max-width: 62ch; }
+  .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-bottom: 8px; }
+  .meta-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 14px; box-shadow: var(--shadow);
+  }
+  .meta-card .k { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .meta-card .v { font-size: 13px; word-break: break-all; }
+  .meta-card .v code { font-size: 12.5px; }
+
+  h2.domain {
+    font-size: 19px; letter-spacing: -0.01em;
+    margin: 52px 0 6px; padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  h2.domain:first-of-type { border-top: 0; margin-top: 36px; }
+  .domain-note { color: var(--muted); font-size: 13.5px; margin: 0 0 18px; max-width: 68ch; }
+  .domain-note code { font-size: 12.5px; }
+
+  /* 엔드포인트 카드 */
+  section.ep {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 18px 22px 20px; margin-bottom: 18px;
+    box-shadow: var(--shadow);
+    scroll-margin-top: 20px;
+  }
+  .ep-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .ep-head .m { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; padding: 3px 9px; border-radius: 5px; }
+  .ep-head .path { font-size: 15px; font-weight: 600; word-break: break-all; }
+  .chip { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .chip.jwt { background: var(--chip-jwt-bg); color: var(--chip-jwt-ink); }
+  .chip.pub { background: var(--chip-pub-bg); color: var(--chip-pub-ink); }
+  .chip.opt { background: var(--chip-pub-bg); color: var(--chip-jwt-ink); border: 1px dashed var(--accent); }
+  .chip.admin { background: #7A2E2E; color: #FFE8E8; }
+  .ep .desc { color: var(--ink); font-size: 14px; margin: 0 0 4px; max-width: 68ch; }
+  .ep .note { color: var(--muted); font-size: 13px; margin: 6px 0 0; max-width: 68ch; }
+  .ep .note code, .ep .desc code { font-size: 12.5px; }
+
+  h4.sec {
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--muted); margin: 18px 0 8px;
+  }
+  h4.sec .light { font-weight: 500; text-transform: none; letter-spacing: 0; }
+
+  /* 표 */
+  .tblwrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.03em; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.f { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: nowrap; color: var(--accent-ink); font-weight: 600; }
+  td.t { color: var(--muted); white-space: nowrap; font-size: 12.5px; }
+  td.req { text-align: center; white-space: nowrap; }
+  td.num { font-variant-numeric: tabular-nums; }
+
+  /* 코드 */
+  pre {
+    background: var(--code-bg); color: var(--code-ink);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 14px; font-size: 12.5px; line-height: 1.6;
+    overflow-x: auto; margin: 8px 0 0;
+  }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  pre code { background: none; padding: 0; }
+
+  .errors { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+  .errors b { color: var(--ink); font-weight: 600; }
+  .errors code { font-size: 12px; }
+
+  a { color: var(--accent-ink); }
+  a:focus-visible, .nav-item:focus-visible, .filter:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .callout {
+    background: var(--accent-soft); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 16px; font-size: 13.5px; margin: 14px 0; max-width: 100%;
+  }
+  .callout b { color: var(--accent-ink); }
+
+  footer.doc-foot { margin-top: 60px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+
+  @media (max-width: 880px) {
+    nav.side { display: none; }
+    main { padding: 24px 18px 80px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<nav class="side" aria-label="API 목록">
+  <div class="brand"><b>Popo-Run API</b><span class="sub">부산 갈맷길 러닝 앱 · 백엔드 명세</span></div>
+  <input class="filter" id="filter" type="search" placeholder="경로 검색 (예: courses)" aria-label="API 경로 검색">
+  <div class="nav-group"><div class="gtitle">인증</div>
+    <a class="nav-item" href="#auth-kakao"><span class="m post">POST</span><span class="p">/auth/kakao</span></a>
+    <a class="nav-item" href="#auth-kakao-check"><span class="m post">POST</span><span class="p">/auth/kakao/check</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">회원</div>
+    <a class="nav-item" href="#users-me-get"><span class="m get">GET</span><span class="p">/users/me</span></a>
+    <a class="nav-item" href="#users-me-patch"><span class="m patch">PATCH</span><span class="p">/users/me</span></a>
+    <a class="nav-item" href="#users-profile-image"><span class="m post">POST</span><span class="p">/users/me/profile-image</span></a>
+    <a class="nav-item" href="#users-device"><span class="m patch">PUT</span><span class="p">/users/me/device</span></a>
+    <a class="nav-item" href="#users-nickname-check"><span class="m get">GET</span><span class="p">/users/nickname/check</span></a>
+    <a class="nav-item" href="#users-withdrawal-reasons"><span class="m get">GET</span><span class="p">/users/withdrawal-reasons</span></a>
+    <a class="nav-item" href="#users-delete"><span class="m del">DEL</span><span class="p">/users/me</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">코스</div>
+    <a class="nav-item" href="#courses-list"><span class="m get">GET</span><span class="p">/courses</span></a>
+    <a class="nav-item" href="#courses-detail"><span class="m get">GET</span><span class="p">/courses/{sectionId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">홈 코스 카드</div>
+    <a class="nav-item" href="#course-guides-list"><span class="m get">GET</span><span class="p">/course-guides</span></a>
+    <a class="nav-item" href="#course-guides-detail"><span class="m get">GET</span><span class="p">/course-guides/{courseNo}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">즐겨찾기</div>
+    <a class="nav-item" href="#favorites-list"><span class="m get">GET</span><span class="p">/favorites</span></a>
+    <a class="nav-item" href="#favorites-add"><span class="m post">POST</span><span class="p">/favorites/{sectionId}</span></a>
+    <a class="nav-item" href="#favorites-del"><span class="m del">DEL</span><span class="p">/favorites/{sectionId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">러닝 기록</div>
+    <a class="nav-item" href="#runs-create"><span class="m post">POST</span><span class="p">/runs</span></a>
+    <a class="nav-item" href="#runs-list"><span class="m get">GET</span><span class="p">/runs</span></a>
+    <a class="nav-item" href="#runs-detail"><span class="m get">GET</span><span class="p">/runs/{runId}</span></a>
+    <a class="nav-item" href="#runs-del"><span class="m del">DEL</span><span class="p">/runs/{runId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">스탬프</div>
+    <a class="nav-item" href="#stamps-list"><span class="m get">GET</span><span class="p">/stamps</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">편의시설</div>
+    <a class="nav-item" href="#facilities-restrooms"><span class="m get">GET</span><span class="p">/facilities/restrooms</span></a>
+    <a class="nav-item" href="#facilities-courses"><span class="m get">GET</span><span class="p">/facilities/courses/{sectionId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">약국</div>
+    <a class="nav-item" href="#pharmacies-courses"><span class="m get">GET</span><span class="p">/pharmacies/courses/{sectionId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">목욕장</div>
+    <a class="nav-item" href="#baths-courses"><span class="m get">GET</span><span class="p">/baths/courses/{sectionId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">웰니스</div>
+    <a class="nav-item" href="#wellness-courses"><span class="m get">GET</span><span class="p">/wellness/courses/{sectionId}</span></a>
+    <a class="nav-item" href="#wellness-detail"><span class="m get">GET</span><span class="p">/wellness/{contentId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">관광지</div>
+    <a class="nav-item" href="#attractions-list"><span class="m get">GET</span><span class="p">/attractions</span></a>
+    <a class="nav-item" href="#attractions-courses"><span class="m get">GET</span><span class="p">/attractions/courses/{sectionId}</span></a>
+    <a class="nav-item" href="#attractions-detail"><span class="m get">GET</span><span class="p">/attractions/{contentId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">맛집</div>
+    <a class="nav-item" href="#restaurants-courses"><span class="m get">GET</span><span class="p">/restaurants/courses/{sectionId}</span></a>
+    <a class="nav-item" href="#restaurants-detail"><span class="m get">GET</span><span class="p">/restaurants/{contentId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">날씨</div>
+    <a class="nav-item" href="#weather-courses"><span class="m get">GET</span><span class="p">/weather/courses/{sectionId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">공지·이벤트</div>
+    <a class="nav-item" href="#notices-list"><span class="m get">GET</span><span class="p">/notices</span></a>
+    <a class="nav-item" href="#notices-detail"><span class="m get">GET</span><span class="p">/notices/{noticeId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">알림</div>
+    <a class="nav-item" href="#notifications-unread"><span class="m get">GET</span><span class="p">/notifications/unread</span></a>
+    <a class="nav-item" href="#notifications-list"><span class="m get">GET</span><span class="p">/notifications</span></a>
+    <a class="nav-item" href="#notifications-read"><span class="m patch">PATCH</span><span class="p">/notifications/{id}/read</span></a>
+    <a class="nav-item" href="#notifications-read-all"><span class="m patch">PATCH</span><span class="p">/notifications/read-all</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">백오피스</div>
+    <a class="nav-item" href="#admin-notices-list"><span class="m get">GET</span><span class="p">/admin/notices</span></a>
+    <a class="nav-item" href="#admin-notices-detail"><span class="m get">GET</span><span class="p">/admin/notices/{noticeId}</span></a>
+    <a class="nav-item" href="#admin-notices-create"><span class="m post">POST</span><span class="p">/admin/notices</span></a>
+    <a class="nav-item" href="#admin-notices-image"><span class="m post">POST</span><span class="p">/admin/notices/image</span></a>
+    <a class="nav-item" href="#admin-notices-update"><span class="m patch">PATCH</span><span class="p">/admin/notices/{noticeId}</span></a>
+    <a class="nav-item" href="#admin-notices-delete"><span class="m del">DEL</span><span class="p">/admin/notices/{noticeId}</span></a>
+  </div>
+  <div class="nav-group"><div class="gtitle">공통</div>
+    <a class="nav-item" href="#health"><span class="m get">GET</span><span class="p">/health</span></a>
+    <a class="nav-item" href="#common-response"><span class="m" style="background:var(--chip-pub-bg);color:var(--chip-pub-ink)">규칙</span><span class="p">공통 응답 · 에러</span></a>
+  </div>
+</nav>
+
+<main>
+<div class="content">
+
+<header class="top">
+  <h1>Popo-Run API 명세</h1>
+  <p class="lede">부산 갈맷길 러닝 가이드 앱의 백엔드 API 레퍼런스입니다. 프론트(React Native)는 아래 우리 API만 호출합니다 — 공공데이터 API는 백엔드가 대신 호출합니다.</p>
+  <div class="meta-grid">
+    <div class="meta-card"><div class="k">Base URL (운영)</div><div class="v"><code>https://popo-run.ddns.net</code></div></div>
+    <div class="meta-card"><div class="k">Base URL (로컬)</div><div class="v"><code>http://localhost:8080</code></div></div>
+    <div class="meta-card"><div class="k">인증</div><div class="v"><code>Authorization: Bearer {JWT}</code></div></div>
+    <div class="meta-card"><div class="k">호출 테스트 (Swagger)</div><div class="v"><code>{Base URL}/swagger-ui.html</code></div></div>
+  </div>
+  <div class="callout"><b>인증 흐름 3단계</b> — ① <code>POST /auth/kakao</code>로 로그인하고 응답의 <code>accessToken</code>(JWT)을 저장 → ② 인증 필요 API 호출 시 <code>Authorization: Bearer {JWT}</code> 헤더 첨부 → ③ 토큰 없음·만료·위조 시 <code>401</code> 응답. 각 API의 인증 칩(<span class="chip jwt">JWT</span> <span class="chip pub">공개</span> <span class="chip opt">JWT 선택</span> <span class="chip admin">ADMIN</span>)을 확인하세요.</div>
+  <div class="callout"><b>ADMIN 권한</b> — 백오피스 API(<code>/admin/**</code>)는 관리자만 호출할 수 있습니다. 권한은 로그인 시 JWT의 <code>role</code> 클레임에 담기며, 일반 회원 토큰으로 호출하면 <code>403</code>입니다. 관리자 지정은 DB에서 직접 부여하고(<code>UPDATE users SET role = 'ADMIN' WHERE id = {회원ID};</code>), 변경 후에는 <b>재로그인해야</b> 반영됩니다.</div>
+</header>
+
+<!-- ═══════════ 인증 ═══════════ -->
+<h2 class="domain" id="d-auth">🔐 인증 (Auth)</h2>
+
+<section class="ep" id="auth-kakao">
+  <div class="ep-head"><span class="m post">POST</span><span class="path">/auth/kakao</span><span class="chip pub">공개</span></div>
+  <p class="desc">카카오 액세스 토큰을 검증하고 우리 서버 JWT를 발급합니다. 신규면 가입, 기존이면 로그인 (통합).</p>
+  <h4 class="sec">요청 Body</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">accessToken</td><td class="t">string</td><td class="req">✓</td><td>카카오에서 발급받은 액세스 토큰</td></tr>
+    <tr><td class="f">consents</td><td class="t">object</td><td class="req">△</td><td>약관 동의. <b>신규 가입 시 필수</b>, 기존 회원이면 무시</td></tr>
+    <tr><td class="f">deviceToken</td><td class="t">string</td><td class="req">–</td><td>푸시 디바이스 토큰. <code>deviceOs</code>와 <b>함께</b> 보내면 <code>devices</code>에 등록/갱신(없으면 insert, 있으면 update)</td></tr>
+    <tr><td class="f">deviceOs</td><td class="t">string</td><td class="req">–</td><td><code>ANDROID</code> | <code>IOS</code>. <code>deviceToken</code>과 함께</td></tr>
+  </table></div>
+  <p class="note">📌 <b>디바이스 토큰은 재발급될 때마다 <a href="#users-device"><code>PUT /users/me/device</code></a>로 갱신</b>하는 게 기본입니다. 로그인의 <code>deviceToken</code>은 <b>최초 등록 편의용</b> — 둘 다 같은 upsert이고, 로그인만으로는 토큰 변경을 못 따라가므로 앱은 <code>PUT /users/me/device</code>도 함께 써야 합니다.</p>
+  <h4 class="sec">consents 객체</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">terms</td><td class="t">boolean</td><td class="req">✓</td><td>서비스 이용약관 동의 (<code>true</code>가 아니면 400)</td></tr>
+    <tr><td class="f">privacy</td><td class="t">boolean</td><td class="req">✓</td><td>개인정보 수집·이용 동의 (<code>true</code>가 아니면 400)</td></tr>
+    <tr><td class="f">location</td><td class="t">boolean</td><td class="req">✓</td><td>위치기반서비스 이용약관 동의 (<code>true</code>가 아니면 400)</td></tr>
+    <tr><td class="f">marketing</td><td class="t">boolean</td><td class="req">–</td><td>마케팅 정보 수신 동의 (선택). 가입 후 <code>PATCH /users/me</code>로 변경 가능</td></tr>
+  </table></div>
+  <pre>{ "accessToken": "카카오 액세스 토큰",
+  "consents": { "terms": true, "privacy": true, "location": true, "marketing": false },
+  "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }</pre>
+  <div class="callout"><b>동의 흐름</b> — 둘 중 편한 쪽을 쓰세요. ① 로그인 전에 동의 화면을 띄우고 <code>consents</code>를 함께 전송(권장 — 왕복 1회). ② <code>consents</code> 없이 호출 → 신규 가입이면 <code>400</code>(<code>필수 약관에 동의해야 가입할 수 있습니다.</code>) → 동의 화면을 띄우고 <code>consents</code>를 담아 재요청. <b>기존 회원은 <code>consents</code> 없이 호출해도 정상 로그인</b>됩니다.</div>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">accessToken</td><td class="t">string</td><td>우리 서버 JWT. 이후 <code>Authorization: Bearer {값}</code>으로 사용</td></tr>
+    <tr><td class="f">userId</td><td class="t">long</td><td>회원 ID</td></tr>
+    <tr><td class="f">nickname</td><td class="t">string</td><td>닉네임</td></tr>
+    <tr><td class="f">isNewUser</td><td class="t">boolean</td><td>신규 가입 여부 (<code>true</code>=이번 로그인에 신규 가입 — 온보딩 분기용)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": { "accessToken": "eyJhbGciOiJIUzI1NiJ9...", "userId": 1, "nickname": "포포러너", "isNewUser": true } }</pre>
+  <p class="note">신규 가입 시 카카오가 주는 닉네임·이메일(동의 시)을 초기값으로 저장합니다. 온보딩 초기값은 <code>GET /users/me</code>로 조회하고, 입력 결과는 <code>PATCH /users/me</code>로 저장하면 됩니다.</p>
+  <p class="errors"><b>에러</b> — <code>401</code> 유효하지 않은 카카오 토큰 · <code>400</code> accessToken 누락 · 신규 가입인데 <code>consents</code> 누락 · 필수 약관 미동의 · <code>503</code> 카카오 API 장애·타임아웃</p>
+</section>
+
+<section class="ep" id="auth-kakao-check">
+  <div class="ep-head"><span class="m post">POST</span><span class="path">/auth/kakao/check</span><span class="chip pub">공개</span></div>
+  <p class="desc">카카오 액세스 토큰으로 <b>이미 가입된 회원인지만 확인</b>합니다. 약관 동의 화면을 띄울지 미리 판단할 때 쓰세요.</p>
+  <div class="callout"><b>가입도 로그인도 하지 않습니다.</b> 계정을 만들지 않고 <code>lastLoginAt</code>도 바뀌지 않습니다. 실제 로그인·가입은 그대로 <code>POST /auth/kakao</code>가 담당합니다.</div>
+  <h4 class="sec">요청 Body</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">accessToken</td><td class="t">string</td><td class="req">✓</td><td>카카오 SDK가 발급한 액세스 토큰</td></tr>
+  </table></div>
+  <pre>{ "accessToken": "kakao-access-token" }</pre>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">registered</td><td class="t">boolean</td><td><code>true</code>=이미 가입된 회원, <code>false</code>=미가입</td></tr>
+    <tr><td class="f">rejoinableAt</td><td class="t">string</td><td><b>탈퇴 후 재가입 제한 중일 때만</b> 내려옵니다. 이 시각 이후에 가입 가능 — 값이 있으면 약관 화면 대신 안내 화면을 띄우세요</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok", "data": { "registered": false } }
+
+재가입 제한 중이면:
+{ "success": true, "message": "ok",
+  "data": { "registered": false, "rejoinableAt": "2026-09-03T14:22:10" } }</pre>
+  <h4 class="sec">권장 흐름</h4>
+  <pre>카카오 SDK 로그인 → accessToken 획득
+   └─ POST /auth/kakao/check
+        ├─ registered=true                     → POST /auth/kakao { accessToken }  → 로그인
+        ├─ registered=false + rejoinableAt 있음 → 재가입 제한 안내 (가입 불가)
+        └─ registered=false                     → 약관 동의 화면
+                                                → POST /auth/kakao { accessToken, consents } → 가입</pre>
+  <div class="callout"><b>재가입 제한</b> — 탈퇴한 계정은 <b>7일이 지나야 다시 가입</b>할 수 있습니다. 제한 중에 <code>POST /auth/kakao</code>로 가입을 시도하면 <code>400 탈퇴 후 7일이 지나야 다시 가입할 수 있습니다.</code>가 반환됩니다. 이 확인 API를 먼저 부르면 사용자가 약관 동의를 마친 뒤 거부당하는 일을 막을 수 있습니다.</div>
+  <p class="note">이 API 없이도 <code>POST /auth/kakao</code>를 <code>consents</code> 없이 호출해 <code>400</code>이 오면 미가입으로 판단할 수 있습니다. 다만 정상 분기를 에러로 처리하게 되고, 기존 회원은 그 호출로 <b>로그인까지 되어버립니다.</b> 화면 분기 목적이면 이 API를 쓰세요.</p>
+  <p class="errors"><b>에러</b> — <code>400</code> accessToken 누락 · <code>401</code> 유효하지 않은 카카오 토큰 · <code>503</code> 카카오 API 장애·타임아웃</p>
+</section>
+
+<!-- ═══════════ 회원 ═══════════ -->
+<h2 class="domain" id="d-user">👤 회원 (User)</h2>
+
+<section class="ep" id="users-me-get">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/users/me</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">토큰의 사용자 정보를 반환합니다.</p>
+  <h4 class="sec">요청</h4>
+  <p class="note">파라미터 없음 — 헤더의 JWT로 사용자를 식별합니다.</p>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">userId</td><td class="t">long</td><td>회원 ID</td></tr>
+    <tr><td class="f">nickname</td><td class="t">string</td><td>닉네임</td></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td>이름 (온보딩 입력 전이면 <code>null</code>)</td></tr>
+    <tr><td class="f">email</td><td class="t">string</td><td>이메일 (카카오 동의 시 가입 때 초기값, 미입력이면 <code>null</code>)</td></tr>
+    <tr><td class="f">profileImage</td><td class="t">string</td><td>프로필 이미지 URL</td></tr>
+    <tr><td class="f">marketingAgreed</td><td class="t">boolean</td><td>마케팅 정보 수신 동의 여부 (선택 약관, 마이페이지 토글용)</td></tr>
+    <tr><td class="f">courseDeviationAlert</td><td class="t">boolean</td><td>코스 이탈 알림 on/off (기본 <code>true</code>, 설정 화면 토글용)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
+            "profileImage": "https://k.kakaocdn.net/.../profile.jpg", "marketingAgreed": false,
+            "courseDeviationAlert": true } }</pre>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>404</code> 유저 없음</p>
+</section>
+
+<section class="ep" id="users-me-patch">
+  <div class="ep-head"><span class="m patch">PATCH</span><span class="path">/users/me</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">이름·이메일·닉네임·마케팅 동의 중 <b>보낸 필드만 갱신</b>합니다 (null·빈 문자열은 무시). 온보딩 기본정보 입력과 마이페이지 수정 모두 이 API를 사용합니다.</p>
+  <h4 class="sec">요청 Body <span class="light">— 모든 필드 선택</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td class="req">–</td><td>이름 (최대 50자)</td></tr>
+    <tr><td class="f">email</td><td class="t">string</td><td class="req">–</td><td>이메일 (형식 검증, 최대 100자)</td></tr>
+    <tr><td class="f">nickname</td><td class="t">string</td><td class="req">–</td><td>닉네임 (최대 50자). <b>중복이면 409</b> — 앞뒤 공백은 제거되고 대소문자는 구분하지 않음</td></tr>
+    <tr><td class="f">marketingAgreed</td><td class="t">boolean</td><td class="req">–</td><td>마케팅 정보 수신 동의/철회. 보내지 않으면 기존 상태 유지</td></tr>
+    <tr><td class="f">courseDeviationAlert</td><td class="t">boolean</td><td class="req">–</td><td><b>코스 이탈 알림 on/off.</b> 보내지 않으면 기존 상태 유지</td></tr>
+  </table></div>
+  <pre>{ "name": "홍길동", "email": "runner@example.com", "nickname": "포포러너",
+  "marketingAgreed": true, "courseDeviationAlert": false }</pre>
+  <div class="callout"><b>코스 이탈 알림은 서버가 보내지 않습니다.</b> 러닝 중 이탈 감지와 알림 표시는 <b>앱이 직접</b> 합니다 — 서버는 러닝 중 위치를 실시간으로 받지 않기 때문입니다(기록은 러닝이 끝난 뒤 한 번에 저장됩니다).<br><br>이 값은 <b>기기를 바꾸거나 앱을 다시 깔아도 설정이 유지되도록 서버가 보관</b>하는 용도입니다. 기본값은 <code>true</code>이고 <code>GET /users/me</code>로 함께 조회됩니다.</div>
+  <p class="note">필수 약관(이용약관·개인정보·위치기반)은 가입 시점에 확정되며 이 API로 철회할 수 없습니다. 철회를 원하면 회원 탈퇴(<code>DELETE /users/me</code>)를 안내하세요.</p>
+  <h4 class="sec">응답 data <span class="light">— 수정 후의 내 정보 (GET /users/me와 동일 스키마)</span></h4>
+  <pre>{ "success": true, "message": "ok",
+  "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
+            "profileImage": "https://k.kakaocdn.net/.../profile.jpg", "marketingAgreed": true,
+            "courseDeviationAlert": false } }</pre>
+  <p class="errors"><b>에러</b> — <code>400</code> 이메일 형식·길이 검증 실패 · <code>401</code> 미인증 · <b><code>409</code> 이미 사용 중인 닉네임</b> · <code>404</code> 유저 없음</p>
+</section>
+
+<section class="ep" id="users-nickname-check">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/users/nickname/check</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">닉네임을 쓸 수 있는지 확인합니다 (온보딩·프로필 수정 화면의 중복 확인 버튼용).</p>
+  <h4 class="sec">요청 Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">nickname</td><td class="t">string</td><td class="req">✓</td><td>확인할 닉네임. 공백만 보내면 <code>400</code></td></tr>
+  </table></div>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">nickname</td><td class="t">string</td><td>확인한 닉네임 — <b>앞뒤 공백을 제거한 값</b>(실제 저장될 형태)</td></tr>
+    <tr><td class="f">available</td><td class="t">boolean</td><td>사용 가능하면 <code>true</code></td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok", "data": { "nickname": "포포러너", "available": true } }</pre>
+  <div class="callout"><b>닉네임 규칙</b><br>
+  · <b>대소문자를 구분하지 않습니다</b> — <code>Runner</code>와 <code>runner</code>는 같은 닉네임입니다.<br>
+  · <b>앞뒤 공백은 제거</b>되어 저장됩니다 — <code>" 러너 "</code>와 <code>"러너"</code>는 같습니다.<br>
+  · <b>지금 내가 쓰는 닉네임은 <code>available: true</code></b>입니다(수정 화면에서 안 바꾸고 확인을 눌러도 통과).</div>
+  <p class="note">⚠️ <b>이 결과는 참고용입니다.</b> 확인과 저장 사이에 다른 사람이 그 닉네임을 가져갈 수 있어서, <code>PATCH /users/me</code>가 <b><code>409</code>로 실패할 수 있습니다.</b> 확인을 통과했더라도 저장 실패를 화면에서 처리해 주세요.<br><br>
+  참고: 가입(<code>POST /auth/kakao</code>) 시에는 카카오 닉네임이 이미 쓰이고 있으면 <b>숫자를 붙여 자동으로 비켜갑니다</b>(예: <code>홍길동</code> → <code>홍길동3847</code>). 가입은 실패하지 않으며, 온보딩에서 사용자가 바꾸면 됩니다.</p>
+  <p class="errors"><b>에러</b> — <code>400</code> 닉네임 미입력·공백 · <code>401</code> 미인증</p>
+</section>
+
+<section class="ep" id="users-device">
+  <div class="ep-head"><span class="m patch">PUT</span><span class="path">/users/me/device</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">푸시 알림용 디바이스 토큰을 저장합니다. <b>없으면 등록하고 있으면 갱신</b>합니다(upsert).</p>
+  <h4 class="sec">요청 Body</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">deviceToken</td><td class="t">string</td><td class="req">✓</td><td>푸시 디바이스 토큰(FCM 등), 최대 255자</td></tr>
+    <tr><td class="f">deviceOs</td><td class="t">string</td><td class="req">✓</td><td>디바이스 OS — <code>ANDROID</code> | <code>IOS</code></td></tr>
+  </table></div>
+  <pre>{ "deviceToken": "fcm-device-token", "deviceOs": "ANDROID" }</pre>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">deviceOs</td><td class="t">string</td><td>저장된 디바이스 OS</td></tr>
+    <tr><td class="f">created</td><td class="t">boolean</td><td>이번 요청으로 <b>새로 등록</b>됐으면 <code>true</code>, 기존 정보를 갱신했으면 <code>false</code></td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok", "data": { "deviceOs": "ANDROID", "created": true } }</pre>
+  <div class="callout"><b>언제 호출해야 하나</b> — FCM 토큰은 <b>앱 재설치·앱 데이터 삭제·장기 미사용</b>으로 수시로 바뀝니다. <b>토큰이 재발급될 때마다 이 API를 호출</b>해 주세요. 로그인 시에만 갱신하면 JWT가 살아 있는 동안 토큰이 바뀌어도 서버가 모르게 되어, 죽은 토큰으로 푸시를 보내게 됩니다.</div>
+  <p class="note"><b>회원당 한 대만 보관합니다.</b> 마지막으로 등록한 기기가 푸시 대상이 되며, 다른 기기에서 등록하면 이전 기기는 대상에서 빠집니다.<br><br>
+  <b>푸시 발송 범위</b> — 현재 서버는 <b>이벤트 등록 시에만</b> 폰 푸시를 보냅니다(카카오 푸시 경유). 대상은 <b>이 API로 토큰을 등록한 모든 회원</b>입니다. 수신 거부는 기기의 OS 알림 설정에서 처리하므로 서버는 별도 수신 동의를 두지 않습니다. 공지·스탬프·가입 등 나머지 알림은 인앱 조회(<code>GET /notifications</code>)로만 제공됩니다.<br><br>
+  응답에 <b>토큰을 되돌려주지 않습니다</b> — 앱이 이미 가진 값이라 노출할 이유가 없습니다.</p>
+  <p class="errors"><b>에러</b> — <code>400</code> <code>deviceToken</code>·<code>deviceOs</code> 누락 · <code>401</code> 미인증 · <code>404</code> 유저 없음</p>
+</section>
+
+<section class="ep" id="users-profile-image">
+  <div class="ep-head"><span class="m post">POST</span><span class="path">/users/me/profile-image</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">프로필 이미지를 S3에 업로드하고 회원의 <code>profileImage</code> URL을 교체합니다.</p>
+  <h4 class="sec">요청 <span class="light">— multipart/form-data</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">image</td><td class="t">file</td><td class="req">✓</td><td>이미지 파일 (jpg·png·webp, 최대 5MB)</td></tr>
+  </table></div>
+  <p class="note">기존 이미지가 직접 업로드한 것(우리 S3 URL)이면 삭제 후 교체됩니다. 카카오 프로필 URL 등 외부 이미지는 그대로 두고 URL만 교체합니다.</p>
+  <h4 class="sec">응답 data <span class="light">— 수정 후의 내 정보 (GET /users/me와 동일 스키마)</span></h4>
+  <pre>{ "success": true, "message": "ok",
+  "data": { "userId": 1, "nickname": "포포러너", "name": "홍길동", "email": "runner@example.com",
+            "profileImage": "https://runimages.s3.ap-northeast-2.amazonaws.com/profile/1/uuid.jpg" } }</pre>
+  <p class="errors"><b>에러</b> — <code>400</code> 파일 누락·형식·크기 초과 · <code>401</code> 미인증 · <code>404</code> 유저 없음 · <code>503</code> S3 업로드 실패</p>
+</section>
+
+<section class="ep" id="users-withdrawal-reasons">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/users/withdrawal-reasons</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">탈퇴 화면에 표시할 사유 목록을 <b>화면 문구까지 함께</b> 반환합니다. <b>배열 순서가 곧 노출 순서</b>입니다.</p>
+  <h4 class="sec">응답 data <span class="light">— 사유 객체 배열</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">code</td><td class="t">string</td><td>탈퇴 요청의 <code>reason</code>에 <b>그대로</b> 넣을 코드</td></tr>
+    <tr><td class="f">label</td><td class="t">string</td><td>화면에 표시할 문구</td></tr>
+    <tr><td class="f">detailInput</td><td class="t">boolean</td><td><code>true</code>면 <b>직접 입력칸을 띄우고</b> 그 값을 <code>detail</code>에 담아 보냅니다</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "code": "NOT_USING_OFTEN",     "label": "앱을 자주 사용하지 않아요",       "detailInput": false },
+    { "code": "MISSING_FEATURE",     "label": "원하는 기능이 없어요",           "detailInput": false },
+    { "code": "INACCURATE_TRACKING", "label": "GPS·기록 측정이 부정확해요",     "detailInput": false },
+    { "code": "USING_OTHER_APP",     "label": "다른 러닝 앱을 사용하게 됐어요", "detailInput": false },
+    { "code": "TOO_MANY_BUGS",       "label": "앱 오류·버그가 자주 발생해요",   "detailInput": false },
+    { "code": "OTHER",               "label": "기타 (직접 입력)",              "detailInput": true }
+  ] }</pre>
+  <div class="callout"><b>문구를 앱에 하드코딩하지 마세요.</b> 오타를 고치거나 문구를 다듬을 때 앱을 다시 심사받아야 합니다. 이 API를 쓰면 서버만 고쳐도 앱·웹 탈퇴 페이지에 함께 반영됩니다.<br><br><b><code>detailInput</code>으로 분기하세요</b> — 코드를 <code>OTHER</code>와 비교하지 않아도 됩니다. 나중에 직접 입력이 필요한 항목이 늘어도 앱은 그대로입니다.</div>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증</p>
+</section>
+
+<section class="ep" id="users-delete">
+  <div class="ep-head"><span class="m del">DELETE</span><span class="path">/users/me</span><span class="chip jwt">JWT</span></div>
+  <p class="desc"><b>회원 탈퇴</b> — 계정과 관련 데이터(디바이스·즐겨찾기·러닝 기록·알림·프로필 이미지)를 <b>완전 삭제</b>하고 카카오 연결도 끊습니다. 복구 불가.</p>
+  <h4 class="sec">요청 Body <span class="light">— 탈퇴 사유는 필수</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">reason</td><td class="t">string</td><td class="req">✓</td><td>탈퇴 사유 코드 (아래 표)</td></tr>
+    <tr><td class="f">detail</td><td class="t">string</td><td class="req">–</td><td>직접 입력 (<b>최대 100자</b>). <code>OTHER</code>일 때만 저장되고 다른 사유면 무시됩니다</td></tr>
+  </table></div>
+  <pre>{ "reason": "OTHER", "detail": "코스가 부산에만 있어요" }</pre>
+  <div class="callout"><b>사유 코드와 문구는 <code>GET /users/withdrawal-reasons</code>로 받으세요</b> (바로 위 항목). 문구를 앱에 하드코딩하면 오타 하나 고치는 데도 스토어 심사를 다시 받아야 합니다.</div>
+  <p class="note"><code>detail</code>의 100자는 <b>바이트가 아니라 글자 수</b>입니다 — 한글 100자도 그대로 들어갑니다. <code>OTHER</code>를 골랐는데 <code>detail</code>이 비어 있어도 탈퇴는 진행되며, 통계에서 "기타(미기재)"로 잡힙니다.</p>
+  <p class="note"><b>사유는 개인 식별자 없이 저장됩니다.</b> 별도 테이블에 <code>reason</code>·<code>detail</code>·탈퇴시각만 남고 <code>userId</code>·<code>kakaoId</code>는 기록하지 않아 특정 개인과 연결되지 않습니다. 서비스 개선 통계용입니다.</p>
+  <h4 class="sec">응답 <span class="light">— data 없음</span></h4>
+  <pre>{ "success": true, "message": "ok", "data": null }</pre>
+  <p class="note">개인정보 파기 원칙에 따라 소프트 삭제가 아닌 <b>완전 삭제</b>입니다. 프론트는 탈퇴 성공 후 저장된 JWT를 폐기하세요 — 삭제된 계정의 토큰으로 호출하면 <code>404</code>가 반환됩니다.</p>
+  <div class="callout"><b>탈퇴 후 7일간 재가입할 수 없습니다.</b> 이를 위해 서버가 <b>카카오 회원번호와 탈퇴 시각만</b> 따로 보관하며(닉네임·이메일·기록은 남기지 않음), 7일이 지나면 그 이력도 일일 배치가 지웁니다. 7일이 지난 뒤 같은 카카오로 로그인하면 <b>신규 회원으로 가입</b>됩니다(<code>isNewUser: true</code>).</div>
+  <p class="note">탈퇴 시 서버가 <b>카카오 연결 끊기</b>(<code>/v1/user/unlink</code>)도 호출해 카카오 '연결된 서비스' 목록에서 앱을 제거합니다. 연결 끊기가 실패해도 <b>탈퇴는 정상 처리</b>되며 응답은 동일하게 성공입니다.</p>
+  <div class="callout"><b>웹 탈퇴 페이지도 있습니다</b> — <code>https://popo-run.ddns.net/withdraw/</code><br><br>앱 설치 없이 계정을 삭제할 수 있는 URL을 요구하는 Google Play 요건 때문에 만든 페이지로, 카카오 로그인 → 확인 → 삭제까지 스스로 처리합니다. <b>앱에서는 쓸 일이 없습니다.</b><br><br><b>앱 내 탈퇴 화면은 이 페이지를 WebView로 감싸지 말고 네이티브로 만들어 주세요.</b> 앱은 이미 JWT가 있어 <code>DELETE /users/me</code>를 바로 호출하면 되는데, WebView는 앱의 로그인 상태를 물려받지 못해 사용자가 카카오 로그인을 다시 해야 합니다.</div>
+  <p class="errors"><b>에러</b> — <code>400</code> <b>사유 누락</b> · <code>detail</code> 100자 초과 · 없는 사유 코드 · <code>401</code> 미인증 · <code>404</code> 유저 없음</p>
+</section>
+
+<!-- ═══════════ 코스 ═══════════ -->
+<h2 class="domain" id="d-course">🥾 코스 (Course)</h2>
+<p class="domain-note">두 API는 <b>역할이 다릅니다.</b> 목록은 지도에 경로를 그리기 위한 좌표를, 상세는 구간 설명 정보를 담당합니다. 목록으로 지도를 그리고, 구간을 선택하면 상세로 설명을 채우세요.</p>
+
+<section class="ep" id="courses-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/courses</span><span class="chip opt">JWT 선택</span></div>
+  <p class="desc">9개 코스 23개 구간의 최소 정보 + <b>전체 경로 좌표</b>를 반환합니다. 한 번 호출로 전체 갈맷길을 지도에 그립니다.</p>
+  <h4 class="sec">요청</h4>
+  <p class="note">파라미터 없음. <code>Authorization</code> 헤더는 <b>선택</b> — JWT를 담아 호출하면 각 구간의 <code>favorite</code>에 즐겨찾기 여부가 반영되고, 없이(비로그인) 호출하면 전부 <code>false</code>입니다. 응답 스키마는 로그인 여부와 무관하게 동일합니다.</p>
+  <h4 class="sec">응답 data <span class="light">— 배열, 항목 필드</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td>코스-구간 식별자 (예: <code>1-1</code>). 상세 조회의 파라미터로 사용</td></tr>
+    <tr><td class="f">courseName</td><td class="t">string</td><td>코스명 (예: <code>1코스</code>)</td></tr>
+    <tr><td class="f">courseType</td><td class="t">string</td><td>코스 타입 (예: <code>1</code>)</td></tr>
+    <tr><td class="f">sectionName</td><td class="t">string</td><td>구간명 (예: <code>1-1 구간</code>)</td></tr>
+    <tr><td class="f">difficulty</td><td class="t">string</td><td>난이도 (<code>하</code> | <code>중</code> | <code>상</code>)</td></tr>
+    <tr><td class="f">favorite</td><td class="t">boolean</td><td>즐겨찾기 여부 (JWT 없이 호출하면 항상 <code>false</code>)</td></tr>
+    <tr><td class="f">distanceKm</td><td class="t">double</td><td>구간 <b>총 거리</b>(km). 경로 좌표로 계산한 실측값 (소수 둘째 자리)</td></tr>
+    <tr><td class="f">estimatedMinutes</td><td class="t">int</td><td><b>예상 소요시간</b>(분). <code>distanceKm</code> × 조깅 페이스 7분30초/km</td></tr>
+    <tr><td class="f">track</td><td class="t">array</td><td>지도 표시용 <b>전체 경로 좌표</b> 배열 (polyline용, 원본 해상도 — 솎지 않음)</td></tr>
+    <tr><td class="f">track[].lat</td><td class="t">double</td><td>위도</td></tr>
+    <tr><td class="f">track[].lng</td><td class="t">double</td><td>경도</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "sectionId": "1-1", "courseName": "1코스", "courseType": "1", "sectionName": "1-1 구간",
+      "difficulty": "하", "favorite": true, "distanceKm": 11.36, "estimatedMinutes": 85,
+      "track": [ { "lat": 35.315959, "lng": 129.262139 }, "..." ] }
+  ] }</pre>
+  <p class="note"><code>distanceKm</code>은 <code>track</code> 좌표를 이어 계산한 값입니다. <code>routeDetail</code>의 구간별 거리는 공공데이터 반올림값이라 합계가 실측과 최대 2km 어긋나므로, <b>총 거리는 <code>distanceKm</code>을 사용하세요.</b></p>
+  <p class="note"><code>estimatedMinutes</code>는 시속 8km(7분30초/km) 조깅 기준으로 환산한 값입니다. <code>routeDetail</code>의 시간은 갈맷길이 제공하는 <b>도보 기준</b>(≈20분/km)이라 러닝 앱에는 맞지 않으므로, <b>예상 소요시간은 <code>estimatedMinutes</code>를 사용하세요.</b></p>
+  <p class="errors"><b>에러</b> — <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<section class="ep" id="courses-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">특정 구간의 <b>상세 정보</b>를 반환합니다 (경로 좌표는 제외 — 지도는 목록의 <code>track</code> 사용).</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">✓</td><td>코스-구간 식별자 (예: <code>1-1</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td>코스-구간 식별자</td></tr>
+    <tr><td class="f">courseName</td><td class="t">string</td><td>코스명 (예: <code>1코스</code>)</td></tr>
+    <tr><td class="f">courseType</td><td class="t">string</td><td>코스 타입</td></tr>
+    <tr><td class="f">sectionName</td><td class="t">string</td><td>구간명 (예: <code>1-1 구간</code>)</td></tr>
+    <tr><td class="f">route</td><td class="t">string</td><td>전체 경유지 (예: <code>임랑해수욕장 ~ 칠암항 ~ 일광해수욕장</code>)</td></tr>
+    <tr><td class="f">routeDetail</td><td class="t">string</td><td>구간 상세 (경유지별 거리/시간 체인, 예: <code>임랑해수욕장 - (2.5km / 50분) - 칠암항 - ...</code>)</td></tr>
+    <tr><td class="f">distanceKm</td><td class="t">double</td><td>구간 <b>총 거리</b>(km). 경로 좌표로 계산한 실측값 (소수 둘째 자리)</td></tr>
+    <tr><td class="f">estimatedMinutes</td><td class="t">int</td><td><b>예상 소요시간</b>(분). <code>distanceKm</code> × 조깅 페이스 7분30초/km</td></tr>
+    <tr><td class="f">difficulty</td><td class="t">string</td><td>난이도 (<code>하</code> | <code>중</code> | <code>상</code>)</td></tr>
+    <tr><td class="f">imageUrl</td><td class="t">string</td><td>코스 대표 이미지 URL</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "sectionId": "1-1", "courseName": "1코스", "courseType": "1", "sectionName": "1-1 구간",
+    "route": "임랑해수욕장 ~ 칠암항 ~ 일광해수욕장",
+    "routeDetail": "임랑해수욕장 - (2.5km / 50분) - 칠암항 - (2.0km / 40분) - 부경대학교수산과학연구소",
+    "distanceKm": 11.36, "estimatedMinutes": 85,
+    "difficulty": "하", "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101" } }</pre>
+  <p class="note"><code>routeDetail</code>의 거리·시간은 갈맷길 공공데이터 원문(도보 기준)입니다. 총 거리·예상시간은 <code>distanceKm</code>·<code>estimatedMinutes</code>를 사용하세요.</p>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 구간</p>
+</section>
+
+<!-- ═══════════ 홈 코스 카드 ═══════════ -->
+<h2 class="domain" id="d-course-guide">🏠 홈 코스 카드 (Course Guide)</h2>
+<p class="domain-note">홈 화면 "어디로 달려볼까요?"에 뿌리는 <b>갈맷길 1~9코스 소개 카드</b>. <code>GET /courses</code>(구간·공공데이터)와 별개인 편집용 콘텐츠로, 서버에 고정 9건이 내장돼 있습니다(별도 적재·수정 불필요, 문구 변경 시 재배포). 카드 이미지는 <b>S3</b>에서 서빙하며, <code>imageUrl</code>을 그대로 사용하면 됩니다.</p>
+
+<section class="ep" id="course-guides-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/course-guides</span><span class="chip pub">공개</span></div>
+  <p class="desc">1~9코스 카드를 번호 순으로 반환합니다.</p>
+  <h4 class="sec">응답 data[]</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">courseNo</td><td class="t">int</td><td>코스 번호 (1~9)</td></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td>코스명 (예: <code>갈맷길 1코스</code>)</td></tr>
+    <tr><td class="f">route</td><td class="t">string</td><td>출발 → 도착 (예: <code>임랑 → 송정</code>)</td></tr>
+    <tr><td class="f">distanceKm</td><td class="t">double</td><td>총 거리(km)</td></tr>
+    <tr><td class="f">durationHours</td><td class="t">int</td><td>예상 소요시간(시간, 도보 기준)</td></tr>
+    <tr><td class="f">terrain</td><td class="t">string</td><td>지형 구분 (<code>해안길</code> | <code>도심길</code> | <code>강변·해안길</code> | <code>강변·숲길</code> | <code>숲길</code>)</td></tr>
+    <tr><td class="f">imageUrl</td><td class="t">string</td><td>카드 이미지 URL (앱 서버가 정적 서빙)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "courseNo": 1, "name": "갈맷길 1코스", "route": "임랑 → 송정",
+      "distanceKm": 27.5, "durationHours": 9, "terrain": "해안길",
+      "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/course-guide/course-01.jpg" } ] }</pre>
+</section>
+
+<section class="ep" id="course-guides-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/course-guides/{courseNo}</span><span class="chip pub">공개</span></div>
+  <p class="desc">코스 카드 상세 — 목록 필드에 소개 문구·설명을 더해 반환합니다.</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">courseNo</td><td class="t">int</td><td class="req">✓</td><td>코스 번호 (1~9). 범위 밖이면 404</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 목록 필드 전부 + 아래</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">catchphrase</td><td class="t">string</td><td>한 줄 소개 (예: <code>동해에서 시작하는 첫 러닝</code>)</td></tr>
+    <tr><td class="f">description</td><td class="t">string</td><td>코스 설명 (2~3문장)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "courseNo": 1, "name": "갈맷길 1코스", "route": "임랑 → 송정",
+    "distanceKm": 27.5, "durationHours": 9, "terrain": "해안길",
+    "catchphrase": "동해에서 시작하는 첫 러닝",
+    "description": "임랑부터 송정까지 해수욕장을 잇는 부산 갈맷길의 출발점. 일출과 파도 소리를 벗 삼아 달리는 평탄한 해안 코스예요.",
+    "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/course-guide/course-01.jpg" } }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 코스 번호 1~9 밖</p>
+</section>
+
+<!-- ═══════════ 즐겨찾기 ═══════════ -->
+<h2 class="domain" id="d-favorite">⭐ 즐겨찾기 (Favorite)</h2>
+<p class="domain-note">회원이 갈맷길 <b>구간 단위</b>로 즐겨찾기를 등록/해제합니다. 코스 목록(<code>GET /courses</code>)을 JWT와 함께 호출하면 각 구간의 <code>favorite</code> 필드에 즐겨찾기 여부가 표시됩니다.</p>
+
+<section class="ep" id="favorites-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/favorites</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">내가 즐겨찾기한 구간 목록을 <b>최신 등록순</b>으로 반환합니다 (구간의 코스 정보 포함).</p>
+  <h4 class="sec">요청</h4>
+  <p class="note">파라미터 없음 — 헤더의 JWT로 사용자를 식별합니다.</p>
+  <h4 class="sec">응답 data <span class="light">— 배열, 항목 필드</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td>코스-구간 식별자 (예: <code>1-1</code>)</td></tr>
+    <tr><td class="f">courseName</td><td class="t">string</td><td>코스명 (예: <code>1코스</code>)</td></tr>
+    <tr><td class="f">sectionName</td><td class="t">string</td><td>구간명 (예: <code>1-1 구간</code>)</td></tr>
+    <tr><td class="f">routeDetail</td><td class="t">string</td><td>구간 상세 (거리/시간 포함)</td></tr>
+    <tr><td class="f">difficulty</td><td class="t">string</td><td>난이도 (<code>하</code> | <code>중</code> | <code>상</code>)</td></tr>
+    <tr><td class="f">imageUrl</td><td class="t">string</td><td>코스 대표 이미지 URL</td></tr>
+    <tr><td class="f">createdAt</td><td class="t">string</td><td>즐겨찾기 등록 시각 (ISO-8601)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "sectionId": "1-1", "courseName": "1코스", "sectionName": "1-1 구간",
+      "routeDetail": "임랑 - (2.5km/50분) - 칠암", "difficulty": "하",
+      "imageUrl": "https://www.busan.go.kr/galmaetgil/tour0101",
+      "createdAt": "2026-07-13T14:00:00" } ] }</pre>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증</p>
+</section>
+
+<section class="ep" id="favorites-add">
+  <div class="ep-head"><span class="m post">POST</span><span class="path">/favorites/{sectionId}</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">구간을 즐겨찾기에 등록합니다. <b>이미 등록된 구간이면 에러 없이 성공</b>합니다 (멱등 — 토글 연타·재시도에 에러 분기 불필요).</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">✓</td><td>코스-구간 식별자 (예: <code>1-1</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 <span class="light">— data 없음</span></h4>
+  <pre>{ "success": true, "message": "ok", "data": null }</pre>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>404</code> 없는 구간</p>
+</section>
+
+<section class="ep" id="favorites-del">
+  <div class="ep-head"><span class="m del">DELETE</span><span class="path">/favorites/{sectionId}</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">구간을 즐겨찾기에서 해제합니다. <b>등록되어 있지 않아도 에러 없이 성공</b>합니다 (멱등).</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">✓</td><td>코스-구간 식별자 (예: <code>1-1</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 <span class="light">— data 없음</span></h4>
+  <pre>{ "success": true, "message": "ok", "data": null }</pre>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증</p>
+</section>
+
+<!-- ═══════════ 러닝 기록 ═══════════ -->
+<h2 class="domain" id="d-run">🏃 러닝 기록 (Run)</h2>
+<p class="domain-note">러닝 종료 시 앱이 결과(요약 + 실제 달린 GPS 경로)를 저장하고, 마이페이지에서 조회합니다. <code>sectionId</code>를 보내면 <b>갈맷길 구간 러닝</b>, 생략하면 <b>자유 러닝</b>입니다. 모든 API는 <b>본인 기록만</b> 접근 가능 — 남의 기록은 <code>404</code>로 응답합니다.</p>
+
+<section class="ep" id="runs-create">
+  <div class="ep-head"><span class="m post">POST</span><span class="path">/runs</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">러닝 종료 시 결과를 저장합니다. 요약 수치는 앱이 러닝 중 가지고 있던 값으로 그리므로 되돌려주지 않고, <b><code>runId</code>와 이 러닝으로 획득한 스탬프(<code>acquiredStamps</code>)</b>만 반환합니다.</p>
+  <h4 class="sec">요청 Body</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">–</td><td>달린 갈맷길 구간 (예: <code>2-2</code>). <b>생략하면 자유 러닝</b>. 없는 구간이면 <code>404</code></td></tr>
+    <tr><td class="f">startedAt</td><td class="t">string</td><td class="req">✓</td><td>러닝 시작 시각 (ISO-8601, 예: <code>2026-07-20T07:30:00</code>)</td></tr>
+    <tr><td class="f">endedAt</td><td class="t">string</td><td class="req">✓</td><td>러닝 종료 시각 — <code>startedAt</code> 이후여야 함</td></tr>
+    <tr><td class="f">distanceMeters</td><td class="t">int</td><td class="req">✓</td><td>총 거리(m), 0 이상</td></tr>
+    <tr><td class="f">durationSeconds</td><td class="t">int</td><td class="req">✓</td><td>운동 시간(초), 1 이상 — 일시정지 제외 값이라 종료-시작 시각과 다를 수 있음</td></tr>
+    <tr><td class="f">cadenceSpm</td><td class="t">int</td><td class="req">–</td><td>평균 케이던스(spm, 분당 걸음 수), 1 이상. <b>생략 가능</b> — 측정하지 못했으면 안 보내면 됩니다</td></tr>
+    <tr><td class="f">splitPaces</td><td class="t">array</td><td class="req">–</td><td>km별 페이스(초/km) 정수 배열, 최대 200개. <b>생략 가능</b> (아래 규칙 참고)</td></tr>
+    <tr><td class="f">completed</td><td class="t">boolean</td><td class="req">–</td><td>구간을 끝까지 완주했는지. <code>true</code>면 <b>해당 구간의 완주 스탬프가 지급</b>됩니다. 생략하면 미완주</td></tr>
+    <tr><td class="f">track</td><td class="t">array</td><td class="req">–</td><td>실제 달린 GPS 경로 <code>[{lat, lng}, ...]</code> (최대 50,000개). 생략 가능</td></tr>
+  </table></div>
+  <pre>{ "sectionId": "2-2",
+  "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
+  "distanceMeters": 5200, "durationSeconds": 2130, "cadenceSpm": 168,
+  "splitPaces": [418, 405, 409, 412, 404, 410],
+  "completed": true,
+  "track": [ { "lat": 35.1537, "lng": 129.1185 }, { "lat": 35.1540, "lng": 129.1190 } ] }</pre>
+  <p class="note"><b><code>completed</code> 규칙</b> — 서버는 거리로 완주를 추측하지 않습니다. GPS 오차·일시정지 때문에 실측 거리와 코스 거리는 늘 어긋나서, 임계값으로 가르면 실제로 완주한 사람이 스탬프를 못 받는 일이 생깁니다. 코스 진행도를 아는 <b>앱이 판단해서 보냅니다</b>. <code>sectionId</code>가 없는 자유 러닝이면 무시되고, 같은 구간을 다시 완주해도 스탬프는 <b>한 번만</b> 지급됩니다(획득 시 <code>STAMP</code> 알림 1건 생성).</p>
+  <p class="note"><b><code>splitPaces</code> 규칙</b> — 각 값은 <b>그 1km 구간의 페이스</b>입니다(누적 평균 아님). 배열 길이는 <code>ceil(distanceMeters / 1000)</code>이고, <code>distanceMeters</code>가 1km로 나누어떨어지지 않으면 <b>마지막 항목은 자투리 구간</b>의 환산 페이스입니다 (예: 5,200m → 6개, 마지막은 0.2km 구간). 시간 기준은 <code>durationSeconds</code>와 동일하게 <b>일시정지를 제외</b>합니다. 서버는 합계를 검증하지 않고 받은 값을 그대로 저장합니다.</p>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">runId</td><td class="t">long</td><td>저장된 기록 ID (상세 조회·삭제에 사용)</td></tr>
+    <tr><td class="f">acquiredStamps</td><td class="t">array</td><td>이 러닝으로 <b>획득한</b> 스탬프 — 획득한 게 없으면 <b>빈 배열</b>(<code>null</code> 아님). 항목 구조는 <a href="#stamps-list"><code>GET /stamps</code></a>와 동일</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "runId": 1,
+    "acquiredStamps": [
+      { "stampId": 5, "type": "COMPLETION", "sectionId": "2-2", "name": "2-2 구간 완주",
+        "description": "2코스", "imageUrl": null, "acquired": true,
+        "count": 5, "acquiredAt": "2026-08-31T09:12:00" }
+    ] } }</pre>
+  <p class="note"><b>완주할 때마다 획득합니다.</b> 같은 구간을 다시 완주해도 스탬프를 또 받으며, 이때 <b><code>count</code>(획득 횟수)가 올라가고 <code>acquiredAt</code>이 최신으로 갱신</b>됩니다. 응답의 <code>count</code>는 <b>이번 획득까지 반영된 값</b>이라, 완료 화면에서 "2-2 구간 완주 · 5회"로 바로 보여줄 수 있습니다.<br><br>
+  지금은 완주 스탬프뿐이라 최대 1개지만, 다른 종류가 추가되면 한 러닝에서 여러 개가 나올 수 있어 배열입니다.</p>
+  <p class="errors"><b>에러</b> — <code>400</code> 필수값 누락·음수·종료가 시작보다 이름·좌표 5만 개 초과 · <code>401</code> 미인증 · <code>404</code> 없는 구간</p>
+</section>
+
+<section class="ep" id="runs-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/runs?period={기간}&amp;cursor={runId}&amp;size=20</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">내 러닝 기록 목록을 <b>최신 시작 시각순</b>으로 반환합니다. <b>커서 기반 무한 스크롤(기본 20개)</b>이며 기간 필터를 지원합니다. 목록은 가볍게 <b>경로 좌표 제외</b> — 경로는 상세에서 받으세요.</p>
+  <div class="callout"><b>⚠️ 응답 구조가 배열 → 객체로 바뀌었습니다.</b> 기존 <code>data[]</code>를 바로 순회하던 코드는 <code>data.runs[]</code>로 바꿔주세요.</div>
+  <h4 class="sec">요청 Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">period</td><td class="t">string</td><td class="req">–</td><td>기간 필터. <b>생략하면 전체</b>. <code>2026</code>(연) · <code>202608</code>(월) · <code>20260823~20260830</code>(기간, <b>양끝 날짜 포함</b>)</td></tr>
+    <tr><td class="f">cursor</td><td class="t">long</td><td class="req">–</td><td>직전 응답의 <code>nextCursor</code>. <b>첫 호출은 생략</b></td></tr>
+    <tr><td class="f">size</td><td class="t">int</td><td class="req">–</td><td>한 번에 가져올 개수 (기본 <code>20</code>)</td></tr>
+  </table></div>
+  <p class="note">기간은 <b>러닝 시작 시각(<code>startedAt</code>) 기준</b>으로 거릅니다. 종료일 당일 기록이 빠지지 않도록 <b>종료일 다음 날 0시 직전까지</b> 포함합니다. 형식이 맞지 않거나 없는 날짜(<code>202613</code>, <code>20260231</code>)면 <code>400</code>입니다.</p>
+  <pre>GET /runs                              전체, 최신 20개
+GET /runs?cursor=1                     이어서 다음 20개
+GET /runs?period=202608                2026년 8월 기록
+GET /runs?period=2026                  2026년 기록
+GET /runs?period=20260823~20260830     그 주 기록 (8/23~8/30 포함)
+GET /runs?period=202608&amp;cursor=1       필터를 유지한 채 다음 묶음</pre>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">runs</td><td class="t">array</td><td>러닝 기록 목록 (최신 시작 시각순)</td></tr>
+    <tr><td class="f">nextCursor</td><td class="t">long</td><td>다음 페이지 요청 시 <code>cursor</code>로 넘길 값. <b>더 없으면 null</b></td></tr>
+    <tr><td class="f">hasNext</td><td class="t">boolean</td><td>더 불러올 기록이 있는지</td></tr>
+    <tr><td class="f">totalCount</td><td class="t">long</td><td><b>조회 기간 전체</b>의 기록 수 — 페이지와 무관</td></tr>
+    <tr><td class="f">totalDistanceMeters</td><td class="t">long</td><td><b>조회 기간 전체</b>의 총 거리(m) — 페이지와 무관</td></tr>
+  </table></div>
+  <h4 class="sec">runs[] 항목 필드</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">runId</td><td class="t">long</td><td>기록 ID (상세·삭제에 사용)</td></tr>
+    <tr><td class="f">course</td><td class="t">object</td><td>달린 구간의 코스 정보 — <b>자유 러닝이면 null</b></td></tr>
+    <tr><td class="f">course.sectionId</td><td class="t">string</td><td>코스-구간 식별자 (예: <code>2-2</code>)</td></tr>
+    <tr><td class="f">course.courseName</td><td class="t">string</td><td>코스명 (예: <code>2코스</code>)</td></tr>
+    <tr><td class="f">course.sectionName</td><td class="t">string</td><td>구간명 (예: <code>2-2 구간</code>)</td></tr>
+    <tr><td class="f">startedAt / endedAt</td><td class="t">string</td><td>러닝 시작/종료 시각</td></tr>
+    <tr><td class="f">distanceMeters</td><td class="t">int</td><td>총 거리(m)</td></tr>
+    <tr><td class="f">durationSeconds</td><td class="t">int</td><td>운동 시간(초)</td></tr>
+    <tr><td class="f">paceSecondsPerKm</td><td class="t">int</td><td>평균 페이스(초/km, 서버 계산) — <b>거리가 0이면 null</b></td></tr>
+    <tr><td class="f">cadenceSpm</td><td class="t">int</td><td>평균 케이던스(spm) — <b>앱이 보내지 않았으면 null</b></td></tr>
+    <tr><td class="f">pointCount</td><td class="t">int</td><td>저장된 경로 좌표 개수 (경로 미전송 시 0)</td></tr>
+    <tr><td class="f">createdAt</td><td class="t">string</td><td>기록 저장 시각</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "runs": [
+      { "runId": 2, "course": null,
+        "startedAt": "2026-07-21T07:00:00", "endedAt": "2026-07-21T07:35:00",
+        "distanceMeters": 4100, "durationSeconds": 2050, "paceSecondsPerKm": 500, "cadenceSpm": null,
+        "pointCount": 980, "createdAt": "2026-07-21T07:35:03" },
+      { "runId": 1,
+        "course": { "sectionId": "2-2", "courseName": "2코스", "sectionName": "2-2 구간" },
+        "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
+        "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410, "cadenceSpm": 168,
+        "pointCount": 1240, "createdAt": "2026-07-20T08:10:05" } ],
+    "nextCursor": 1,
+    "hasNext": true,
+    "totalCount": 35,
+    "totalDistanceMeters": 128400 } }</pre>
+  <p class="note"><code>totalCount</code>·<code>totalDistanceMeters</code>는 <b>그 기간 전체</b>의 집계입니다. 스크롤로 페이지를 넘겨도 값이 바뀌지 않아, <b>"8월 35회 · 128.4km"</b>처럼 화면 상단에 고정 표시하는 용도입니다.</p>
+  <p class="errors"><b>에러</b> — <code>400</code> period 형식 오류 · <code>401</code> 미인증 · <code>404</code> cursor가 내 기록이 아니거나 없음</p>
+</section>
+
+<section class="ep" id="runs-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/runs/{runId}</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">기록 상세 — 목록과 동일한 요약 + <b>실제 달린 경로 좌표(<code>track</code>)</b>를 반환합니다. "내가 달린 경로" 지도 표시용.</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">runId</td><td class="t">long</td><td class="req">✓</td><td>기록 ID</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— GET /runs 항목 필드 + track</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">splitPaces</td><td class="t">array</td><td>km별 페이스(초/km) — <b>앱이 보내지 않았으면 <code>null</code></b>. 1km를 못 채운 러닝은 빈 배열이 아니라 1개짜리 배열</td></tr>
+    <tr><td class="f">track</td><td class="t">array</td><td>실제 달린 GPS 경로 <code>[{lat, lng}, ...]</code> — 저장하지 않았으면 빈 배열</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": { "runId": 1,
+    "course": { "sectionId": "2-2", "courseName": "2코스", "sectionName": "2-2 구간" },
+    "startedAt": "2026-07-20T07:30:00", "endedAt": "2026-07-20T08:10:00",
+    "distanceMeters": 5200, "durationSeconds": 2130, "paceSecondsPerKm": 410, "cadenceSpm": 168,
+    "splitPaces": [418, 405, 409, 412, 404, 410],
+    "pointCount": 2, "track": [ { "lat": 35.1537, "lng": 129.1185 }, { "lat": 35.1540, "lng": 129.1190 } ],
+    "createdAt": "2026-07-20T08:10:05" } }</pre>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>404</code> 없는 기록이거나 남의 기록</p>
+</section>
+
+<section class="ep" id="runs-del">
+  <div class="ep-head"><span class="m del">DELETE</span><span class="path">/runs/{runId}</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">기록을 삭제합니다 (오입력 정리용).</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">runId</td><td class="t">long</td><td class="req">✓</td><td>기록 ID</td></tr>
+  </table></div>
+  <h4 class="sec">응답 <span class="light">— data 없음</span></h4>
+  <pre>{ "success": true, "message": "ok", "data": null }</pre>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>404</code> 없는 기록이거나 남의 기록</p>
+</section>
+
+<!-- ═══════════ 스탬프 ═══════════ -->
+<h2 class="domain" id="d-stamp">🏅 스탬프 (Stamp)</h2>
+<p class="domain-note">갈맷길 구간을 완주하면 그 구간의 <b>완주 스탬프</b>를 받습니다. 스탬프는 <b>러닝 저장(<code>POST /runs</code>)의 <code>completed: true</code>로 지급</b>되며, 이 도메인은 조회만 담당합니다. 구간마다 완주 스탬프가 1개씩 있고, <b>완주할 때마다 다시 획득</b>합니다 — 재획득하면 새 스탬프가 생기는 게 아니라 <b><code>count</code>(획득 횟수)가 올라가고 <code>acquiredAt</code>이 최신으로 갱신</b>됩니다. 스탬프북을 <code>1-1 구간 완주 · 5회 · 2026. 8. 30.</code> 형태로 그리기 위한 구조입니다.<br><br>
+스탬프 종류(<code>type</code>)는 지금 <code>COMPLETION</code>(구간 완주) 하나입니다. 다른 기준의 스탬프가 추가되면 <code>type</code>이 늘어나므로, 앱은 <b>모르는 <code>type</code>을 만나도 깨지지 않게</b> 처리해 주세요.</p>
+
+<section class="ep" id="stamps-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/stamps</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">전체 스탬프를 내 획득 여부와 함께 반환합니다. <b>미획득 스탬프도 포함</b>되므로 스탬프북 화면을 그대로 그릴 수 있습니다.</p>
+  <h4 class="sec">요청</h4>
+  <p class="note">파라미터 없음 — 헤더의 JWT로 사용자를 식별합니다.</p>
+  <h4 class="sec">응답 data <span class="light">— 배열</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">stampId</td><td class="t">long</td><td>스탬프 ID</td></tr>
+    <tr><td class="f">type</td><td class="t">string</td><td>스탬프 종류 — 현재 <code>COMPLETION</code>(구간 완주)</td></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td>묶인 갈맷길 구간 (예: <code>1-1</code>). 구간과 무관한 스탬프면 <code>null</code></td></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td>이름 (예: <code>1-1 구간 완주</code>)</td></tr>
+    <tr><td class="f">description</td><td class="t">string</td><td>설명 (완주 스탬프는 코스명, 없으면 <code>null</code>)</td></tr>
+    <tr><td class="f">imageUrl</td><td class="t">string</td><td>뱃지 이미지 URL — <b>아직 없어서 <code>null</code></b></td></tr>
+    <tr><td class="f">acquired</td><td class="t">boolean</td><td>내가 획득했는지</td></tr>
+    <tr><td class="f">count</td><td class="t">int</td><td><b>획득 횟수</b> — 미획득이면 <code>0</code>. 같은 구간을 다시 완주하면 올라감</td></tr>
+    <tr><td class="f">acquiredAt</td><td class="t">string</td><td><b>가장 최근</b> 획득 시각 — 미획득이면 <code>null</code></td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "stampId": 1, "type": "COMPLETION", "sectionId": "1-1", "name": "1-1 구간 완주",
+      "description": "1코스", "imageUrl": null, "acquired": true,
+      "count": 5, "acquiredAt": "2026-08-30T09:12:00" },
+    { "stampId": 2, "type": "COMPLETION", "sectionId": "1-2", "name": "1-2 구간 완주",
+      "description": "1코스", "imageUrl": null, "acquired": false,
+      "count": 0, "acquiredAt": null }
+  ] }</pre>
+  <p class="note"><code>acquiredAt</code>은 <b>최초가 아니라 최근</b> 획득 시각입니다. 개별 획득 시점은 따로 저장하지 않습니다 — 필요해지면 러닝 기록(<a href="#runs-list"><code>GET /runs</code></a>)으로 되짚을 수 있습니다.</p>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증</p>
+</section>
+
+<!-- ═══════════ 편의시설 ═══════════ -->
+<h2 class="domain" id="d-facility">🚻 편의시설 (Facility)</h2>
+<p class="domain-note">두 API가 공유하는 항목 구조 — <b>화장실 객체</b>와 <b>주차장 객체</b>를 먼저 정의합니다.</p>
+
+<section class="ep" id="facility-objects">
+  <h4 class="sec" style="margin-top:0">화장실 객체 필드</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td>화장실 이름</td></tr>
+    <tr><td class="f">type</td><td class="t">string</td><td>구분 (예: <code>공중화장실</code>)</td></tr>
+    <tr><td class="f">roadAddress</td><td class="t">string</td><td>도로명주소</td></tr>
+    <tr><td class="f">jibunAddress</td><td class="t">string</td><td>지번주소</td></tr>
+    <tr><td class="f">unisex</td><td class="t">boolean</td><td>남녀공용 여부</td></tr>
+    <tr><td class="f">openTime</td><td class="t">string</td><td>이용가능시간 (예: <code>24시</code>)</td></tr>
+    <tr><td class="f">alarmBell</td><td class="t">string</td><td>비상벨 설치 여부/위치 (예: <code>여자</code>)</td></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td>속한 코스-구간 (없으면 <code>null</code>)</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도</td></tr>
+  </table></div>
+  <h4 class="sec">주차장 객체 필드</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td>주차장명</td></tr>
+    <tr><td class="f">type</td><td class="t">string</td><td>유형 (<code>노상</code> | <code>노외</code>)</td></tr>
+    <tr><td class="f">roadAddress</td><td class="t">string</td><td>도로명주소</td></tr>
+    <tr><td class="f">jibunAddress</td><td class="t">string</td><td>지번주소</td></tr>
+    <tr><td class="f">capacity</td><td class="t">int</td><td>주차구획수</td></tr>
+    <tr><td class="f">sectionIds</td><td class="t">array(string)</td><td>출발/도착점 2km 이내로 매칭된 코스-구간들 (여러 구간에 걸칠 수 있음)</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도</td></tr>
+  </table></div>
+</section>
+
+<section class="ep" id="facilities-restrooms">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/facilities/restrooms</span><span class="chip pub">공개</span></div>
+  <p class="desc">갈맷길 주변 화장실 목록. <code>section</code>으로 구간 필터가 가능합니다.</p>
+  <h4 class="sec">요청 Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">section</td><td class="t">string</td><td class="req">–</td><td>코스-구간으로 필터 (예: <code>2-2</code>). 미지정 시 전체 반환</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 화장실 객체 배열</span></h4>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "name": "광안리해수욕장 생활문화센터(지하) 공중화장실", "type": "공중화장실",
+      "roadAddress": "부산광역시 수영구 광안해변로 219", "jibunAddress": "부산광역시 수영구 광안동 192-20",
+      "unisex": false, "tel": "051-610-4445", "openTime": "24시", "alarmBell": "여자",
+      "sectionId": "2-2", "lat": 35.15377436, "lng": 129.118533 }
+  ] }</pre>
+</section>
+
+<section class="ep" id="facilities-courses">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/facilities/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">특정 구간의 화장실+주차장을 <b>타입별로 묶어</b> 한 번에 반환합니다.</p>
+  <p class="note">화장실은 갈맷길 데이터의 공식 구간 매핑 그대로, 주차장은 부산 공영주차장을 구간 출발/도착점 2km 이내로 매칭합니다. 한 주차장이 여러 구간에 걸치면 각 구간에 중복 노출되며 <code>sectionIds</code>에 모두 담깁니다. 웰니스(회복 스팟)는 별도 API로 제공됩니다.</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">✓</td><td>코스-구간 식별자 (예: <code>2-2</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">restrooms</td><td class="t">array</td><td>해당 구간 화장실 목록 (<b>화장실 객체</b> 배열). 없으면 <code>[]</code></td></tr>
+    <tr><td class="f">parkings</td><td class="t">array</td><td>해당 구간 주차장 목록 (<b>주차장 객체</b> 배열). 없으면 <code>[]</code></td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "restrooms": [
+      { "name": "광안리해수욕장 ... 공중화장실", "type": "공중화장실", "sectionId": "2-2", "lat": 35.1537, "lng": 129.1185 }
+    ],
+    "parkings": [
+      { "name": "광안리해수욕장공영주차장", "type": "노외", "capacity": 54, "sectionIds": ["2-1", "2-2"], "lat": 35.155, "lng": 129.116 }
+    ] } }</pre>
+</section>
+
+<!-- ═══════════ 약국 ═══════════ -->
+<h2 class="domain" id="d-pharmacy">💊 약국 (Pharmacy)</h2>
+<p class="domain-note">국립중앙의료원 전국 약국정보 조회서비스에서 <b>부산 약국을 DB에 적재</b>해 서빙합니다(매일 배치 갱신). 원본이 WGS84 위경도를 그대로 주므로 좌표 변환이 없습니다.<br><br>
+구간 매칭 기준은 <b>주차장과 동일</b> — 구간 출발점·도착점 중 <b>가까운 쪽이 2km 이내</b>면 그 구간에 포함됩니다. 러너가 어느 방향으로 뛰든 커버하기 위함이며, 한 약국이 여러 구간에 중복 매칭될 수 있습니다.</p>
+
+<section class="ep" id="pharmacies-courses">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/pharmacies/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">해당 구간 출발/도착점 <b>2km 이내</b>의 약국을 반환합니다. 매칭된 약국이 없으면 빈 배열입니다.</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">✓</td><td>코스-구간 (예: <code>2-2</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 배열</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td>약국명</td></tr>
+    <tr><td class="f">address</td><td class="t">string</td><td>주소</td></tr>
+    <tr><td class="f">tel</td><td class="t">string</td><td>전화번호 (없으면 <code>null</code>)</td></tr>
+    <tr><td class="f">direction</td><td class="t">string</td><td>길 안내 (없으면 <code>null</code>)</td></tr>
+    <tr><td class="f">sectionIds</td><td class="t">array(string)</td><td>2km 이내로 매칭된 코스-구간들 (여러 구간에 걸칠 수 있음)</td></tr>
+    <tr><td class="f">businessHours</td><td class="t">object</td><td>요일별 영업시간 — 키는 <code>mon</code>·<code>tue</code>·<code>wed</code>·<code>thu</code>·<code>fri</code>·<code>sat</code>·<code>sun</code>·<code>holiday</code>, 값은 <code>{start, end}</code> 4자리 시각(<code>HHmm</code>)</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도 (WGS84)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "name": "123약국", "address": "부산광역시 서구 까치고개로 216-1 (아미동1가)",
+      "tel": "051-241-0123", "direction": "1호선 토성역 8번출구",
+      "sectionIds": ["3-2"],
+      "businessHours": {
+        "mon": { "start": "0900", "end": "1800" },
+        "sat": { "start": "0900", "end": "1300" }
+      },
+      "lat": 35.0996, "lng": 129.0195 }
+  ] }</pre>
+  <p class="note">⚠️ <b><code>businessHours</code>에 없는 요일은 "휴무"가 아니라 "정보 없음"입니다.</b> 원본이 휴무를 명시하지 않고 필드를 그냥 비워 보내기 때문에 둘을 구분할 수 없습니다. 화면에는 "정보 없음"으로 표시하고 <b>"영업 안 함"으로 단정하지 마세요</b> — 실제로 여는 약국인데 닫혔다고 안내하면 헛걸음이 됩니다.<br><br>
+  참고: 부산 1,709곳 중 평일 시간 보유율은 99%, 토요일 94%지만 <b>일요일 19% · 공휴일 24%</b>입니다.</p>
+  <p class="errors"><b>에러</b> — 없음. 없는 구간을 넣어도 <code>404</code>가 아니라 <b>빈 배열</b>입니다(편의시설과 동일)</p>
+</section>
+
+<!-- ═══════════ 목욕장 ═══════════ -->
+<h2 class="domain" id="d-bath">🛁 목욕장 (Bath)</h2>
+<p class="domain-note">행정안전부 생활_목욕장업(대중목욕탕·찜질방·사우나)에서 <b>부산 영업중 업소를 DB에 적재</b>해 서빙합니다(매일 배치 갱신). "러닝 후 회복" 용도입니다.<br><br>
+원본 좌표가 <b>EPSG:5174</b>(Bessel 중부원점TM)라 적재할 때 WGS84로 변환해 저장합니다. 부산 약국 318곳을 두 기관 데이터로 대조해 <b>오차 중앙값 4.2m</b>로 검증했습니다. 구간 매칭 기준은 약국·주차장과 동일합니다(출발/도착점 2km).</p>
+
+<section class="ep" id="baths-courses">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/baths/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">해당 구간 출발/도착점 <b>2km 이내</b>의 목욕탕·찜질방·사우나를 반환합니다. 매칭된 업소가 없으면 빈 배열입니다.</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">✓</td><td>코스-구간 (예: <code>2-2</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 배열</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">name</td><td class="t">string</td><td>사업장명</td></tr>
+    <tr><td class="f">roadAddress</td><td class="t">string</td><td>도로명주소</td></tr>
+    <tr><td class="f">jibunAddress</td><td class="t">string</td><td>지번주소 (없으면 <code>null</code>)</td></tr>
+    <tr><td class="f">tel</td><td class="t">string</td><td>전화번호 (없으면 <code>null</code>)</td></tr>
+    <tr><td class="f">businessType</td><td class="t">string</td><td>업태 — <code>공동탕업</code>·<code>찜질시설서비스영업</code>·<code>한증막업</code>·<code>목욕장업 기타</code> 등</td></tr>
+    <tr><td class="f">sweatRoom</td><td class="t">boolean</td><td><b>찜질시설 보유 여부</b></td></tr>
+    <tr><td class="f">sectionIds</td><td class="t">array(string)</td><td>2km 이내로 매칭된 코스-구간들</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도 (WGS84로 변환된 값)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "name": "해운대온천사우나", "roadAddress": "부산광역시 해운대구 ...",
+      "jibunAddress": "부산광역시 해운대구 ...", "tel": "051-000-0000",
+      "businessType": "공동탕업", "sweatRoom": true,
+      "sectionIds": ["2-1"], "lat": 35.1828, "lng": 129.0705 }
+  ] }</pre>
+  <p class="note">⚠️ <b>영업시간 정보가 없습니다.</b> 인허가 데이터라 영업상태(영업/폐업)만 있고 몇 시에 열고 닫는지는 원본에 없습니다. 화면에서 영업시간을 표시할 수 없으며, <b>방문 전 전화 확인을 안내</b>하는 편이 좋습니다.<br><br>
+  적재 대상은 <b>영업중 업소만</b>입니다(폐업 제외). 부산 640곳이 적재되며 구간당 평균 26곳, 최대 63곳(3-2)입니다.</p>
+  <p class="errors"><b>에러</b> — 없음. 없는 구간을 넣어도 <b>빈 배열</b>입니다</p>
+</section>
+
+<!-- ═══════════ 웰니스 ═══════════ -->
+<h2 class="domain" id="d-wellness">💆 웰니스 (Wellness)</h2>
+<p class="domain-note">한국관광공사 웰니스 관광정보를 <b>실시간 호출</b>합니다. "갈맷길 러닝 후 회복" 컨셉으로 온천·찜질방·스파·힐링 스팟을 안내합니다.</p>
+
+<section class="ep" id="wellness-courses">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/wellness/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">구간 <b>출발·종료 지점 양쪽 기준</b> 반경 내 웰니스 스팟을 더 가까운 쪽 거리순으로 반환합니다. 반경 내 없으면 빈 배열을 반환합니다.</p>
+  <h4 class="sec">요청 Path · Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>위치</th><th>타입</th><th>필수</th><th>기본값</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">path</td><td class="t">string</td><td class="req">✓</td><td>–</td><td>코스-구간 식별자 (예: <code>2-2</code>)</td></tr>
+    <tr><td class="f">radius</td><td class="t">query</td><td class="t">int</td><td class="req">–</td><td class="num">2000</td><td>검색 반경(m)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 배열, 항목 필드</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td>콘텐츠 ID (상세 조회 키)</td></tr>
+    <tr><td class="f">title</td><td class="t">string</td><td>이름</td></tr>
+    <tr><td class="f">address</td><td class="t">string</td><td>주소</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도</td></tr>
+    <tr><td class="f">distanceM</td><td class="t">int</td><td>출발/종료 지점 중 더 가까운 쪽까지의 거리(m)</td></tr>
+    <tr><td class="f">thumbImage</td><td class="t">string</td><td>썸네일 이미지 URL (없으면 <code>null</code>)</td></tr>
+    <tr><td class="f">theme</td><td class="t">string</td><td>웰니스 테마 코드 (예: <code>EX050100</code>)</td></tr>
+    <tr><td class="f">themeName</td><td class="t">string</td><td>테마 한글명 (예: <code>온천/사우나/스파</code>) — 종류 필터에 사용</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "contentId": "126108", "title": "해운대온천센터", "address": "부산광역시 해운대구 중동2로 16",
+      "lat": 35.1634406103, "lng": 129.1645768542, "distanceM": 728,
+      "thumbImage": "http://tong.visitkorea.or.kr/...", "theme": "EX050100", "themeName": "온천/사우나/스파" }
+  ] }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 구간 · <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<section class="ep" id="wellness-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/wellness/{contentId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">콘텐츠 ID로 개요·이용시간·주차·쉬는날 등 상세 정보를 반환합니다 (공통정보+소개정보 병합).</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td class="req">✓</td><td>목록 응답의 <code>contentId</code> (예: <code>126108</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td>콘텐츠 ID</td></tr>
+    <tr><td class="f">title</td><td class="t">string</td><td>이름</td></tr>
+    <tr><td class="f">theme / themeName</td><td class="t">string</td><td>웰니스 테마 코드 / 한글명</td></tr>
+    <tr><td class="f">address</td><td class="t">string</td><td>주소</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도</td></tr>
+    <tr><td class="f">overview</td><td class="t">string</td><td>개요</td></tr>
+    <tr><td class="f">homepage</td><td class="t">string</td><td>홈페이지 (HTML <code>&lt;a&gt;</code> 링크 형태)</td></tr>
+    <tr><td class="f">image</td><td class="t">string</td><td>이미지 URL</td></tr>
+    <tr><td class="f">infocenter</td><td class="t">string</td><td>문의/안내 전화</td></tr>
+    <tr><td class="f">parking</td><td class="t">string</td><td>주차 가능 여부 (예: <code>가능</code>)</td></tr>
+    <tr><td class="f">usetime</td><td class="t">string</td><td>이용시간</td></tr>
+    <tr><td class="f">restdate</td><td class="t">string</td><td>쉬는날</td></tr>
+  </table></div>
+  <p class="note">소개정보(<code>infocenter</code>/<code>parking</code>/<code>usetime</code>/<code>restdate</code>)는 원본에 없으면 <code>null</code>일 수 있습니다.</p>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "contentId": "126108", "title": "해운대온천센터", "theme": "EX050100", "themeName": "온천/사우나/스파",
+    "address": "부산광역시 해운대구 중동2로 16", "lat": 35.1634406103, "lng": 129.1645768542,
+    "overview": "해운대 온천센터는 ...", "homepage": "&lt;a href=\"http://www.haeundaespa.com/\"&gt;...&lt;/a&gt;",
+    "image": "http://tong.visitkorea.or.kr/...", "infocenter": "051-740-7000", "parking": "가능",
+    "usetime": "- 평일 04:00~23:59 ...", "restdate": "매주 수요일" } }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 콘텐츠 · <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<!-- ═══════════ 관광지 ═══════════ -->
+<h2 class="domain" id="d-attraction">🗺 관광지 (Attraction)</h2>
+<p class="domain-note">한국관광공사 국문 관광정보 서비스(관광지, <code>contentTypeId=12</code>)를 <b>실시간 호출</b>합니다 (DB 저장 안 함). 부산 관광지는 <b>140곳</b>입니다(2026-09 기준).<br><br>
+<b>매칭 기준이 다른 도메인과 다릅니다.</b> 약국·주차장·목욕장·맛집은 구간 <b>출발/도착점</b> 기준인데, 관광지는 <b>달리는 길 전체</b>가 기준입니다. 관광지는 러닝 중 지나치는 곳이라 경로 중간에 있는 경우가 대부분이기 때문입니다 — 출발/도착점 기준이면 부산 140곳 중 <b>34%</b>만 걸리고, 경로 기준이면 <b>82%</b>가 걸립니다.</p>
+
+<section class="ep" id="attractions-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/attractions</span><span class="chip pub">공개</span></div>
+  <p class="desc">부산 지역 관광지를 <b>전체</b> 반환합니다. 거리 기준점이 없으므로 <code>distanceM</code>은 <code>null</code>입니다.</p>
+  <h4 class="sec">요청</h4>
+  <p class="note">파라미터 없음</p>
+  <h4 class="sec">응답 data <span class="light">— 배열, 항목 필드</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td>콘텐츠 ID</td></tr>
+    <tr><td class="f">title</td><td class="t">string</td><td>이름</td></tr>
+    <tr><td class="f">address</td><td class="t">string</td><td>주소</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도 (WGS84)</td></tr>
+    <tr><td class="f">distanceM</td><td class="t">int</td><td>코스 경로에서의 최단 거리(m) — <b>전체 조회에서는 <code>null</code></b></td></tr>
+    <tr><td class="f">thumbImage</td><td class="t">string</td><td>썸네일 이미지 URL (없으면 <code>null</code>)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "contentId": "126508", "title": "해운대해수욕장",
+      "address": "부산광역시 해운대구 해운대해변로 264",
+      "lat": 35.1587, "lng": 129.1604,
+      "distanceM": null, "thumbImage": "http://tong.visitkorea.or.kr/..." }
+  ] }</pre>
+  <p class="errors"><b>에러</b> — <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<section class="ep" id="attractions-courses">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/attractions/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">구간의 <b>경로 전체</b>에서 반경 내에 있는 관광지를 <b>가까운 순</b>으로 반환합니다. 반경 내에 없으면 빈 배열입니다.</p>
+  <h4 class="sec">요청 Path · Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>위치</th><th>타입</th><th>필수</th><th>기본값</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">path</td><td class="t">string</td><td class="req">✓</td><td>–</td><td>코스-구간 식별자 (예: <code>2-2</code>)</td></tr>
+    <tr><td class="f">radius</td><td class="t">query</td><td class="t">int</td><td class="req">–</td><td class="num">2000</td><td><b>경로에서의</b> 반경(m)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— GET /attractions와 같은 필드</span></h4>
+  <p class="note"><code>distanceM</code>은 <b>경로에서의 최단 거리</b>입니다. 좌표가 없는 관광지는 거리 판정이 불가능해 목록에서 제외됩니다.</p>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "contentId": "126508", "title": "해운대해수욕장",
+      "address": "부산광역시 해운대구 해운대해변로 264",
+      "lat": 35.1587, "lng": 129.1604,
+      "distanceM": 340, "thumbImage": "http://tong.visitkorea.or.kr/..." }
+  ] }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 구간 · <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<section class="ep" id="attractions-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/attractions/{contentId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">콘텐츠 ID로 상세 정보를 반환합니다. <b>목록에 없는 정보</b>(개요·이용시간·주차·문의처)를 담당하니, 관광지 카드를 눌렀을 때 호출하세요.</p>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td>콘텐츠 ID</td></tr>
+    <tr><td class="f">title</td><td class="t">string</td><td>이름</td></tr>
+    <tr><td class="f">address</td><td class="t">string</td><td>주소</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도</td></tr>
+    <tr><td class="f">overview</td><td class="t">string</td><td>개요</td></tr>
+    <tr><td class="f">homepage</td><td class="t">string</td><td>홈페이지 (HTML <code>&lt;a&gt;</code> 링크 형태)</td></tr>
+    <tr><td class="f">image</td><td class="t">string</td><td>이미지 URL (원본 우선)</td></tr>
+    <tr><td class="f">useTime</td><td class="t">string</td><td>이용시간 (예: <code>상시 개방</code>)</td></tr>
+    <tr><td class="f">restDate</td><td class="t">string</td><td>쉬는날 (예: <code>연중무휴</code>)</td></tr>
+    <tr><td class="f">parking</td><td class="t">string</td><td>주차 (예: <code>가능&lt;br&gt;요금 (무료)</code>)</td></tr>
+    <tr><td class="f">infoCenter</td><td class="t">string</td><td>문의·안내 전화 (예: <code>051-971-9710</code>)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "contentId": "129156", "title": "가덕도 등대",
+    "address": "부산광역시 강서구 외양포로 10",
+    "lat": 35.0006471157, "lng": 128.8295937487,
+    "overview": "조선 말기에 건설된 유인등대 중 하나로서 1909년 12월에 점등을 시작했으며...",
+    "image": "http://tong.visitkorea.or.kr/cms/resource/81/3342781_image2_1.jpg",
+    "useTime": "상시 개방", "restDate": "연중무휴",
+    "parking": "가능&lt;br&gt;요금 (무료)", "infoCenter": "051-971-9710" } }</pre>
+  <p class="note">소개정보가 없는 관광지는 <code>useTime</code>·<code>restDate</code>·<code>parking</code>·<code>infoCenter</code>가 <code>null</code>입니다.</p>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 콘텐츠 · <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<!-- ═══════════ 맛집 ═══════════ -->
+<h2 class="domain" id="d-restaurant">🍽 맛집 (Restaurant)</h2>
+<p class="domain-note">한국관광공사 국문 관광정보 서비스(음식점)를 <b>실시간 호출</b>합니다. "갈맷길 러닝 후 식사" 컨셉.</p>
+
+<section class="ep" id="restaurants-courses">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/restaurants/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">구간 <b>출발·종료 지점 양쪽 기준</b> 반경 내 음식점을 더 가까운 쪽 거리순으로 반환합니다. 반경 내 없으면 빈 배열을 반환합니다.</p>
+  <h4 class="sec">요청 Path · Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>위치</th><th>타입</th><th>필수</th><th>기본값</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">path</td><td class="t">string</td><td class="req">✓</td><td>–</td><td>코스-구간 식별자 (예: <code>2-2</code>)</td></tr>
+    <tr><td class="f">radius</td><td class="t">query</td><td class="t">int</td><td class="req">–</td><td class="num">2000</td><td>검색 반경(m)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 배열, 항목 필드</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td>콘텐츠 ID (상세 조회 키)</td></tr>
+    <tr><td class="f">title</td><td class="t">string</td><td>이름</td></tr>
+    <tr><td class="f">address</td><td class="t">string</td><td>주소</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도</td></tr>
+    <tr><td class="f">distanceM</td><td class="t">int</td><td>출발/종료 지점 중 더 가까운 쪽까지의 거리(m)</td></tr>
+    <tr><td class="f">thumbImage</td><td class="t">string</td><td>썸네일 이미지 URL (없으면 <code>null</code>)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "contentId": "3094599", "title": "동원집", "address": "부산광역시 수영구 ...",
+      "lat": 35.1533937314, "lng": 129.1183616044, "distanceM": 676,
+      "thumbImage": "http://tong.visitkorea.or.kr/cms/resource/97/3094597_image2_1.JPG" }
+  ] }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 구간 · <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<section class="ep" id="restaurants-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/restaurants/{contentId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">콘텐츠 ID로 개요·대표메뉴·영업시간·주차·쉬는날 등 상세 정보를 반환합니다 (공통정보+소개정보 병합).</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td class="req">✓</td><td>목록 응답의 <code>contentId</code> (예: <code>3094599</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">contentId</td><td class="t">string</td><td>콘텐츠 ID</td></tr>
+    <tr><td class="f">title</td><td class="t">string</td><td>이름</td></tr>
+    <tr><td class="f">address</td><td class="t">string</td><td>주소</td></tr>
+    <tr><td class="f">lat / lng</td><td class="t">double</td><td>위도 / 경도</td></tr>
+    <tr><td class="f">overview</td><td class="t">string</td><td>개요</td></tr>
+    <tr><td class="f">homepage</td><td class="t">string</td><td>홈페이지 (HTML <code>&lt;a&gt;</code> 링크 형태)</td></tr>
+    <tr><td class="f">image</td><td class="t">string</td><td>이미지 URL</td></tr>
+    <tr><td class="f">firstMenu</td><td class="t">string</td><td>대표메뉴</td></tr>
+    <tr><td class="f">openTime</td><td class="t">string</td><td>영업시간</td></tr>
+    <tr><td class="f">restDate</td><td class="t">string</td><td>쉬는날</td></tr>
+    <tr><td class="f">parking</td><td class="t">string</td><td>주차 가능 여부</td></tr>
+  </table></div>
+  <p class="note">소개정보(<code>firstMenu</code>/<code>openTime</code>/<code>restDate</code>/<code>parking</code>)는 원본에 없으면 <code>null</code>일 수 있습니다.</p>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "contentId": "3094599", "title": "동원집", "address": "부산광역시 수영구 ...",
+    "lat": 35.1533937314, "lng": 129.1183616044,
+    "overview": "...", "homepage": "&lt;a href=\"...\"&gt;...&lt;/a&gt;",
+    "image": "http://tong.visitkorea.or.kr/cms/resource/97/3094597_image2_1.JPG",
+    "firstMenu": "설렁탕", "openTime": "09:00~21:00", "restDate": "연중무휴", "parking": "가능" } }</pre>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 콘텐츠 · <code>503</code> 공공 API 호출 실패</p>
+</section>
+
+<!-- ═══════════ 날씨 ═══════════ -->
+<h2 class="domain" id="d-weather">🌤 날씨 (Weather)</h2>
+<p class="domain-note">기상청 단기예보 + 에어코리아 미세먼지를 <b>시간당 배치로 DB에 적재</b>하고, 요청 시 DB만 조회합니다 (빠름·외부 장애에 강함). 기준점은 <b>구간 출발점</b>.</p>
+
+<section class="ep" id="weather-courses">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/weather/courses/{sectionId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">구간 출발점 기준 현재 날씨(격자)와 미세먼지(최근접 측정소)를 반환합니다.</p>
+  <h4 class="sec">요청 Path</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">sectionId</td><td class="t">string</td><td class="req">✓</td><td>코스-구간 식별자 (예: <code>2-2</code>)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data — weather 필드</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">temp</td><td class="t">double</td><td>기온(℃)</td></tr>
+    <tr><td class="f">sky</td><td class="t">string</td><td>하늘상태 (<code>맑음</code> | <code>구름많음</code> | <code>흐림</code>)</td></tr>
+    <tr><td class="f">precipitation</td><td class="t">string</td><td>강수형태 (<code>없음</code> | <code>비</code> | <code>비/눈</code> | <code>눈</code> | <code>소나기</code> | <code>빗방울</code> | <code>빗방울눈날림</code> | <code>눈날림</code>)</td></tr>
+    <tr><td class="f">humidity</td><td class="t">int</td><td>습도(%)</td></tr>
+    <tr><td class="f">windSpeed</td><td class="t">double</td><td>풍속(m/s)</td></tr>
+    <tr><td class="f">windBearing</td><td class="t">string</td><td>풍향 (16방위, 예: <code>ENE</code>)</td></tr>
+    <tr><td class="f">rain1h</td><td class="t">double</td><td>1시간 강수량(mm)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data — airQuality 필드</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">station</td><td class="t">string</td><td>최근접 측정소명 (예: <code>우동</code>)</td></tr>
+    <tr><td class="f">pm10</td><td class="t">int</td><td>미세먼지(PM10) 농도(㎍/㎥)</td></tr>
+    <tr><td class="f">pm10Grade</td><td class="t">string</td><td>PM10 등급 (<code>좋음</code> | <code>보통</code> | <code>나쁨</code> | <code>매우나쁨</code>)</td></tr>
+    <tr><td class="f">pm25</td><td class="t">int</td><td>초미세먼지(PM2.5) 농도(㎍/㎥)</td></tr>
+    <tr><td class="f">pm25Grade</td><td class="t">string</td><td>PM2.5 등급 (등급 체계 동일)</td></tr>
+    <tr><td class="f">khai</td><td class="t">int</td><td>통합대기환경지수</td></tr>
+    <tr><td class="f">khaiGrade</td><td class="t">string</td><td>통합대기 등급 (등급 체계 동일)</td></tr>
+    <tr><td class="f">measuredAt</td><td class="t">string</td><td>측정시각 (예: <code>2026-06-30 11:00</code>)</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "weather": { "temp": 23.9, "sky": "구름많음", "precipitation": "없음",
+                 "humidity": 79, "windSpeed": 3.6, "windBearing": "ENE", "rain1h": 0.0 },
+    "airQuality": { "station": "우동", "pm10": 20, "pm10Grade": "좋음", "pm25": 10, "pm25Grade": "좋음",
+                    "khai": 61, "khaiGrade": "보통", "measuredAt": "2026-06-30 11:00" } } }</pre>
+  <p class="note">해당 격자/측정소 데이터가 없으면 <code>weather</code>/<code>airQuality</code>가 <code>null</code>일 수 있습니다.</p>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 구간</p>
+</section>
+
+<!-- ═══════════ 공지·이벤트 ═══════════ -->
+<h2 class="domain" id="d-notice">📢 공지·이벤트 (Notice)</h2>
+
+<div class="callout"><b>하나의 게시물 테이블을 <code>type</code>으로 구분</b>합니다 — 공지(<code>NOTICE</code>)와 이벤트(<code>EVENT</code>)는 필드가 거의 같아 앱에서도 같은 목록/상세 화면을 재사용할 수 있습니다. 이벤트만 기간(<code>startAt</code>·<code>endAt</code>)과 대표 이미지(<code>imageUrl</code>)를 갖고, 공지는 보통 <code>null</code>입니다.</div>
+
+<h4 class="sec">게시물 요약 객체 <span class="light">— 목록 응답</span></h4>
+<div class="tblwrap"><table>
+  <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+  <tr><td class="f">noticeId</td><td class="t">long</td><td>게시물 ID</td></tr>
+  <tr><td class="f">type</td><td class="t">string</td><td>분류 (<code>NOTICE</code> | <code>EVENT</code>)</td></tr>
+  <tr><td class="f">title</td><td class="t">string</td><td>제목</td></tr>
+  <tr><td class="f">imageUrl</td><td class="t">string</td><td>대표 이미지 URL (없으면 <code>null</code>)</td></tr>
+  <tr><td class="f">startAt</td><td class="t">date</td><td>이벤트 시작일 <code>yyyy-MM-dd</code> (공지면 <code>null</code>)</td></tr>
+  <tr><td class="f">endAt</td><td class="t">date</td><td>이벤트 종료일 <code>yyyy-MM-dd</code> (공지면 <code>null</code>)</td></tr>
+  <tr><td class="f">createdAt</td><td class="t">datetime</td><td>등록 일시</td></tr>
+</table></div>
+<p class="note"><b>게시물 상세 객체</b> — 위 요약 객체 + <code>content</code>(string, 본문).</p>
+
+<section class="ep" id="notices-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/notices</span><span class="chip pub">공개</span></div>
+  <p class="desc">공지·이벤트를 최신순으로 반환합니다 (본문 제외).</p>
+  <h4 class="sec">요청 Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">type</td><td class="t">string</td><td class="req">–</td><td><code>NOTICE</code> | <code>EVENT</code>. 미지정 시 둘 다 반환</td></tr>
+    <tr><td class="f">limit</td><td class="t">int</td><td class="req">–</td><td>최신 n건만 반환 (1 이상). 미지정 시 전체 — <b>홈 화면에 6개만 노출할 때 <code>?limit=6</code></b></td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 게시물 요약 객체 배열 (없으면 [])</span></h4>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "noticeId": 2, "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
+      "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
+      "startAt": "2026-08-01", "endAt": "2026-08-31",
+      "createdAt": "2026-08-03T10:00:00" },
+    { "noticeId": 1, "type": "NOTICE", "title": "포포런 v1.1 업데이트 안내",
+      "imageUrl": null, "startAt": null, "endAt": null,
+      "createdAt": "2026-08-01T09:00:00" }
+  ] }</pre>
+</section>
+
+<section class="ep" id="notices-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/notices/{noticeId}</span><span class="chip pub">공개</span></div>
+  <p class="desc">본문을 포함한 게시물 상세를 반환합니다.</p>
+  <h4 class="sec">응답 data <span class="light">— 게시물 상세 객체</span></h4>
+  <pre>{ "success": true, "message": "ok",
+  "data": { "noticeId": 2, "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
+            "content": "8월 한 달간 갈맷길 3구간을 완주하면...",
+            "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
+            "startAt": "2026-08-01", "endAt": "2026-08-31",
+            "createdAt": "2026-08-03T10:00:00" } }</pre>
+  <div class="callout"><b>⚠️ <code>content</code>는 HTML입니다.</b> 백오피스 에디터에서 작성되며 굵게(<code>&lt;b&gt;</code>)·목록(<code>&lt;ul&gt;&lt;li&gt;</code>)·링크(<code>&lt;a&gt;</code>)·본문 이미지(<code>&lt;img&gt;</code>)가 들어갈 수 있습니다. 서버가 저장 시 <b>화이트리스트로 필터링</b>(script·이벤트 핸들러 제거)하므로 그대로 렌더해도 안전합니다.<br><br><b>앱은 아래 뷰 페이지를 WebView로 열면 됩니다</b> — 렌더링을 직접 구현할 필요가 없습니다.<br><code>https://popo-run.ddns.net/notice/?id={noticeId}</code><br><br>제목·기간·대표 이미지·본문이 모두 그려진 페이지이고 다크모드도 기기 설정을 따릅니다. <code>content</code>를 직접 렌더하시려면 HTML을 해석할 수 있어야 합니다(평문으로 넣으면 태그가 그대로 보입니다).</div>
+  <p class="errors"><b>에러</b> — <code>404</code> 없는 게시물</p>
+</section>
+
+<!-- ═══════════ 백오피스 ═══════════ -->
+<h2 class="domain" id="d-notification">🔔 알림 (Notification)</h2>
+<p class="note">공지·이벤트 등록, 회원가입 완료, 스탬프 획득 같은 <b>시스템 알림</b>입니다. 러닝 중 알림(코스 이탈·1km 남음 등)은 앱이 직접 띄우므로 여기 포함되지 않습니다.</p>
+
+<div class="callout"><b>알림 객체</b><br>
+<code>notificationId</code> 알림 ID (읽음 처리·커서에 사용) · <code>type</code> <code>NOTICE</code>|<code>EVENT</code>|<code>STAMP</code>|<code>SIGNUP</code> · <code>title</code> 제목 · <code>body</code> 본문 요약(없으면 null) · <code>targetId</code> 공지·이벤트면 <code>noticeId</code>(탭 시 상세로 이동), 개인 알림이면 null · <code>read</code> 읽음 여부 · <code>createdAt</code> 생성 시각<br><br>
+<b>알림이 만들어지는 시점</b><br>
+· 공지·이벤트를 <b>등록할 때</b> 그 시점의 전 회원에게 1건씩. 수정해도 다시 만들지 않고, 게시물을 삭제하면 그 알림도 함께 지웁니다.<br>
+· <b>가입 완료 시</b> 본인에게 1건.<br>
+· 이후 가입자는 <b>과거 공지의 알림을 받지 않습니다</b> (가입하자마자 수십 건이 쌓이는 것을 막기 위함).<br>
+· 탈퇴하면 알림도 함께 삭제됩니다.<br><br>
+<b>폰 푸시</b> — 위 인앱 알림 중 <b>이벤트 게시</b>만 폰 푸시로도 나갑니다(카카오 푸시 경유). 대상은 <b><code>PUT /users/me/device</code>로 토큰을 등록한 모든 회원</b>(수신 거부는 기기 OS 알림 설정에서). 나머지 알림은 인앱 알림함으로만 제공됩니다.</div>
+
+<section class="ep" id="notifications-unread">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/notifications/unread</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">읽지 않은 알림을 최신순으로 <b>전부</b> 반환합니다 (페이징 없음).</p>
+  <div class="callout"><b>홈 상단 알림 아이콘의 빨간 표시는 이 응답이 비었는지로 판단</b>하면 됩니다. 별도 개수 API는 없습니다.</div>
+  <h4 class="sec">응답 data <span class="light">— 알림 객체 배열 (없으면 [])</span></h4>
+  <pre>{ "success": true, "message": "ok",
+  "data": [
+    { "notificationId": 12, "type": "NOTICE", "title": "새 공지가 등록되었습니다",
+      "body": "9월 이벤트 안내", "targetId": 3, "read": false,
+      "createdAt": "2026-08-27T14:22:10" },
+    { "notificationId": 1, "type": "SIGNUP", "title": "포포런 가입을 환영합니다",
+      "body": "포포러너님, 부산 갈맷길을 함께 달려요!", "targetId": null, "read": false,
+      "createdAt": "2026-08-20T09:10:00" }
+  ] }</pre>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증</p>
+</section>
+
+<section class="ep" id="notifications-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/notifications</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">읽음 여부와 무관하게 <b>전체 알림</b>을 최신순으로 반환합니다. 무한 스크롤용.</p>
+  <h4 class="sec">요청 Query</h4>
+  <div class="tblwrap"><table>
+    <tr><th>파라미터</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">cursor</td><td class="t">int</td><td class="req">–</td><td>직전 응답의 <code>nextCursor</code>. <b>첫 호출에는 넣지 않습니다</b></td></tr>
+    <tr><td class="f">size</td><td class="t">int</td><td class="req">–</td><td>한 번에 가져올 개수 (기본 20)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    <tr><td class="f">notifications</td><td class="t">array</td><td>알림 객체 배열 (최신순)</td></tr>
+    <tr><td class="f">nextCursor</td><td class="t">int</td><td>다음 요청에 넘길 커서. 더 없으면 null</td></tr>
+    <tr><td class="f">hasNext</td><td class="t">boolean</td><td>더 불러올 알림이 있는지</td></tr>
+  </table></div>
+  <pre>{ "success": true, "message": "ok",
+  "data": {
+    "notifications": [ { "notificationId": 12, "type": "NOTICE", "title": "새 공지가 등록되었습니다",
+                         "body": "9월 이벤트 안내", "targetId": 3, "read": true,
+                         "createdAt": "2026-08-27T14:22:10" } ],
+    "nextCursor": 8,
+    "hasNext": true } }</pre>
+  <div class="callout"><b>왜 페이지 번호가 아니라 커서인가</b> — 스크롤 도중 새 알림이 들어와도 목록이 밀리지 않습니다. 첫 호출은 <code>cursor</code> 없이, 이후에는 직전 응답의 <code>nextCursor</code>를 그대로 넘기면 됩니다. <code>hasNext</code>가 false면 마지막입니다.</div>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증</p>
+</section>
+
+<section class="ep" id="notifications-read">
+  <div class="ep-head"><span class="m patch">PATCH</span><span class="path">/notifications/{notificationId}/read</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">알림 하나를 읽음 처리합니다. <b>알림을 눌러 상세로 들어갈 때</b> 호출하세요.</p>
+  <h4 class="sec">요청</h4>
+  <p class="note">본문 없음.</p>
+  <h4 class="sec">응답 data</h4>
+  <pre>{ "success": true, "message": "ok", "data": null }</pre>
+  <p class="note">이미 읽은 알림을 다시 호출해도 성공하며 <b>최초 읽은 시각이 유지</b>됩니다. 알림이 삭제되지는 않아 <code>GET /notifications</code>에는 계속 나오고, <code>GET /notifications/unread</code>에서만 빠집니다.</p>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>404</code> 없는 알림 · <b>남의 알림</b></p>
+</section>
+
+<section class="ep" id="notifications-read-all">
+  <div class="ep-head"><span class="m patch">PATCH</span><span class="path">/notifications/read-all</span><span class="chip jwt">JWT</span></div>
+  <p class="desc">읽지 않은 알림을 <b>모두</b> 읽음 처리합니다. "모두 읽음" 버튼용.</p>
+  <h4 class="sec">요청</h4>
+  <p class="note">본문 없음 (토큰으로 본인 식별).</p>
+  <h4 class="sec">응답 data</h4>
+  <pre>{ "success": true, "message": "ok", "data": null }</pre>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증</p>
+</section>
+
+<h2 class="domain" id="d-admin">🛠 백오피스 (Admin)</h2>
+
+<div class="callout"><b>모든 백오피스 API는 ADMIN 권한이 필요합니다.</b> 일반 회원 토큰이면 <code>403</code>, 토큰이 없으면 <code>401</code>입니다. 관리자 지정 방법은 위 상단 "ADMIN 권한" 안내를 참고하세요.</div>
+
+<section class="ep" id="admin-notices-list">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/admin/notices</span><span class="chip admin">ADMIN</span></div>
+  <p class="desc">전체 목록을 최신순으로 반환합니다. <code>type</code> 필터는 <code>GET /notices</code>와 동일합니다.</p>
+  <h4 class="sec">응답 data <span class="light">— 게시물 요약 객체 배열</span></h4>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>403</code> 권한 없음</p>
+</section>
+
+<section class="ep" id="admin-notices-detail">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/admin/notices/{noticeId}</span><span class="chip admin">ADMIN</span></div>
+  <p class="desc">상세를 반환합니다 (수정 화면의 초기값 조회용).</p>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>403</code> 권한 없음 · <code>404</code> 없는 게시물</p>
+</section>
+
+<section class="ep" id="admin-notices-create">
+  <div class="ep-head"><span class="m post">POST</span><span class="path">/admin/notices</span><span class="chip admin">ADMIN</span></div>
+  <p class="desc">공지·이벤트를 등록합니다.</p>
+  <h4 class="sec">요청 Body</h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">type</td><td class="t">string</td><td class="req">✓</td><td><code>NOTICE</code> | <code>EVENT</code></td></tr>
+    <tr><td class="f">title</td><td class="t">string</td><td class="req">✓</td><td>제목 (최대 200자)</td></tr>
+    <tr><td class="f">content</td><td class="t">string</td><td class="req">✓</td><td>본문</td></tr>
+    <tr><td class="f">imageUrl</td><td class="t">string</td><td class="req">–</td><td>대표 이미지 URL (주로 이벤트용). <code>POST /admin/notices/image</code>로 업로드해 받은 값</td></tr>
+    <tr><td class="f">startAt</td><td class="t">date</td><td class="req">–</td><td>이벤트 시작일 (<code>yyyy-MM-dd</code>)</td></tr>
+    <tr><td class="f">endAt</td><td class="t">date</td><td class="req">–</td><td>이벤트 종료일 (<code>yyyy-MM-dd</code>)</td></tr>
+  </table></div>
+  <pre>{ "type": "EVENT", "title": "여름 갈맷길 스탬프 이벤트",
+  "content": "8월 한 달간 갈맷길 3구간을 완주하면...",
+  "imageUrl": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/event.jpg",
+  "startAt": "2026-08-01", "endAt": "2026-08-31" }</pre>
+  <h4 class="sec">응답 data <span class="light">— 등록된 게시물 상세 객체</span></h4>
+  <p class="errors"><b>에러</b> — <code>400</code> 필수값 누락·제목 길이 초과 · <code>401</code> 미인증 · <code>403</code> 권한 없음</p>
+</section>
+
+<section class="ep" id="admin-notices-image">
+  <div class="ep-head"><span class="m post">POST</span><span class="path">/admin/notices/image</span><span class="chip admin">ADMIN</span></div>
+  <p class="desc">대표 이미지를 S3에 업로드하고 <b>URL만 반환</b>합니다. 반환값을 등록·수정 요청의 <code>imageUrl</code>에 넣어 사용합니다.</p>
+  <h4 class="sec">요청 <span class="light">— multipart/form-data</span></h4>
+  <div class="tblwrap"><table>
+    <tr><th>필드</th><th>타입</th><th>필수</th><th>설명</th></tr>
+    <tr><td class="f">image</td><td class="t">file</td><td class="req">✓</td><td>이미지 파일 (jpg · png · webp, 최대 5MB)</td></tr>
+  </table></div>
+  <h4 class="sec">응답 data <span class="light">— 업로드된 이미지 URL 문자열</span></h4>
+  <pre>{ "success": true, "message": "ok",
+  "data": "https://runimages.s3.ap-northeast-2.amazonaws.com/notice/uuid.jpg" }</pre>
+  <p class="note">게시물 저장과 <b>분리돼 있어</b> 작성 중에도 올릴 수 있습니다. 업로드만 하고 저장하지 않으면 S3에 파일만 남습니다(고아 객체). 게시물 삭제 시 이미지는 함께 삭제되지 않습니다 — 같은 URL을 다른 게시물이 참조할 수 있어 자동 삭제하지 않습니다.</p>
+  <p class="errors"><b>에러</b> — <code>400</code> 지원하지 않는 형식 · 5MB 초과 · 빈 파일 · <code>401</code> 미인증 · <code>403</code> 권한 없음 · <code>503</code> S3 업로드 실패</p>
+</section>
+
+<section class="ep" id="admin-notices-update">
+  <div class="ep-head"><span class="m patch">PATCH</span><span class="path">/admin/notices/{noticeId}</span><span class="chip admin">ADMIN</span></div>
+  <p class="desc"><b>보낸 필드만 갱신</b>합니다 (null·빈 문자열은 무시). 수정 시 알림은 다시 보내지 않습니다.</p>
+  <h4 class="sec">요청 Body <span class="light">— 모든 필드 선택, 의미는 POST와 동일</span></h4>
+  <pre>{ "title": "여름 갈맷길 스탬프 이벤트 (연장)", "endAt": "2026-09-15" }</pre>
+  <h4 class="sec">응답 data <span class="light">— 수정 후 게시물 상세 객체</span></h4>
+  <p class="errors"><b>에러</b> — <code>400</code> 제목 길이 초과 · <code>401</code> 미인증 · <code>403</code> 권한 없음 · <code>404</code> 없는 게시물</p>
+</section>
+
+<section class="ep" id="admin-notices-delete">
+  <div class="ep-head"><span class="m del">DELETE</span><span class="path">/admin/notices/{noticeId}</span><span class="chip admin">ADMIN</span></div>
+  <p class="desc">게시물을 완전히 삭제합니다 (복구 불가). 이 게시물로 발송된 알림도 함께 지웁니다.</p>
+  <h4 class="sec">응답 data</h4>
+  <p class="note"><code>null</code> — 성공 여부만 반환합니다.</p>
+  <p class="errors"><b>에러</b> — <code>401</code> 미인증 · <code>403</code> 권한 없음 · <code>404</code> 없는 게시물</p>
+</section>
+
+<!-- ═══════════ 공통 ═══════════ -->
+<h2 class="domain" id="d-common">⚙️ 공통 (Common)</h2>
+
+<section class="ep" id="health">
+  <div class="ep-head"><span class="m get">GET</span><span class="path">/health</span><span class="chip pub">공개</span></div>
+  <p class="desc">서버 상태 체크. <code>data</code>는 항상 <code>null</code>입니다.</p>
+  <pre>{ "success": true, "message": "ok", "data": null }</pre>
+</section>
+
+<section class="ep" id="common-response">
+  <div class="ep-head"><span class="path" style="font-family:inherit;font-weight:700">공통 응답 형식 · 에러 코드</span></div>
+  <p class="desc">모든 API 응답은 아래 래퍼로 감싸져 옵니다. <code>success</code>로 성공/실패를 분기하고, 실패 시 <code>message</code>를 사용자 안내에 활용하세요.</p>
+  <pre>// 성공
+{ "success": true, "message": "ok", "data": { ... } }
+
+// 실패
+{ "success": false, "message": "에러 사유", "data": null }</pre>
+  <h4 class="sec">에러 코드</h4>
+  <div class="tblwrap"><table>
+    <tr><th>HTTP</th><th>message</th><th>발생 상황</th></tr>
+    <tr><td class="num">400</td><td>잘못된 입력입니다. / (필드 메시지)</td><td>유효성 검증 실패, 잘못된 본문</td></tr>
+    <tr><td class="num">401</td><td>인증이 필요합니다.</td><td>토큰 없음/만료/위조</td></tr>
+    <tr><td class="num">401</td><td>유효하지 않은 카카오 토큰입니다.</td><td>카카오 토큰 검증 실패</td></tr>
+    <tr><td class="num">400</td><td>필수 약관에 동의해야 가입할 수 있습니다.</td><td>신규 가입인데 <code>consents</code> 누락</td></tr>
+    <tr><td class="num">403</td><td>권한이 없습니다.</td><td>권한 부족 (ADMIN 전용 API를 일반 회원이 호출)</td></tr>
+    <tr><td class="num">404</td><td>리소스를 찾을 수 없습니다.</td><td>대상 없음</td></tr>
+    <tr><td class="num">409</td><td>이미 사용 중인 닉네임입니다.</td><td><code>PATCH /users/me</code>로 남이 쓰는 닉네임 저장 시도</td></tr>
+    <tr><td class="num">500</td><td>서버 오류가 발생했습니다.</td><td>내부 오류</td></tr>
+    <tr><td class="num">503</td><td>외부 데이터를 불러올 수 없습니다. 잠시 후 다시 시도해주세요.</td><td>공공 API 호출 실패/타임아웃</td></tr>
+  </table></div>
+  <h4 class="sec">필드 표 보는 법</h4>
+  <p class="note"><code>필수</code> 열: ✓=필수, –=선택. 타입은 JSON 기준(string/int/double/boolean/object/array). 좌표는 모두 위도(<code>lat</code>)·경도(<code>lng</code>) double입니다.</p>
+  <h4 class="sec">추가 예정 (Phase 5)</h4>
+  <div class="tblwrap"><table>
+    <tr><th>도메인</th><th>예정 API</th></tr>
+    <tr><td>🏃 러닝 (Running)</td><td>러닝 기록 저장/조회</td></tr>
+    <tr><td>🏆 랭킹 (Rank)</td><td>순위</td></tr>
+    <tr><td>🗺️ 관광 (Tour)</td><td>명소·혼잡도</td></tr>
+  </table></div>
+</section>
+
+<footer class="doc-foot">
+  Popo-Run 백엔드 API 명세 · 2026-07-13 기준 (원본: <code>docs/API_SPEC.md</code>) · 문의: 백엔드 김진성
+</footer>
+
+</div>
+</main>
+</div>
+
+<script>
+  // 사이드바 경로 필터
+  var filter = document.getElementById('filter');
+  var items = Array.prototype.slice.call(document.querySelectorAll('.nav-item'));
+  var groups = Array.prototype.slice.call(document.querySelectorAll('.nav-group'));
+  filter.addEventListener('input', function () {
+    var q = filter.value.trim().toLowerCase();
+    items.forEach(function (a) {
+      var hit = !q || a.textContent.toLowerCase().indexOf(q) !== -1;
+      a.style.display = hit ? '' : 'none';
+    });
+    groups.forEach(function (g) {
+      var visible = g.querySelectorAll('.nav-item:not([style*="none"])').length > 0;
+      g.style.display = visible ? '' : 'none';
+    });
+  });
+
+  // 스크롤 위치에 따라 현재 항목 하이라이트
+  var eps = Array.prototype.slice.call(document.querySelectorAll('section.ep[id]'));
+  var byId = {};
+  items.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting && byId[e.target.id]) {
+          items.forEach(function (a) { a.classList.remove('active'); });
+          byId[e.target.id].classList.add('active');
+        }
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    eps.forEach(function (s) { io.observe(s); });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+# application-prod.yml 예시 — 값은 비워 둔 키 목록만 담는다.
+#
+# 실제 파일(application-prod.yml / application-local.yml)은 gitignore 대상이라
+# 저장소로 전파되지 않는다. 그래서 한쪽 PC에서 새 외부 API를 붙이면
+# 다른 PC의 yml에는 그 키가 없고, 그대로 빌드·배포하면 운영이 죽는다.
+#   - 2026-08-27 kakao 블록 누락 → 탈퇴 시 카카오 unlink가 조용히 실패
+#   - 2026-09-01 nmc 블록 누락 → 기동 실패, 운영 장애
+#
+# ⚠️ 설정 키를 추가·삭제하면 이 파일도 같은 커밋에서 갱신할 것.
+#    값은 절대 넣지 않는다 (키 이름만).
+
+spring:
+  config:
+    activate:
+      on-profile:
+
+  datasource:
+    url:
+    username:
+    password:
+    driver-class-name:
+
+  jpa:
+    hibernate:
+      ddl-auto:            # validate 권장 (스키마 변경은 수동 DDL). update는 매 기동 diff/DDL로 느림
+    show-sql:
+
+logging:
+  level:
+    com.poporun:
+
+jwt:
+  secret:
+  expiration:
+
+galmaetgil:
+  base-url:
+  service-key:
+
+# 백오피스 웹 로그인 (카카오 인가 코드 방식)
+# rest-api-key: 카카오 개발자 콘솔 -> 앱 키 -> REST API 키를 여기에 입력
+kakao:
+  rest-api-key:
+  client-secret:
+  redirect-uri:
+  # withdraw-redirect-uri: 회원 탈퇴 페이지용 redirect_uri. 카카오 콘솔에 등록된 값과 정확히 같아야 한다.
+  withdraw-redirect-uri:
+  # admin-key: 카카오 개발자 콘솔 -> 앱 키 -> Admin 키. 회원 탈퇴 시 연결 끊기에 사용.
+  admin-key:
+  # push-return-url: 카카오 푸시 발송 실패 콜백을 받을 공개 URL (예: https://<도메인>/push/kakao/feedback). 비우면 콜백 미요청.
+  push-return-url:
+  # push-apns-env: iOS APNs 환경. 개발 빌드면 sandbox, 릴리스 빌드면 production(생략 시 기본값 production).
+  push-apns-env:
+
+# nmc(약국): base-url은 커밋되는 application.yml에 있고 인증키는 galmaetgil.service-key를
+# 재사용하므로, 이 파일에 따로 넣을 키가 없다. (2026-09-02 이후)

@@ -1,8 +1,12 @@
 spring:
   application:
-    name: boogi-run
+    name: popo-run
   profiles:
     active: local
+  servlet:
+    multipart:
+      max-file-size: 5MB     # 프로필 이미지 업로드 제한
+      max-request-size: 6MB
 
 server:
   port: 8080
@@ -25,3 +29,34 @@ parking:
 # 한국관광공사 웰니스 관광정보 서비스 (실시간 호출, 인증키는 galmaetgil.service-key 재사용)
 wellness:
   base-url: http://apis.data.go.kr/B551011/WellnessTursmService
+
+# 한국관광공사 국문 관광정보 서비스 - 음식점(contentTypeId=39) (실시간 호출, 인증키는 galmaetgil.service-key 재사용)
+restaurant:
+  base-url: http://apis.data.go.kr/B551011/KorService2
+
+# 관광지 — 맛집과 같은 KorService2 (contentTypeId만 다름). 인증키도 galmaetgil.service-key 재사용
+attraction:
+  base-url: http://apis.data.go.kr/B551011/KorService2
+
+# 기상청 단기예보 (인증키는 galmaetgil.service-key 재사용)
+kma:
+  base-url: http://apis.data.go.kr/1360000/VilageFcstInfoService_2.0
+
+# 에어코리아 대기오염정보/측정소정보 (인증키는 galmaetgil.service-key 재사용)
+airkorea:
+  air-base-url: http://apis.data.go.kr/B552584/ArpltnInforInqireSvc
+  station-base-url: http://apis.data.go.kr/B552584/MsrstnInfoInqireSvc
+
+# 프로필 이미지 저장용 S3 (자격증명은 AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY 환경변수로 주입)
+aws:
+  region: ap-northeast-2
+  s3:
+    bucket: runimages
+
+# 행정안전부 생활_목욕장업 (부산 목욕탕·찜질방 적재, 인증키는 galmaetgil.service-key 재사용)
+bath:
+  base-url: https://apis.data.go.kr/1741000/public_baths
+
+# 국립중앙의료원 전국 약국정보 조회서비스 (부산 약국 적재, 인증키는 galmaetgil.service-key 재사용)
+nmc:
+  base-url: https://apis.data.go.kr/B552657/ErmctInsttInfoInqireService

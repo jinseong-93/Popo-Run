@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>약관 및 개인정보 처리방침 | 포포런</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1a1a1a;
+    --muted: #8a8f98;
+    --line: #ececef;
+    --accent: #2f6bff;
+    --card: #fafafb;
+    --chip: #f0f2f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16171a;
+      --fg: #eaeaec;
+      --muted: #8f949c;
+      --line: #2a2c31;
+      --accent: #6f9bff;
+      --card: #1d1f23;
+      --chip: #23262b;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
+                 "Noto Sans KR", system-ui, sans-serif;
+    line-height: 1.75;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 28px 20px calc(56px + env(safe-area-inset-bottom));
+  }
+  h1 { font-size: 20px; margin: 0 0 20px; word-break: keep-all; }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    padding: 10px 0;
+    z-index: 5;
+  }
+  .tab {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--chip);
+    color: var(--fg);
+    font: inherit;
+    font-size: 13.5px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    word-break: keep-all;
+  }
+  .tab[aria-selected="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  article { display: none; }
+  article.active { display: block; }
+  article h2 { font-size: 18px; margin: 0 0 20px; word-break: keep-all; }
+  article h3 {
+    font-size: 15px;
+    margin: 26px 0 8px;
+    word-break: keep-all;
+  }
+  article p, article li {
+    font-size: 14.5px;
+    word-break: keep-all;
+    margin: 8px 0;
+  }
+  article ul { padding-left: 20px; margin: 8px 0; }
+  article .note {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  footer {
+    margin-top: 40px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>포포런 약관 및 개인정보 처리방침</h1>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-doc="privacy">개인정보 처리방침</button>
+    <button class="tab" role="tab" data-doc="location">위치정보 이용약관</button>
+    <button class="tab" role="tab" data-doc="terms">서비스 이용약관</button>
+  </div>
+
+  <!-- ═══════════ 개인정보 처리방침 ═══════════ -->
+  <article id="privacy">
+    <h2>개인정보 처리방침</h2>
+
+    <h3>제1조 개인정보의 수집 및 이용 목적</h3>
+    <p>운영자는 다음 목적을 위해 개인정보를 처리합니다.</p>
+    <ul>
+      <li>회원 가입, 본인 확인 및 계정 관리(카카오 로그인 연동)</li>
+      <li>러닝 기록 저장, 코스 안내 및 활동 통계 제공</li>
+      <li>위치 기반 주변 편의시설·경로 안내</li>
+      <li>공지·알림 발송 및 서비스 운영</li>
+      <li>문의 대응, 오류 개선 및 부정 이용 방지</li>
+    </ul>
+
+    <h3>제2조 수집하는 개인정보 항목</h3>
+    <ul>
+      <li><b>필수 항목</b>: 카카오 로그인 식별값, 닉네임</li>
+      <li><b>서비스 이용 정보</b>: 러닝 거리, 시간, 페이스, 이동 경로, 케이던스(측정 시), 기기 OS 정보, 앱 이용 기록</li>
+      <li><b>선택 항목</b>: 이름, 이메일, 프로필 이미지(이용자가 직접 입력·등록하는 경우)</li>
+      <li><b>위치 서비스 이용 시</b>: 현재 위치, 이동 경로 및 위치정보 이용 기록</li>
+    </ul>
+
+    <h3>제3조 개인정보의 보유 및 이용 기간</h3>
+    <p>개인정보는 회원 탈퇴 또는 이용 목적 달성 시 지체 없이 파기합니다. 다만 관계 법령에 따라 보존할 필요가 있는 경우 해당 기간 동안 분리 보관할 수 있습니다.</p>
+
+    <h3>제4조 개인정보의 제3자 제공</h3>
+    <p>운영자는 원칙적으로 이용자의 개인정보를 외부에 제공하지 않습니다. 이용자가 사전에 동의했거나 법령에 특별한 규정이 있는 경우에만 필요한 범위에서 제공합니다.</p>
+
+    <h3>제5조 개인정보 처리의 위탁</h3>
+    <p>서비스 운영을 위해 클라우드 호스팅, 지도·날씨 API, 카카오 로그인 등 외부 서비스를 이용할 수 있습니다. 위탁·이용하는 서비스가 변경되는 경우 본 방침을 통해 안내합니다.</p>
+
+    <h3>제6조 개인정보의 파기</h3>
+    <p>보유기간이 종료된 정보는 복구할 수 없는 방법으로 삭제합니다. 전자 파일은 복원이 불가능하도록 안전하게 삭제합니다.</p>
+
+    <h3>제7조 이용자의 권리</h3>
+    <p>이용자는 언제든지 개인정보의 열람, 정정, 삭제, 처리정지 및 동의 철회를 요청할 수 있습니다. 계정 탈퇴는 앱 내 설정에서 신청할 수 있습니다.</p>
+
+    <h3>제8조 안전성 확보 조치</h3>
+    <p>운영자는 접근권한 관리, 전송구간 암호화(HTTPS), 접속기록 관리 등 개인정보 보호를 위한 기술적·관리적 조치를 시행합니다.</p>
+
+    <h3>제9조 개인정보 보호 책임</h3>
+    <p>본 서비스는 개인이 운영합니다. 개인정보 처리에 관한 문의·열람·삭제·동의 철회 요청은 아래 이메일로 요청할 수 있습니다.</p>
+    <ul><li>이메일: <a href="mailto:sudo9100@gmail.com">sudo9100@gmail.com</a></li></ul>
+
+    <h3>제10조 방침의 변경</h3>
+    <p>본 방침이 변경되는 경우 시행일 최소 7일 전 앱 내 공지사항으로 안내합니다. 이용자에게 불리한 중요한 변경은 최소 30일 전에 안내합니다.</p>
+  </article>
+
+  <!-- ═══════════ 위치정보 이용약관 ═══════════ -->
+  <article id="location">
+    <h2>위치정보 이용약관</h2>
+
+    <h3>제1조 목적</h3>
+    <p>본 약관은 포포런이 제공하는 위치기반서비스와 관련하여 운영자와 이용자의 권리·의무 및 책임사항을 정함을 목적으로 합니다.</p>
+
+    <h3>제2조 위치기반서비스의 내용</h3>
+    <p>운영자는 이용자의 위치정보를 활용해 다음 서비스를 제공합니다.</p>
+    <ul>
+      <li>실시간 러닝 위치 및 이동 경로 표시</li>
+      <li>거리, 시간, 페이스 등 러닝 기록 산출</li>
+      <li>러닝 중 다른 앱 사용 또는 화면 종료 시에도 이동 경로·거리 기록(백그라운드 위치 수집)</li>
+      <li>러닝 코스 지도 안내 및 코스 이탈 알림</li>
+      <li>주변 화장실, 웰니스 시설, 음식점 안내</li>
+      <li>지도 핀 상세정보 및 길찾기 연결</li>
+    </ul>
+
+    <h3>제3조 위치정보의 수집 방법</h3>
+    <p>① 운영자는 스마트폰의 GPS, Wi-Fi, 이동통신망 및 운영체제의 위치 서비스를 통해 위치정보를 수집합니다. 기기 설정이나 주변 환경에 따라 위치 정확도가 달라질 수 있습니다.</p>
+    <p>② 러닝 기록 기능 이용 시, 이용자가 러닝을 시작한 후 종료하기 전까지는 앱이 화면에 표시되지 않거나 다른 앱을 사용하는 경우(백그라운드 상태)에도 GPS 위치정보를 수집할 수 있습니다.</p>
+    <p>③ 백그라운드 위치 수집은 러닝 기록 목적으로만 이용되며, 러닝 종료 시 즉시 중지됩니다. iOS에서는 위치 수집 중 상태 표시(파란색 표시줄 등)가 나타날 수 있고, Android에서는 러닝 기록 중 알림이 표시될 수 있습니다.</p>
+    <p>④ 지도에서 현재 위치 확인, 주변 시설 안내 등 일반 기능은 앱 사용 중(포그라운드)에만 위치정보를 수집합니다.</p>
+
+    <h3>제4조 개인위치정보의 이용 및 보유</h3>
+    <p>개인위치정보는 서비스 제공에 필요한 동안 이용하며, 목적 달성 후 지체 없이 파기합니다. 러닝 중 수집된 위치정보는 해당 러닝 세션 기록 저장·표시 목적으로 이용됩니다. 이용자가 저장한 러닝 경로는 회원 탈퇴 또는 직접 삭제할 때까지 보관될 수 있습니다. 위치정보 이용·제공사실 확인자료는 관계 법령에 따라 6개월 이상 보관할 수 있습니다.</p>
+
+    <h3>제5조 개인위치정보의 제3자 제공</h3>
+    <p>운영자는 이용자의 사전 동의 없이 개인위치정보를 제3자에게 제공하지 않습니다. 제3자에게 제공하는 경우 제공받는 자, 목적, 제공 항목 및 보유기간을 사전에 안내하고 동의를 받습니다.</p>
+
+    <h3>제6조 이용자의 권리</h3>
+    <p>이용자는 언제든지 위치정보 이용 동의를 철회하거나 일시적으로 중지할 수 있습니다. 기기 설정에서 위치 권한을 거부·철회하거나, 러닝 시작 전 백그라운드 위치 수집 안내에 동의하지 않을 수 있습니다. 위치 권한을 거부해도 앱의 일반 기능은 이용할 수 있으나 러닝 기록, 코스 및 주변 시설 안내 등 일부 기능이 제한될 수 있습니다.</p>
+
+    <h3>제7조 위치정보 이용·제공사실 확인</h3>
+    <p>이용자는 본인의 위치정보 이용·제공사실에 대한 열람 또는 고지를 요청할 수 있으며, 오류가 있는 경우 정정을 요구할 수 있습니다.</p>
+
+    <h3>제8조 보호의무자의 권리</h3>
+    <p>8세 이하 아동, 피성년후견인 또는 관련 법령이 정한 보호 대상자의 개인위치정보를 이용하려는 경우에는 본인과 보호의무자의 동의를 받습니다.</p>
+
+    <h3>제9조 개인위치정보의 보호</h3>
+    <p>운영자는 위치정보 접근권한을 최소화하고, 전송구간 암호화, 접속기록 관리 등 보호조치를 시행합니다.</p>
+
+    <h3>제10조 손해배상 및 분쟁 해결</h3>
+    <p>운영자의 고의 또는 과실로 이용자에게 손해가 발생한 경우 관계 법령에 따라 책임을 부담합니다. 위치정보 관련 분쟁은 상호 협의하여 해결하며, 해결되지 않는 경우 관계 기관에 조정을 신청할 수 있습니다.</p>
+
+    <h3>제11조 문의</h3>
+    <p>위치정보 이용과 관련한 문의는 아래 이메일로 연락해 주시기 바랍니다.</p>
+    <ul><li>이메일: <a href="mailto:sudo9100@gmail.com">sudo9100@gmail.com</a></li></ul>
+
+    <h3>제12조 약관의 변경</h3>
+    <p>본 약관이 변경되는 경우 시행일 최소 7일 전 앱 내 공지사항으로 안내합니다. 이용자에게 불리한 중요한 변경은 최소 30일 전에 안내합니다.</p>
+  </article>
+
+  <!-- ═══════════ 서비스 이용약관 ═══════════ -->
+  <article id="terms">
+    <h2>서비스 이용약관</h2>
+
+    <h3>제1조 목적</h3>
+    <p>본 약관은 포포런(이하 "서비스")을 개인이 운영·제공함에 따라, 서비스 이용과 관련하여 운영자와 이용자 간의 권리, 의무 및 책임사항을 규정함을 목적으로 합니다.</p>
+
+    <h3>제2조 용어의 정의</h3>
+    <ul>
+      <li>"운영자"란 포포런 서비스를 개인 명의로 제공하는 자를 말합니다.</li>
+      <li>"서비스"란 운영자가 제공하는 러닝 기록, 코스 안내, 지도·편의시설 정보, 알림, 공지 등 포포런 모바일 애플리케이션과 관련된 일체의 기능을 말합니다.</li>
+      <li>"이용자"란 본 약관에 동의하고 서비스를 이용하는 회원을 말합니다.</li>
+      <li>"회원"이란 카카오 로그인 등 운영자가 정한 방식으로 가입하여 서비스를 이용하는 자를 말합니다.</li>
+      <li>"콘텐츠"란 서비스 내에서 제공되거나 이용자가 생성·저장하는 러닝 기록, 경로 데이터, 프로필 정보 등 일체의 정보를 말합니다.</li>
+    </ul>
+
+    <h3>제3조 약관의 효력 및 변경</h3>
+    <ul>
+      <li>본 약관은 서비스 화면에 게시하거나 기타 방법으로 공지함으로써 효력이 발생합니다.</li>
+      <li>운영자는 관련 법령을 위반하지 않는 범위에서 약관을 변경할 수 있으며, 변경 시 시행일 최소 7일 전 앱 내 공지사항 등을 통해 안내합니다. 이용자에게 불리한 중요한 변경은 최소 30일 전에 안내합니다.</li>
+      <li>이용자가 변경된 약관 시행일 이후에도 서비스를 계속 이용하는 경우 변경 약관에 동의한 것으로 봅니다.</li>
+    </ul>
+
+    <h3>제4조 서비스의 제공</h3>
+    <p>운영자는 다음과 같은 서비스를 제공합니다.</p>
+    <ul>
+      <li>갈맷길 등 러닝 코스 정보 및 지도 안내</li>
+      <li>GPS 기반 러닝 기록(거리, 시간, 페이스, 경로 등) 저장 및 조회</li>
+      <li>주변 화장실, 주차장, 웰니스, 음식점 등 편의시설 정보 제공</li>
+      <li>날씨·대기질 등 코스 관련 부가 정보 제공</li>
+      <li>공지사항, 알림, 즐겨찾기 등 부가 기능</li>
+    </ul>
+    <p>운영자는 운영상·기술상 필요에 따라 서비스의 전부 또는 일부를 변경·중단할 수 있으며, 중요한 변경은 사전에 안내합니다.</p>
+
+    <p class="note">제5조 이하 조항(회원의 의무, 콘텐츠, 서비스 이용 제한, 면책, 분쟁 해결 등)은 준비 중이며 확정되는 대로 업데이트됩니다.</p>
+  </article>
+
+  <footer>
+    포포런 · 개인 운영 · 문의 <a href="mailto:sudo9100@gmail.com">sudo9100@gmail.com</a>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var tabs = document.querySelectorAll(".tab");
+  var arts = document.querySelectorAll("article");
+  var valid = ["privacy", "location", "terms"];
+
+  function show(doc) {
+    if (valid.indexOf(doc) === -1) { doc = "privacy"; }
+    tabs.forEach(function (t) {
+      t.setAttribute("aria-selected", String(t.dataset.doc === doc));
+    });
+    arts.forEach(function (a) {
+      a.classList.toggle("active", a.id === doc);
+    });
+    if (history.replaceState) {
+      history.replaceState(null, "", "?doc=" + doc);
+    }
+    window.scrollTo(0, 0);
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () { show(t.dataset.doc); });
+  });
+
+  var params = new RegExp("[?&]doc=([^&]+)").exec(window.location.search);
+  var hash = window.location.hash.replace("#", "");
+  show((params && params[1]) || hash || "privacy");
+})();
+</script>
+</body>
+</html>

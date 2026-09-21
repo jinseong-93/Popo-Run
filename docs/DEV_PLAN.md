@@ -1,4 +1,4 @@
-# Boogi-Run 백엔드 개발 순서
+# Popo-Run 백엔드 개발 순서
 
 ## 전체 흐름
 
@@ -52,7 +52,7 @@ Phase 6    배포 / 마무리 (통합 테스트 → 운영 배포 → 제출)
 
 ### 2-3. 도메인 + HTTPS
 6. 도메인 발급
-   - **무료:** [no-ip](https://www.noip.com) — 서브도메인 무료 제공 (실제 적용: `boogi-run.ddns.net`)
+   - **무료:** [no-ip](https://www.noip.com) — 서브도메인 무료 제공 (실제 적용: `popo-run.ddns.net`)
      - ⚠️ 무료 플랜은 30일마다 갱신 필요 → 공모전 심사 전 갱신 확인
    - **유료:** 가비아 등에서 `.site` 도메인 1년 약 1,000원 수준 (30일 갱신 부담 없음)
 7. Let's Encrypt로 무료 SSL 인증서 발급 (Certbot 사용)
@@ -154,6 +154,7 @@ Phase 6    배포 / 마무리 (통합 테스트 → 운영 배포 → 제출)
 ### 배포 전 점검 체크리스트
 
 **보안**
+- [x] **테스트 로그인 API(`POST /auth/test-login`) 제거** — ✅ 2026-09-11 완료. 엔드포인트·서비스 메서드·테스트·백오피스 버튼·문서(API_SPEC, `/docs/`, OPS_GUIDE) 함께 삭제
 - [ ] JWT secret·공공데이터 API 키가 코드·Git에 노출되지 않았는지 (환경변수 / `application-*.yml` gitignore 확인)
 - [ ] 에러 응답에 스택트레이스·내부 정보 노출 없는지 (`GlobalExceptionHandler`가 일반 메시지만 반환)
 - [ ] 모든 입력값 검증(`@Valid`) 적용 여부

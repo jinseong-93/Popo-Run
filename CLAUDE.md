@@ -5,7 +5,7 @@
 ---
 
 ## 📁 프로젝트 개요
-Boogi-Run 백엔드 API — 2026 관광데이터 활용 공모전 출품작
+Popo-Run 백엔드 API — 2026 관광데이터 활용 공모전 출품작
 부산 갈맷길 러닝 가이드 앱(React Native)의 백엔드 서버
 
 ## 🛠️ 기술 스택
@@ -27,20 +27,25 @@ Boogi-Run 백엔드 API — 2026 관광데이터 활용 공모전 출품작
 ## 📂 디렉토리 구조
 
 ```
-src/main/java/com/boogirun/boogi_run/
-├── BoogiRunApplication.java
+src/main/java/com/poporun/popo_run/
+├── PopoRunApplication.java
 ├── common/
 │   ├── exception/   # ErrorCode, BusinessException, GlobalExceptionHandler
 │   └── response/    # ApiResponse (공통 응답 래퍼)
-├── config/          # CorsConfig, SecurityConfig, OpenApiConfig 등 설정 클래스
+├── config/          # CorsConfig, SecurityConfig, OpenApiConfig, AsyncConfig, SchedulingConfig
 ├── controller/      # HealthController (도메인에 속하지 않는 공용 컨트롤러)
+├── batch/           # 공공데이터 적재 배치 (PublicDataBatch 일일, WeatherBatch 시간당)
+├── apilog/          # API 호출 이력 로깅 (filter로 가로채 비동기 저장)
 ├── auth/            # 인증 도메인 (카카오 로그인, JWT)
 │   ├── controller/  # AuthController
 │   ├── dto/         # KakaoLoginRequest, KakaoUserResponse, LoginResponse
 │   ├── jwt/         # JwtProvider, JwtAuthenticationFilter
 │   └── service/     # AuthService, KakaoApiClient
 ├── user/            # 회원 도메인 (controller/service/repository/entity/dto)
-└── course/          # 갈맷길 코스 도메인 (controller/service/repository/entity/dto)
+├── course/          # 갈맷길 코스 도메인 (DB 적재 + 경로 솎기)
+├── facility/        # 편의시설 도메인 (화장실/주차장, DB 적재)
+├── wellness/        # 웰니스 도메인 (한국관광공사 OpenAPI 실시간 호출)
+└── weather/         # 날씨/미세먼지 도메인 (기상청·에어코리아, 시간당 배치 적재)
 ```
 
 - 도메인별로 패키지를 나눕니다 (예: `user/`, `auth/`, `course/`). 각 도메인 안에 controller/service/repository/entity/dto 하위 패키지를 둡니다.
@@ -73,17 +78,39 @@ fix: 로그인 토큰 만료 버그 수정
 docs: README 배포 방법 추가
 ```
 
+## 📄 문서 동기화 (push / develop 머지 시)
+
+> **브랜치를 push하거나 develop에 머지하기 직전에는** `docs/` 경로의 `.md` 문서들을 훑어보고, 이번 변경으로 **갱신이 필요하거나 새로 만들어야 할 문서가 있으면 함께 작업**한다. (코드만 바뀌고 문서가 뒤처지는 것을 방지)
+
+- **점검 대상:** API가 바뀌면 `docs/API_SPEC.md` **+ 읽기용 명세 페이지 `src/main/resources/static/docs/index.html`** (프론트 공유용, `{Base URL}/docs/`로 서빙 — 둘은 항상 같은 내용을 유지해야 함), 의미 있는 작업이면 `docs/DEV_LOG.md`, 데이터 소스/단계 변경이면 `docs/DEV_PLAN.md`, 운영·배포·DB 변경이면 해당 가이드(`OPS_GUIDE`/`DEPLOY_GUIDE`/`DB_GUIDE`/`LOCAL_DEV`). 새 도메인·기능이면 기능별 문서 신규 생성 검토(예: `KAKAO_AUTH.md` 방식).
+- **판단 기준:** 문서의 서술이 변경 후 코드/동작과 **어긋나면 갱신**, 어긋나지 않으면 그대로 둔다. 관련 없는 문서는 건드리지 않는다(외과적 수정 원칙 유지).
+- **커밋:** 문서 갱신은 관련 코드 변경과 같은 브랜치/PR에 포함하거나, 문서만의 변경이면 `docs:` 커밋으로 남긴다.
+
+## 📓 개발 일지 기록 (포트폴리오용)
+
+> 개발 진행상황·이슈를 `docs/DEV_LOG.md` **한 파일에 누적**한다. (노션에 옮겨 붙일 포트폴리오 자료)
+
+- **언제 기록하나:** 의미 있는 단위 작업을 마쳤을 때 — 기능·API 추가, 버그/이슈 해결, 중요한 의사결정·트레이드오프, 인프라 변경. (사소한 오타·포맷 변경은 생략)
+- **어떻게:** `docs/DEV_LOG.md` 상단에 항목 1개를 추가한다(최신이 위). 파일의 템플릿·유형 태그를 따른다.
+- **무엇을:** "무엇을 / 왜 / 어떻게 / 결과"가 드러나게. 이슈는 **증상 → 원인 → 해결**로. 날짜는 절대표기, 가능하면 커밋/PR 번호 연결.
+- 과거 내역은 백필하지 않고 **지금부터** 쌓는다.
+
 ## 📚 문서 목록
 > 필요할 때 읽어서 사용. 매 세션마다 자동 로드되지 않음.
 
 - `docs/DEV_PLAN.md`    — 전체 개발 단계 계획 (Phase 1~5)
+- `docs/BACKLOG.md`     — 개선 백로그 (점검에서 나온 부족한 부분, 우선순위·해결안)
+- `docs/DEV_LOG.md`     — 개발 진행/이슈 기록 (포트폴리오용 개발 일지, 작업 후 갱신)
 - `docs/GIT_GUIDE.md`   — 브랜치 전략, 커밋 규칙, PR 플로우
 - `docs/DEPLOY_GUIDE.md`— EC2 초기 배포 절차 (최초 1회)
 - `docs/OPS_GUIDE.md`   — 운영 중 재배포, 로그 확인, 서비스 제어
 - `docs/DB_GUIDE.md`    — MariaDB 설치, 계정 설정, DBeaver 접속
 - `docs/LOCAL_DEV.md`  — 로컬 개발 환경 실행 (SSH 터널 + Spring Boot)
 - `docs/KAKAO_AUTH.md` — 카카오 로그인 전체 흐름, API 명세, DB 설계
+- `docs/PUSH.md`        — 푸시 알림(Kakao Push) 연동: 1회 셋업, 발송 흐름, 동의 게이팅
 - `docs/API_SPEC.md`   — 전체 API 명세서 (요청/응답/에러, 기능 추가 시 갱신)
+- `docs/EXTERNAL_API.md` — 서버가 호출하는 외부 API 전체(공공데이터·카카오·S3): 목적, 호출 시점, 호출량, 실패 처리
+- `docs/reference/`     — 공모전 공고문·제안서 원본 PDF (규정 확인 시 참조)
 
 ---
 

@@ -1,0 +1,85 @@
+package com.poporun.popo_run.common.s3;
+
+import com.poporun.popo_run.common.exception.BusinessException;
+import com.poporun.popo_run.common.exception.ErrorCode;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+
+import java.io.IOException;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * 이미지를 S3에 업로드/삭제하는 공용 클라이언트.
+ * 키 구조: {keyDir}/{uuid}.{ext} — 예) profile/1, notice
+ */
+@Slf4j
+@Component
+public class ImageS3Uploader {
+
+    // 허용 이미지 타입 → 확장자 (확장자는 파일명이 아니라 Content-Type 기준으로 결정)
+    private static final Map<String, String> ALLOWED_TYPES = Map.of(
+            "image/jpeg", "jpg",
+            "image/png", "png",
+            "image/webp", "webp");
+
+    private final S3Client s3Client;
+    private final String bucket;
+    private final String urlPrefix;
+
+    public ImageS3Uploader(S3Client s3Client,
+                           @Value("${aws.s3.bucket}") String bucket,
+                           @Value("${aws.region}") String region) {
+        this.s3Client = s3Client;
+        this.bucket = bucket;
+        this.urlPrefix = "https://" + bucket + ".s3." + region + ".amazonaws.com/";
+    }
+
+    public String upload(String keyDir, MultipartFile image) {
+        if (image == null || image.isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_IMAGE_FILE);
+        }
+        String ext = ALLOWED_TYPES.get(image.getContentType());
+        if (ext == null) {
+            throw new BusinessException(ErrorCode.INVALID_IMAGE_FILE);
+        }
+        String key = keyDir + "/" + UUID.randomUUID() + "." + ext;
+        try {
+            s3Client.putObject(PutObjectRequest.builder()
+                            .bucket(bucket)
+                            .key(key)
+                            .contentType(image.getContentType())
+                            .build(),
+                    RequestBody.fromBytes(image.getBytes()));
+        } catch (IOException | RuntimeException e) {
+            log.error("S3 이미지 업로드 실패: keyDir={}", keyDir, e);
+            throw new BusinessException(ErrorCode.IMAGE_UPLOAD_FAILED);
+        }
+        return urlPrefix + key;
+    }
+
+    /**
+     * 우리 버킷의 이미지만 삭제한다 (카카오 CDN 등 외부 URL은 무시).
+     * 삭제 실패는 로그만 남기고 넘어감 — 새 이미지 반영이 우선이고, 고아 객체는 치명적이지 않음.
+     */
+    public void deleteIfOwned(String imageUrl) {
+        if (imageUrl == null || !imageUrl.startsWith(urlPrefix)) {
+            return;
+        }
+        String key = imageUrl.substring(urlPrefix.length());
+        try {
+            s3Client.deleteObject(DeleteObjectRequest.builder()
+                    .bucket(bucket)
+                    .key(key)
+                    .build());
+        } catch (RuntimeException e) {
+            log.warn("S3 기존 이미지 삭제 실패 (무시): key={}", key, e);
+        }
+    }
+}

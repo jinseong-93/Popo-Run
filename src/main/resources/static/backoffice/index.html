@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Popo-Run 백오피스</title>
+<style>
+  :root {
+    --bg: #F5F8F8;
+    --surface: #FFFFFF;
+    --ink: #182930;
+    --muted: #5B7078;
+    --line: #DBE5E7;
+    --accent: #0B6E7F;
+    --accent-ink: #085462;
+    --accent-soft: #E1EFF1;
+    --code-bg: #EFF4F5;
+    --ok: #187047; --ok-bg: #E5F2EB;
+    --warn: #925700; --warn-bg: #F7EEDC;
+    --danger: #B0362E; --danger-bg: #F8E8E6;
+    --shadow: 0 1px 2px rgba(24, 41, 48, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0E171B; --surface: #162228; --ink: #DEE9EC; --muted: #8CA2AA; --line: #263A42;
+      --accent: #57B9C9; --accent-ink: #7FCCD9; --accent-soft: #123239; --code-bg: #101B20;
+      --ok: #7CC9A3; --ok-bg: #143023;
+      --warn: #DFB06A; --warn-bg: #362A14;
+      --danger: #E58E87; --danger-bg: #3B1D1A;
+      --shadow: none;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #F5F8F8; --surface: #FFFFFF; --ink: #182930; --muted: #5B7078; --line: #DBE5E7;
+    --accent: #0B6E7F; --accent-ink: #085462; --accent-soft: #E1EFF1; --code-bg: #EFF4F5;
+    --ok: #187047; --ok-bg: #E5F2EB; --warn: #925700; --warn-bg: #F7EEDC;
+    --danger: #B0362E; --danger-bg: #F8E8E6; --shadow: 0 1px 2px rgba(24, 41, 48, 0.05);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E171B; --surface: #162228; --ink: #DEE9EC; --muted: #8CA2AA; --line: #263A42;
+    --accent: #57B9C9; --accent-ink: #7FCCD9; --accent-soft: #123239; --code-bg: #101B20;
+    --ok: #7CC9A3; --ok-bg: #143023; --warn: #DFB06A; --warn-bg: #362A14;
+    --danger: #E58E87; --danger-bg: #3B1D1A; --shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", -apple-system, sans-serif;
+    font-size: 15px; line-height: 1.6;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 80px; }
+
+  header.top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
+  header.top h1 { font-size: 21px; margin: 0; letter-spacing: -0.01em; }
+  header.top .sub { color: var(--muted); font-size: 13px; }
+  header.top .spacer { flex: 1; }
+  .who { font-size: 13px; color: var(--muted); }
+  .who b { color: var(--ink); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px; box-shadow: var(--shadow); margin-top: 18px;
+  }
+  .card h2 { font-size: 15px; margin: 0 0 14px; letter-spacing: -0.01em; }
+
+  button {
+    font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 8px 14px;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+  button.danger:hover { background: var(--danger-bg); }
+  button.small { padding: 4px 10px; font-size: 12.5px; font-weight: 500; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.kakao { background: #FEE500; border-color: #FEE500; color: #191600; }
+
+  label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  input[type="text"], input[type="url"], input[type="date"], textarea, select {
+    font: inherit; font-size: 14px; width: 100%; padding: 8px 11px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--ink);
+  }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  textarea { min-height: 150px; resize: vertical; line-height: 1.6; }
+
+  /* 본문 에디터 — 라이브러리 없이 contenteditable + 최소 툴바 */
+  .ed-bar { display: flex; gap: 4px; flex-wrap: wrap; padding: 6px; border: 1px solid var(--line);
+    border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--code-bg); }
+  .ed-bar button { font-size: 13px; padding: 4px 9px; min-width: 32px; background: var(--surface); }
+  .ed-bar button:hover { background: var(--accent-soft); }
+  .ed-bar .sep { width: 1px; background: var(--line); margin: 3px 3px; }
+  .editor {
+    font: inherit; font-size: 14px; width: 100%; min-height: 200px; padding: 10px 11px;
+    border: 1px solid var(--line); border-radius: 0 0 8px 8px;
+    background: var(--bg); color: var(--ink); line-height: 1.7; overflow-y: auto;
+  }
+  .editor:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .editor:empty:before { content: attr(data-placeholder); color: var(--muted); }
+  .editor img { max-width: 100%; height: auto; border-radius: 8px; margin: 6px 0; }
+  .editor ul, .editor ol { padding-left: 22px; }
+  .editor a { color: var(--accent); }
+  .grid { display: grid; gap: 14px; }
+  .grid.two { grid-template-columns: 1fr 1fr; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .check { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+  .check input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .check label { margin: 0; font-size: 14px; color: var(--ink); font-weight: 500; }
+
+  .tblwrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; min-width: 720px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
+  tbody tr:hover { background: var(--accent-soft); }
+  td.title { font-weight: 600; }
+  td.actions { white-space: nowrap; text-align: right; }
+
+  .tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .tag.notice { background: var(--accent-soft); color: var(--accent-ink); }
+  .tag.event { background: var(--warn-bg); color: var(--warn); }
+
+  .msg { border-radius: 8px; padding: 11px 14px; font-size: 13.5px; margin-top: 14px; display: none; }
+  .msg.show { display: block; }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  .msg.err { background: var(--danger-bg); color: var(--danger); }
+  .msg.info { background: var(--accent-soft); color: var(--accent-ink); }
+
+  .empty { color: var(--muted); font-size: 13.5px; padding: 26px 0; text-align: center; }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+  code { font-family: ui-monospace, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  .hide { display: none !important; }
+
+  @media (max-width: 700px) { .grid.two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="top">
+    <h1>Popo-Run 백오피스</h1>
+    <span class="sub">공지 · 이벤트 관리</span>
+    <span class="spacer"></span>
+    <span class="who" id="who"></span>
+    <button class="small hide" id="btn-logout">로그아웃</button>
+  </header>
+
+  <!-- ── 로그인 ── -->
+  <div class="card" id="login">
+    <h2>관리자 로그인</h2>
+    <p style="margin:0 0 14px; font-size:14px">앱에 가입된 계정 중 <b>관리자 권한(ADMIN)이 부여된 계정</b>만 진입할 수 있습니다.</p>
+
+    <button class="kakao" id="btn-login">카카오로 로그인</button>
+    <p class="hint">백오피스에서는 가입할 수 없습니다. 앱에서 가입한 뒤
+      <code>UPDATE users SET role = 'ADMIN' WHERE id = {회원ID};</code>로 권한을 주고 <b>다시 로그인</b>하세요. (docs/OPS_GUIDE.md)</p>
+    <div class="msg" id="login-msg"></div>
+  </div>
+
+  <!-- ── 목록 ── -->
+  <div class="card hide" id="list-card">
+    <h2>게시물 목록</h2>
+    <div class="row" style="margin-bottom:14px">
+      <select id="filter-type" style="width:auto">
+        <option value="">전체</option>
+        <option value="NOTICE">공지</option>
+        <option value="EVENT">이벤트</option>
+      </select>
+      <button class="small" id="btn-reload">새로고침</button>
+      <span class="spacer" style="flex:1"></span>
+      <button class="primary" id="btn-new">+ 새 게시물</button>
+    </div>
+    <div class="tblwrap">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>분류</th><th>제목</th><th>기간</th><th>등록일</th><th></th></tr>
+        </thead>
+        <tbody id="list-body"></tbody>
+      </table>
+    </div>
+    <div class="empty hide" id="list-empty">등록된 게시물이 없습니다.</div>
+    <div class="msg" id="list-msg"></div>
+  </div>
+
+  <!-- ── 작성/수정 ── -->
+  <div class="card hide" id="form-card">
+    <h2 id="form-title">새 게시물</h2>
+    <div class="grid">
+      <div class="grid two">
+        <div>
+          <label for="f-type">분류 *</label>
+          <select id="f-type">
+            <option value="NOTICE">공지 (NOTICE)</option>
+            <option value="EVENT">이벤트 (EVENT)</option>
+          </select>
+        </div>
+        <div>
+          <label for="f-image">대표 이미지 <span style="font-weight:400">(선택, 주로 이벤트용)</span></label>
+          <div class="row" style="gap:8px">
+            <input type="file" id="f-image-file" accept="image/jpeg,image/png,image/webp" style="display:none">
+            <button type="button" class="small" id="btn-image-pick">이미지 선택</button>
+            <button type="button" class="small danger hide" id="btn-image-clear">제거</button>
+            <span class="hint" id="image-status" style="margin:0">선택된 이미지 없음</span>
+          </div>
+          <img id="image-preview" class="hide" alt="대표 이미지 미리보기"
+               style="margin-top:10px; max-height:150px; max-width:100%; border:1px solid var(--line); border-radius:8px">
+          <input type="hidden" id="f-image">
+          <p class="hint">jpg · png · webp, 최대 5MB. 선택 즉시 업로드됩니다.</p>
+        </div>
+      </div>
+      <div>
+        <label for="f-title">제목 * <span style="font-weight:400">(최대 200자)</span></label>
+        <input type="text" id="f-title" maxlength="200" placeholder="예: 여름 갈맷길 스탬프 이벤트">
+      </div>
+      <div>
+        <label for="f-content">본문 *</label>
+        <div class="ed-bar">
+          <button type="button" id="ed-bold" title="굵게"><b>B</b></button>
+          <button type="button" id="ed-ul" title="목록">• 목록</button>
+          <span class="sep"></span>
+          <button type="button" id="ed-link" title="링크 걸기">링크</button>
+          <button type="button" id="ed-img" title="본문에 이미지 넣기">이미지</button>
+          <span class="sep"></span>
+          <button type="button" id="ed-clear" title="서식 지우기">서식 지우기</button>
+        </div>
+        <div class="editor" id="f-content" contenteditable="true"
+             data-placeholder="앱 상세 화면에 표시될 내용"></div>
+        <input type="file" id="f-content-file" accept="image/jpeg,image/png,image/webp" style="display:none">
+        <p class="hint">굵게·목록·링크·이미지를 쓸 수 있습니다. 붙여넣기는 서식 없이 글자만 들어갑니다.</p>
+      </div>
+      <div class="grid two">
+        <div>
+          <label for="f-start">이벤트 시작일</label>
+          <input type="date" id="f-start">
+        </div>
+        <div>
+          <label for="f-end">이벤트 종료일</label>
+          <input type="date" id="f-end">
+        </div>
+      </div>
+      <p class="hint" style="margin:-6px 0 0">기간은 이벤트에만 사용합니다. 공지는 비워두세요.</p>
+      <p class="hint" style="margin:2px 0 0">저장하면 즉시 앱에 노출되고 전 회원에게 알림이 1회 발송됩니다.</p>
+      <div class="row">
+        <button class="primary" id="btn-save">저장</button>
+        <button id="btn-cancel">취소</button>
+      </div>
+    </div>
+    <div class="msg" id="form-msg"></div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // 카카오 로그인은 서버(REST API 키)가 처리한다 — 이 페이지에 카카오 키를 두지 않는다.
+  var TOKEN_KEY = "poporun.admin.jwt";
+  var token = localStorage.getItem(TOKEN_KEY);
+  var editingId = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function show(el) { el.classList.remove("hide"); }
+  function hide(el) { el.classList.add("hide"); }
+
+  function msg(el, text, kind) {
+    el.textContent = text;
+    el.className = "msg show " + (kind || "info");
+  }
+  function clearMsg(el) { el.className = "msg"; el.textContent = ""; }
+
+  // ── API 호출 ─────────────────────────────────────────────
+  // 응답은 항상 { success, message, data } 형식. 실패는 message를 그대로 노출한다.
+  function api(method, path, body) {
+    var opts = { method: method, headers: {} };
+    if (token) { opts.headers["Authorization"] = "Bearer " + token; }
+    if (body !== undefined) {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+    return fetch(path, opts).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (json) {
+        if (res.ok && json.success) { return json.data; }
+        var err = new Error(json.message || ("요청 실패 (HTTP " + res.status + ")"));
+        err.status = res.status;
+        throw err;
+      });
+    });
+  }
+
+  // 파일 업로드는 Content-Type을 브라우저가 정해야 한다(멀티파트 boundary) — 헤더를 직접 넣지 않는다
+  function apiUpload(path, file) {
+    var form = new FormData();
+    form.append("image", file);
+    return fetch(path, {
+      method: "POST",
+      headers: token ? { "Authorization": "Bearer " + token } : {},
+      body: form
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (json) {
+        if (res.ok && json.success) { return json.data; }
+        var err = new Error(json.message || ("업로드 실패 (HTTP " + res.status + ")"));
+        err.status = res.status;
+        throw err;
+      });
+    });
+  }
+
+  // 401/403은 세션 문제라 로그인 화면으로 되돌린다
+  function handleAuthError(e, target) {
+    if (e.status === 401) {
+      logout("로그인이 만료되었습니다. 다시 로그인해주세요.");
+      return true;
+    }
+    if (e.status === 403) {
+      logout("관리자 권한이 없는 계정입니다. 권한 부여 후 다시 로그인해주세요.");
+      return true;
+    }
+    msg(target, e.message, "err");
+    return false;
+  }
+
+  // ── 로그인 / 로그아웃 ────────────────────────────────────
+  // 백오피스는 가입 창구가 아니다. 로그인 후 관리자 목록 조회가 성공해야만 화면에 진입시킨다:
+  //   미가입(400) · 권한 없음(403) 모두 여기서 걸러져 로그인 화면에 머문다.
+  //   토큰은 ADMIN 확인 전까지 저장하지 않으므로, 튕겨나가면 아무것도 남지 않는다.
+  function enterIfAdmin(data) {
+    token = data.accessToken;
+    return fetchList()
+      .then(function (list) {
+        localStorage.setItem(TOKEN_KEY, token);
+        enterAdmin(data.nickname, list);
+      })
+      .catch(function (e) {
+        token = null;
+        if (e.status === 403) {
+          bounce("관리자 권한이 없는 계정입니다. 권한을 부여받은 뒤 다시 로그인해주세요.");
+        } else if (e.status === 401) {
+          bounce("로그인이 만료되었습니다. 다시 로그인해주세요.");
+        } else {
+          bounce(e.message);
+        }
+      });
+  }
+
+  // 진입 거부 — 토큰을 지우고 로그인 화면으로 되돌린다
+  function bounce(reason) {
+    token = null;
+    localStorage.removeItem(TOKEN_KEY);
+
+    showLoginOnly();
+    msg($("login-msg"), reason, "err");
+  }
+
+  // 카카오 JavaScript SDK v2는 팝업 로그인을 제공하지 않는다(v1의 Kakao.Auth.login 제거).
+  // 인가 코드 리다이렉트만 가능하므로 카카오 로그인 페이지로 보냈다가 code를 받아 서버에서 교환한다.
+  function login() {
+    clearMsg($("login-msg"));
+    $("btn-login").disabled = true;
+    api("GET", "/auth/kakao/login-url")
+      .then(function (url) { window.location.href = url; })
+      .catch(function (e) {
+        $("btn-login").disabled = false;
+        msg($("login-msg"), e.message, "err");
+      });
+  }
+
+  // 카카오가 redirect_uri로 되돌려준 인가 코드 처리
+  function consumeAuthCode() {
+    var params = new URLSearchParams(window.location.search);
+    var code = params.get("code");
+    var error = params.get("error");
+    // 코드는 1회용이라 새로고침 시 재사용되지 않도록 주소창에서 즉시 지운다
+    if (code || error) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    if (error) {
+      msg($("login-msg"), "카카오 로그인이 취소되었거나 실패했습니다: "
+        + (params.get("error_description") || error), "err");
+      return false;
+    }
+    if (!code) { return false; }
+
+    api("POST", "/auth/kakao/web", { code: code })
+      .then(enterIfAdmin)
+      .catch(function (e) { bounce(e.message); });
+    return true;
+  }
+
+  function showLoginOnly() {
+    $("who").textContent = "";
+    hide($("btn-logout"));
+    hide($("list-card"));
+    hide($("form-card"));
+    show($("login"));
+  }
+
+  function logout(reason) {
+    token = null;
+    localStorage.removeItem(TOKEN_KEY);
+
+    showLoginOnly();
+    if (reason) { msg($("login-msg"), reason, "err"); } else { clearMsg($("login-msg")); }
+  }
+
+  function enterAdmin(nickname, list) {
+    hide($("login"));
+    show($("list-card"));
+    show($("btn-logout"));
+    clearMsg($("login-msg"));
+    $("who").textContent = "";
+    if (nickname) {
+      var b = document.createElement("b");
+      b.textContent = nickname;
+      $("who").appendChild(b);
+      $("who").appendChild(document.createTextNode(" 관리자"));
+    }
+    renderList(list);
+  }
+
+  // ── 목록 ─────────────────────────────────────────────────
+  function fmtDate(iso) {
+    if (!iso) { return "–"; }
+    var d = new Date(iso);
+    if (isNaN(d)) { return "–"; }
+    var p = function (n) { return String(n).padStart(2, "0"); };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate())
+      + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+
+  // 이벤트 기간은 날짜만 (서버가 yyyy-MM-dd로 내려준다)
+  function fmtPeriod(n) {
+    if (!n.startAt && !n.endAt) { return "–"; }
+    return (n.startAt || "–") + " ~ " + (n.endAt || "–");
+  }
+
+  function tag(text, cls) {
+    var s = document.createElement("span");
+    s.className = "tag " + cls;
+    s.textContent = text;
+    return s;
+  }
+
+  function cell(row, text, cls) {
+    var td = row.insertCell();
+    if (cls) { td.className = cls; }
+    td.textContent = text;
+    return td;
+  }
+
+  function loadList() {
+    clearMsg($("list-msg"));
+    fetchList()
+      .then(renderList)
+      .catch(function (e) { handleAuthError(e, $("list-msg")); });
+  }
+
+  // 로그인 직후 관리자 확인에도 쓰인다 — 성공하면 ADMIN이 확실하다
+  function fetchList() {
+    var type = $("filter-type").value;
+    return api("GET", "/admin/notices" + (type ? "?type=" + type : ""));
+  }
+
+  function renderList(list) {
+    var body = $("list-body");
+    body.innerHTML = "";
+    if (!list || list.length === 0) {
+      show($("list-empty"));
+      return;
+    }
+    hide($("list-empty"));
+    list.forEach(function (n) {
+      var row = body.insertRow();
+      cell(row, n.noticeId);
+      row.insertCell().appendChild(
+        n.type === "EVENT" ? tag("이벤트", "event") : tag("공지", "notice"));
+      cell(row, n.title, "title");
+      cell(row, fmtPeriod(n));
+      cell(row, fmtDate(n.createdAt));
+
+      var actions = row.insertCell();
+      actions.className = "actions";
+      var detail = document.createElement("button");
+      detail.className = "small";
+      detail.textContent = "상세";
+      detail.onclick = function () { openDetail(n.noticeId); };
+      var del = document.createElement("button");
+      del.className = "small danger";
+      del.textContent = "삭제";
+      del.style.marginLeft = "6px";
+      del.onclick = function () { remove(n.noticeId, n.title); };
+      actions.appendChild(detail);
+      actions.appendChild(del);
+    });
+  }
+
+  // ── 작성 / 수정 ──────────────────────────────────────────
+  // date 입력값은 'YYYY-MM-DD' — 서버 LocalDate와 그대로 호환된다 (변환 불필요)
+  function dateOrNull(value) { return value ? value : null; }
+
+  // 이미지 상태는 hidden input(f-image)의 URL이 원본이고, 미리보기·버튼은 거기서 파생된다
+  function setImage(url) {
+    $("f-image").value = url || "";
+    if (url) {
+      $("image-preview").src = url;
+      show($("image-preview"));
+      show($("btn-image-clear"));
+      $("image-status").textContent = "이미지 등록됨";
+    } else {
+      $("image-preview").removeAttribute("src");
+      hide($("image-preview"));
+      hide($("btn-image-clear"));
+      $("image-status").textContent = "선택된 이미지 없음";
+    }
+    $("f-image-file").value = "";
+  }
+
+  function onImagePicked() {
+    var file = $("f-image-file").files[0];
+    if (!file) { return; }
+    clearMsg($("form-msg"));
+    $("btn-image-pick").disabled = true;
+    $("image-status").textContent = "업로드 중...";
+    apiUpload("/admin/notices/image", file)
+      .then(function (url) { setImage(url); })
+      .catch(function (e) {
+        setImage($("f-image").value);
+        if (!handleAuthError(e, $("form-msg"))) {
+          $("image-status").textContent = "업로드 실패";
+        }
+      })
+      .then(function () { $("btn-image-pick").disabled = false; });
+  }
+
+  function openForm() {
+    clearMsg($("form-msg"));
+    show($("form-card"));
+    $("form-card").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function openNew() {
+    editingId = null;
+    $("form-title").textContent = "새 게시물";
+    $("f-type").value = "NOTICE";
+    $("f-title").value = "";
+    $("f-content").innerHTML = "";
+    setImage("");
+    $("f-start").value = "";
+    $("f-end").value = "";
+    openForm();
+  }
+
+  function openDetail(id) {
+    api("GET", "/admin/notices/" + id)
+      .then(function (n) {
+        editingId = id;
+        $("form-title").textContent = "게시물 상세 (ID " + id + ")";
+        $("f-type").value = n.type;
+        $("f-title").value = n.title;
+        $("f-content").innerHTML = n.content;
+        setImage(n.imageUrl || "");
+        $("f-start").value = n.startAt || "";
+        $("f-end").value = n.endAt || "";
+        openForm();
+      })
+      .catch(function (e) { handleAuthError(e, $("list-msg")); });
+  }
+
+  function save() {
+    var title = $("f-title").value.trim();
+    var editor = $("f-content");
+    var content = editor.innerHTML.trim();
+    // 서식 태그만 남고 글자가 없는 경우를 걸러낸다 (이미지만 있는 본문은 허용)
+    if (!title || (!editor.textContent.trim() && !editor.querySelector("img"))) {
+      msg($("form-msg"), "제목과 본문은 필수입니다.", "err");
+      return;
+    }
+    var payload = {
+      type: $("f-type").value,
+      title: title,
+      content: content,
+      imageUrl: $("f-image").value.trim() || null,
+      startAt: dateOrNull($("f-start").value),
+      endAt: dateOrNull($("f-end").value)
+    };
+
+    $("btn-save").disabled = true;
+    var req = editingId
+      ? api("PATCH", "/admin/notices/" + editingId, payload)
+      : api("POST", "/admin/notices", payload);
+
+    req.then(function () {
+        hide($("form-card"));
+        loadList();
+        msg($("list-msg"), editingId ? "수정되었습니다." : "등록되었습니다.", "ok");
+      })
+      .catch(function (e) { handleAuthError(e, $("form-msg")); })
+      .then(function () { $("btn-save").disabled = false; });
+  }
+
+  function remove(id, title) {
+    if (!window.confirm("'" + title + "'을(를) 삭제할까요?\n삭제하면 복구할 수 없습니다. 이 게시물로 발송된 알림도 함께 지워집니다.")) {
+      return;
+    }
+    api("DELETE", "/admin/notices/" + id)
+      .then(function () {
+        hide($("form-card"));
+        loadList();
+        msg($("list-msg"), "삭제되었습니다.", "ok");
+      })
+      .catch(function (e) { handleAuthError(e, $("list-msg")); });
+  }
+
+  // ── 시작 ─────────────────────────────────────────────────
+  $("btn-login").onclick = login;
+  $("btn-logout").onclick = function () { logout(); };
+
+  $("btn-reload").onclick = loadList;
+  $("filter-type").onchange = loadList;
+  $("btn-new").onclick = openNew;
+  $("btn-cancel").onclick = function () { hide($("form-card")); };
+  $("btn-image-pick").onclick = function () { $("f-image-file").click(); };
+  $("btn-image-clear").onclick = function () { setImage(""); };
+  $("f-image-file").onchange = onImagePicked;
+  $("btn-save").onclick = save;
+
+  // ── 본문 에디터 ──────────────────────────────────────────
+  // execCommand는 표준에서 폐기됐지만 모든 브라우저가 여전히 지원하고,
+  // 관리자 한두 명이 굵게·목록·링크·이미지만 쓰는 용도라 라이브러리를 넣지 않는다.
+  function exec(cmd, value) {
+    $("f-content").focus();
+    document.execCommand(cmd, false, value || null);
+  }
+
+  // Enter로 줄바꿈하면 브라우저 기본값(Chrome은 줄마다 <div>)이 나오는데, 서버 화이트리스트
+  // (Safelist.basicWithImages)엔 div가 없어 저장 시 태그만 벗겨지고 줄바꿈이 사라진다.
+  // <br>은 화이트리스트에 있으니 Enter가 항상 <br>을 쓰도록 강제한다.
+  $("f-content").addEventListener("focus", function () {
+    document.execCommand("defaultParagraphSeparator", false, "br");
+  });
+
+  $("ed-bold").onclick = function () { exec("bold"); };
+  $("ed-ul").onclick = function () { exec("insertUnorderedList"); };
+  $("ed-clear").onclick = function () { exec("removeFormat"); };
+
+  $("ed-link").onclick = function () {
+    var url = window.prompt("링크 주소를 입력하세요.", "https://");
+    if (!url || url === "https://") { return; }
+    exec("createLink", url);
+  };
+
+  $("ed-img").onclick = function () { $("f-content-file").click(); };
+
+  // 본문 이미지는 대표 이미지와 같은 업로드 API를 쓰고, 받은 URL을 커서 위치에 끼워넣는다
+  $("f-content-file").onchange = function () {
+    var file = $("f-content-file").files[0];
+    if (!file) { return; }
+    $("ed-img").disabled = true;
+    apiUpload("/admin/notices/image", file)
+      .then(function (url) { exec("insertImage", url); })
+      .catch(function (e) { handleAuthError(e, $("form-msg")); })
+      .then(function () {
+        $("ed-img").disabled = false;
+        $("f-content-file").value = "";
+      });
+  };
+
+  // 붙여넣기는 글자만 — 워드·웹에서 복사하면 딸려오는 서식 태그가 그대로 저장되는 것을 막는다
+  $("f-content").addEventListener("paste", function (e) {
+    e.preventDefault();
+    var text = (e.clipboardData || window.clipboardData).getData("text/plain");
+    document.execCommand("insertText", false, text);
+  });
+
+  // 카카오에서 돌아온 경우가 우선. 아니면 저장된 토큰으로 재진입을 시도한다.
+  // 저장된 토큰도 같은 검사를 거치므로, 그 사이 권한이 회수됐으면 화면이 열리지 않는다.
+  if (!consumeAuthCode() && token) {
+    enterIfAdmin({ accessToken: token, nickname: null });
+  }
+})();
+</script>
+
+</body>
+</html>

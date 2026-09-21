@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>공지사항</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1a1a1a;
+    --muted: #8a8f98;
+    --line: #ececef;
+    --accent: #2f6bff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16171a;
+      --fg: #eaeaec;
+      --muted: #8f949c;
+      --line: #2a2c31;
+      --accent: #6f9bff;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
+                 "Noto Sans KR", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 20px calc(40px + env(safe-area-inset-bottom));
+  }
+  .type {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-size: 21px;
+    line-height: 1.4;
+    margin: 0 0 10px;
+    word-break: keep-all;
+  }
+  .meta {
+    font-size: 13px;
+    color: var(--muted);
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 22px;
+  }
+  .cover { width: 100%; border-radius: 12px; margin-bottom: 22px; display: block; }
+
+  /* 본문 — 평문(줄바꿈만 있는 옛 게시물)과 HTML을 모두 올바로 보여주기 위해 pre-wrap을 쓴다 */
+  .content { font-size: 16px; white-space: pre-wrap; word-break: break-word; }
+  .content img { max-width: 100%; height: auto; border-radius: 10px; margin: 10px 0; }
+  .content a { color: var(--accent); }
+  .content ul, .content ol { padding-left: 22px; }
+  .content p { margin: 0 0 14px; }
+
+  .state { padding: 60px 20px; text-align: center; color: var(--muted); font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="state" class="state">불러오는 중…</div>
+  <article id="article" style="display:none">
+    <span class="type" id="type"></span>
+    <h1 id="title"></h1>
+    <div class="meta" id="meta"></div>
+    <img class="cover" id="cover" alt="" style="display:none">
+    <div class="content" id="content"></div>
+  </article>
+</div>
+
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+
+  function param(name) {
+    var m = new RegExp("[?&]" + name + "=([^&]*)").exec(window.location.search);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+
+  function fail(text) {
+    $("state").textContent = text;
+    $("state").style.display = "";
+    $("article").style.display = "none";
+  }
+
+  function fmtDate(iso) {
+    if (!iso) { return ""; }
+    var d = String(iso).slice(0, 10).split("-");
+    return d.length === 3 ? d[0] + "." + d[1] + "." + d[2] : String(iso);
+  }
+
+  var id = param("id");
+  if (!id || !/^\d+$/.test(id)) {
+    fail("잘못된 주소입니다.");
+    return;
+  }
+
+  fetch("/notices/" + id)
+    .then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (json) {
+        if (!res.ok || !json.success) {
+          throw new Error(res.status === 404 ? "게시물을 찾을 수 없습니다." : (json.message || "불러오지 못했습니다."));
+        }
+        return json.data;
+      });
+    })
+    .then(function (n) {
+      $("type").textContent = n.type === "EVENT" ? "이벤트" : "공지사항";
+      $("title").textContent = n.title;
+
+      // 이벤트는 기간, 공지는 등록일
+      var meta = (n.type === "EVENT" && n.startAt)
+        ? fmtDate(n.startAt) + " ~ " + fmtDate(n.endAt)
+        : fmtDate(n.createdAt);
+      $("meta").textContent = meta;
+
+      if (n.imageUrl) {
+        $("cover").src = n.imageUrl;
+        $("cover").style.display = "";
+      }
+
+      // 본문은 백오피스 에디터가 만든 HTML. 서버에서 화이트리스트로 필터링된 값이라 그대로 렌더한다.
+      $("content").innerHTML = n.content || "";
+
+      $("state").style.display = "none";
+      $("article").style.display = "";
+      document.title = n.title;
+    })
+    .catch(function (e) { fail(e.message || "불러오지 못했습니다."); });
+})();
+</script>
+</body>
+</html>
